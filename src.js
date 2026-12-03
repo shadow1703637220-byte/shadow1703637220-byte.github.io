@@ -9,6 +9,13 @@ import { initProjectCards } from './project-cards.js';
 import { initSound } from './sound.js';
 import { applyContent } from './content.js';
 import { initScrollScenes } from './scroll-scenes.js';
+import { initHeroParticles } from './hero-particles.js';
+import { initFlowingMenu } from './flowing-menu.js';
+import { initPressureType } from './pressure-type.js';
+import { initFanCards } from './fan-cards.js';
+import { initTileWall } from './tile-wall.js';
+import { initCircleReveal } from './circle-reveal.js';
+import { initCookieConsent } from './cookie-consent.js';
 
 applyContent(site);
 
@@ -140,3 +147,12 @@ initCreativeDesktop(site);
 initProjectCards(site);
 initScrollScenes();
 initSound();
+/* 2026-12-03 八件动效上站（顺序与集成顺序一致；均在 applyContent 与
+   initEffects 之后运行，挂载点为内容渲染后的最终 DOM） */
+initHeroParticles();
+initFlowingMenu();
+initPressureType();
+initFanCards();
+initTileWall();
+initCircleReveal();
+initCookieConsent();
