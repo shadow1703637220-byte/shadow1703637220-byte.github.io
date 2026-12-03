@@ -44,7 +44,6 @@ export function applyContent(site) {
   $('.hero-intro-line').textContent = site.heroIntro;
   $('.hero-intro-line + .hero-intro-line').textContent = site.heroDescription;
   $('.hero-photo figcaption').textContent = site.heroCaption;
-  $('.hero-caption > span:first-child').replaceChildren(document.createTextNode('STUDENT CREATOR'), document.createElement('br'), document.createTextNode(site.role));
   $('.intro-main h2').replaceChildren(...site.aboutTitle.flatMap((line, index) => [
     ...(index ? [document.createElement('br')] : []), element('span', line, index === 1 ? 'serif' : undefined),
   ]));

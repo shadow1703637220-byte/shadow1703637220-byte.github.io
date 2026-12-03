@@ -9,6 +9,19 @@
    与 Demo 的差异：Demo 是独立双页舞台；真站为流式长页，故第二章即
    页脚本体（clip-path 圆心按页脚矩形换算到元素坐标）、第一章为其
    上方的名字档案节，页面流与锚点导航保持原样。
+   ────────────────────────────────────────────────────────────────
+   2026-12-04 页脚斜切碎片修复。根因有二：
+   1) clip-path 圆被常驻写在页脚本体上，且 CSS 给它挂了
+      will-change: clip-path —— 页脚比视口高得多，巨型合成层在滚动
+      停稳后仍按帧重绘圆 clip，浏览器留下前后几帧圆弧之间的陈旧
+      瓦片：页脚自身底色（--ink）成带盖住卡片，即用户截图里的
+      黑色斜切碎片。修法：clip 只在转场进行中（0.001<p<0.98）
+      存在；p 到达两端（藏起 / 完全揭开）立刻摘除 clip-path，
+      静止态页脚零 clip、零 will-change，按普通流式内容绘制。
+   2) .footer-inner 此前被两套 rAF 系统同时驱动：effects.js 写
+      translate、本模块写 scale，各自独立采样滚动位置，同一帧两
+      个进度值不一致也会撕裂图文。修法：translate 并入本模块
+      render() 用同一个平滑 p 写，effects.js 不再碰 .footer-inner。
    ================================================================ */
 const clamp01 = v => Math.min(1, Math.max(0, v));
 const radiusFor = (p, w, h) => p * Math.hypot(w / 2, h / 2);
@@ -29,6 +42,7 @@ export function initCircleReveal() {
   let rawP = 0, dispP = -1, chaseP = 0;
   let rafId = 0, lastT = 0;
   let ch1Off = false, ch2Off = true;
+  let clipOn = false;
 
   function setInert(el, off) {
     if (!el) return;
@@ -42,21 +56,31 @@ export function initCircleReveal() {
     const w = innerWidth, h = innerHeight;
     const rect = footer.getBoundingClientRect();
     if (REDUCED) {
-      footer.style.clipPath = 'none';
+      if (clipOn) { footer.style.clipPath = 'none'; clipOn = false; }
       footer.style.opacity = String(p);
       footer.style.visibility = p <= 0 ? 'hidden' : 'visible';
-    } else {
+    } else if (p <= 0.001 || p >= 0.98) {
+      /* 静止端点：摘除 clip，页脚按普通内容绘制（碎片修复核心） */
       footer.style.opacity = '';
       footer.style.visibility = p <= 0.001 ? 'hidden' : 'visible';
+      if (clipOn) { footer.style.clipPath = 'none'; clipOn = false; }
+    } else {
+      footer.style.opacity = '';
+      footer.style.visibility = 'visible';
       const cx = w / 2 - rect.left;
       const cy = h / 2 - rect.top;
       footer.style.clipPath = 'circle(' + radiusFor(p, w, h).toFixed(1) + 'px at ' + cx.toFixed(1) + 'px ' + cy.toFixed(1) + 'px)';
+      clipOn = true;
     }
     if (archive) {
       archive.style.transform = 'scale(' + ch1Scale(p).toFixed(4) + ')';
       archive.style.opacity = String(ch1Alpha(p));
     }
-    if (footerInner) footerInner.style.scale = String(ch2Scale(p).toFixed(4));
+    if (footerInner) {
+      footerInner.style.scale = String(ch2Scale(p).toFixed(4));
+      /* 与 effects.js 原 translate 同一公式，改由本模块以同一 p 单独驱动 */
+      footerInner.style.translate = REDUCED ? '0 0px' : '0 ' + ((1 - p) * -35).toFixed(2) + 'px';
+    }
     const off2 = ch2Inert(p);
     if (off2 !== ch2Off) { ch2Off = off2; setInert(footer, off2); footer.classList.toggle('cr-live', !off2); }
     const off1 = ch1Inert(p);

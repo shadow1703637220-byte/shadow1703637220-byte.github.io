@@ -214,7 +214,7 @@ export function initEffects(site) {
         footer.style.setProperty('--curve-height', `${(1 - progress) * 95}px`);
         $('.contact-arrow').style.rotate = `${(1 - progress) * 20}deg`;
         $('#contact-button').style.setProperty('--footer-shift', `${(progress - .5) * -75}px`);
-        $('.footer-inner').style.translate = `0 ${(1 - progress) * -35}px`;
+        /* .footer-inner 的 translate 已并入 circle-reveal.js 以同一平滑进度单独驱动（2026-12-04），此处不再写，避免双驱动撕裂。 */
         $('.menu-toggle').classList.toggle('over-footer', progress > .8);
       }
       movingMagnets.forEach(item => {

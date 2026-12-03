@@ -47,11 +47,10 @@ export function initHero() {
     tracks.length = 0;
     hero.classList.toggle('is-painted', !reduced.matches);
     if (!reduced.matches) {
-      // 只剩三条氛围轨道：夜幕轻微变糊、字幕与滚动提示早早退场。
+      // 只剩两条氛围轨道：夜幕轻微变糊、滚动提示早早退场。
       // 首屏画面与第二场的进出全部交给下方圆形扩张（renderCircle），
       // 不再走 WAAPI 轨道，避免两套机制抢同一批属性。
       track(hero.querySelector('.hero-night'), 0, .58, { filter: 'blur(0px) brightness(1)' }, { filter: 'blur(12px) brightness(.72)' });
-      track(hero.querySelector('.hero-caption'), .04, .34, { opacity: 1 }, { opacity: 0 });
       track(hero.querySelector('.scroll-cue'), 0, .22, { opacity: 1 }, { opacity: 0 });
     }
     lastProgress = -1; schedule();
@@ -113,7 +112,7 @@ export function initHero() {
   function schedule() { if (!frame) frame = requestAnimationFrame(update); }
   ['scroll', 'resize', 'page-transition-end'].forEach(type => addEventListener(type, schedule, { passive: true }));
   reduced.addEventListener('change', () => {
-    [hero.querySelector('.hero-night'), hero.querySelector('.hero-portrait'), hero.querySelector('.hero-particles'), hero.querySelector('.hero-static-name'), hero.querySelector('.hero-caption'), hero.querySelector('.scroll-cue'), galaxy, ...intro.querySelectorAll('[style]')].filter(Boolean).forEach(el => {
+    [hero.querySelector('.hero-night'), hero.querySelector('.hero-portrait'), hero.querySelector('.hero-particles'), hero.querySelector('.hero-static-name'), hero.querySelector('.scroll-cue'), galaxy, ...intro.querySelectorAll('[style]')].filter(Boolean).forEach(el => {
       el.style.removeProperty('opacity'); el.style.removeProperty('transform'); el.style.removeProperty('filter');
     });
     scene.style.removeProperty('opacity'); scene.style.removeProperty('transform');

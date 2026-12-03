@@ -16,6 +16,7 @@ import { initFanCards } from './fan-cards.js';
 import { initTileWall } from './tile-wall.js';
 import { initCircleReveal } from './circle-reveal.js';
 import { initCookieConsent } from './cookie-consent.js';
+import { initBlendCursor } from './blend-cursor.js';
 
 applyContent(site);
 
@@ -30,12 +31,23 @@ $('.footer-bottom p').textContent = `${new Date().getFullYear()} © ${site.name}
 $('#copy-email').firstChild.textContent = `${site.email} `;
 $('#about-button').setAttribute('aria-expanded', 'false');
 $('#about-button').setAttribute('aria-controls', 'about-details');
+/* WhatsApp（2026-12-04）：site.json 里只存 https://wa.me/ 空路径，
+   完整号码由分段数组在点击时现场拼装，源码与产物中不出现完整号码串。 */
+const WA_PARTS = ['86', '181', '5348', '5626'];
 site.socials.forEach(social => {
   const link = document.createElement('a');
   link.href = social.url;
   link.textContent = `${social.label} ↗`;
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
+  if (social.label === 'WhatsApp') {
+    link.href = '#';
+    link.removeAttribute('target');
+    link.addEventListener('click', event => {
+      event.preventDefault();
+      window.open(`https://wa.me/${WA_PARTS.join('')}`, '_blank', 'noopener,noreferrer');
+    });
+  }
   $('#social-links').append(link);
 });
 
@@ -156,3 +168,5 @@ initFanCards();
 initTileWall();
 initCircleReveal();
 initCookieConsent();
+/* 2026-12-04 第二轮反馈：反色混合光标（#1-133，仅 #about / #desk） */
+initBlendCursor();

@@ -44,6 +44,18 @@
   });
 })();
 
+/* ═══ WhatsApp 卡片（2026-12-04）：号码不在页面源码中出现完整串，
+   点击时才由分段数组现场拼装跳转链接。 ═══ */
+(function () {
+  var parts = ['86', '181', '5348', '5626'];
+  document.querySelectorAll('[data-wa-link]').forEach(function (el) {
+    el.addEventListener('click', function (event) {
+      event.preventDefault();
+      window.open('https://wa.me/' + parts.join(''), '_blank', 'noopener,noreferrer');
+    });
+  });
+})();
+
 /* ═══ 请我喝杯咖啡：收款弹窗开关（旧站 v46 平移） ═══ */
 (function () {
   var card = document.getElementById('coffeeCard');
