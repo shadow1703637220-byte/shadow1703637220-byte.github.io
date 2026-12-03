@@ -1,0 +1,5 @@
+/* 圆形扩张转场（circle-reveal.js）：页脚被滚动驱动的圆形 clip 揭开。
+   clip-path 由 JS 写入；这里只声明 will-change 与变换原点。 */
+footer#contact { will-change: clip-path; }
+footer#contact .footer-inner { transform-origin: 50% 50%; }
+.photo-archive { transform-origin: 50% 50%; }
