@@ -1,5 +1,6 @@
 /* macOS 程序坞 — 2026-11-06 从旧站（aven.nixinhai.top v49）平移：
-   高斯鱼眼放大 + 呼吸抖动 + 悬停合成音效 + 点击弹跳 + 联系面板 + Spotify 迷你播放器 + 首次提示气泡。
+   悬停合成音效 + 点击弹跳 + 联系面板 + Spotify 迷你播放器 + 首次提示气泡。
+   邻近放大 2026-12-03 换装为线性帐篷版（Motion Prompt #1-049），详见下方放大段注释。
    独立文件，类名/ID 全部 aven- 前缀，不依赖站内其他模块。 */
 (function () {
   'use strict';
@@ -10,12 +11,8 @@
   if (!dockEl) return;
   var icons = Array.prototype.slice.call(dockEl.querySelectorAll('.aven-dock-icon'));
 
-  /* —— Mac 式邻近放大 + 流畅抖动 + 悬停音效 —— */
+  /* —— 悬停音效：Web Audio 合成的轻“啵”声，无需音频文件 —— */
   if (canHover && !reduceMotion) {
-    var scales = icons.map(function () { return 1; });
-    var running = false, mx = 0, my = 0, inside = false;
-
-    /* 悬停音效：Web Audio 合成的轻“啵”声，无需音频文件 */
     var actx = null;
     function ensureAudio() {
       try {
@@ -47,42 +44,71 @@
       });
     });
     dockEl.addEventListener('mouseleave', function () { lastHover = -1; });
+  }
 
-    function targetScale(el) {
-      var r = el.getBoundingClientRect();
-      var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-      var d = Math.hypot(mx - cx, my - cy);
-      var range = 160, sigma = 62; // Mac 式高斯衰减
-      if (d > range) return 1;
-      var t = Math.exp(-(d * d) / (2 * sigma * sigma));
-      return 1 + 0.55 * t; // 最大放大 55%
+  /* —— 邻近放大（2026-12-03 换装）：线性帐篷衰减 + 真实尺寸排版推开邻居，
+     配方为 Motion Prompt #1-049（Hannah）：scale = 1 + 0.9 · m · max(0, 1 − |dx| / R)，
+     dx 按图标「原位」（中性布局）中心算、切断反馈环；包络 m 以 200ms easeOutCubic
+     渐入渐出、可打断续接；指针横坐标经 60ms 指数平滑压峰顶抖动。
+     替换了旧版的高斯 transform 缩放（峰值 1.55）与呼吸抖动。 —— */
+  if (canHover && !reduceMotion) {
+    var AMP = 0.9, ENV_DUR = 200, PTR_TAU = 60;
+    var easeOutCubic = function (p) { return 1 - Math.pow(1 - p, 3); };
+    var env = { from: 0, to: 0, t0: -1e9 };
+    function envValue(now) {
+      var p = Math.min(1, Math.max(0, (now - env.t0) / ENV_DUR));
+      return env.from + (env.to - env.from) * easeOutCubic(p);
     }
-    function tick(now) {
-      var settled = true;
+    function envTarget(to, now) {
+      if (to === env.to) return;
+      env.from = envValue(now); env.to = to; env.t0 = now;
+    }
+    function dockBP() { return window.innerWidth < 640 ? { base: 42, gap: 8 } : { base: 52, gap: 22 }; }
+    var mx = window.innerWidth / 2, smx = mx, dockInside = false;
+    var dockRaf = 0, dockLastT = 0;
+    var appliedW = icons.map(function () { return -1; });
+    function dockFrame(now) {
+      dockRaf = 0;
+      var dt = Math.min(50, dockLastT ? now - dockLastT : 16); dockLastT = now;
+      smx += (mx - smx) * (1 - Math.exp(-dt / PTR_TAU));
+      var m = envValue(now);
+      var bp = dockBP(), base = bp.base, gap = bp.gap;
+      var R = 2.75 * base;
+      var step = base + gap, mid = (icons.length - 1) / 2;
+      var allBase = true;
       icons.forEach(function (el, i) {
-        var tg = inside ? targetScale(el) : 1;
-        scales[i] += (tg - scales[i]) * 0.2;
-        if (Math.abs(tg - scales[i]) > 0.001) settled = false;
-        el.style.transform = 'scale(' + scales[i].toFixed(3) + ')';
-        /* 流畅呼吸抖动：放大越多抖得越明显，sine 驱动 */
-        var img = el.querySelector('img');
-        if (img) {
-          var amt = Math.max(0, scales[i] - 1.22);
-          if (amt > 0.005) {
-            var ph = now * 0.007 + i * 1.3;
-            img.style.transform = 'rotate(' + (Math.sin(ph) * 5 * amt).toFixed(2) + 'deg)' +
-              ' translateY(' + (Math.sin(ph * 1.35) * 4 * amt).toFixed(2) + 'px)';
-          } else if (img.style.transform) {
-            img.style.transform = '';
-          }
+        var center = window.innerWidth / 2 + (i - mid) * step; // 中性中心：只依赖视口与基础尺寸
+        var s = 1 + AMP * m * Math.max(0, 1 - Math.abs(smx - center) / R);
+        var w = base * s;
+        if (Math.abs(w - base) > 0.05) allBase = false;
+        if (Math.abs(w - appliedW[i]) > 0.05) {
+          el.style.width = w.toFixed(2) + 'px';
+          el.style.height = w.toFixed(2) + 'px';
+          appliedW[i] = w;
         }
       });
-      if (!settled || inside) requestAnimationFrame(tick);
-      else running = false;
+      var settled = now - env.t0 >= ENV_DUR && Math.abs(mx - smx) < 0.05 && (!dockInside || m >= 0.999) && (dockInside || allBase);
+      if (!settled) dockRaf = requestAnimationFrame(dockFrame);
+      else if (!dockInside) { // 完全静止且指针已离开：交还 CSS 尺寸控制
+        icons.forEach(function (el, i) { el.style.width = ''; el.style.height = ''; appliedW[i] = -1; });
+      }
     }
-    function kick() { if (!running) { running = true; requestAnimationFrame(tick); } }
-    dockEl.addEventListener('mousemove', function (e) { mx = e.clientX; my = e.clientY; inside = true; kick(); });
-    dockEl.addEventListener('mouseleave', function () { inside = false; kick(); });
+    function dockWake() { if (!dockRaf) { dockLastT = 0; dockRaf = requestAnimationFrame(dockFrame); } }
+    dockEl.addEventListener('pointerenter', function (e) {
+      if (e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+      dockInside = true; mx = e.clientX; smx = mx;
+      envTarget(1, performance.now()); dockWake();
+    });
+    dockEl.addEventListener('pointermove', function (e) {
+      if (e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+      mx = e.clientX; dockWake();
+    });
+    dockEl.addEventListener('pointerleave', function (e) {
+      if (e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+      dockInside = false;
+      envTarget(0, performance.now()); dockWake();
+    });
+    window.addEventListener('resize', dockWake);
   }
 
   /* —— 点击弹跳（Mac 程序坞手感） —— */
