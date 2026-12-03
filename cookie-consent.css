@@ -1,0 +1,38 @@
+/* Cookie 横幅（cookie-consent.js）：左下角卡片，避开底部中央的 Dock。
+   入场/退场变换由 JS 接管，CSS 只管静态样式与初始隐藏。 */
+.cookie-card {
+  position: fixed; left: 20px; bottom: 20px; z-index: 600;
+  width: 360px; max-width: calc(100vw - 32px);
+  background: #fff; border-radius: 12px;
+  box-shadow: 0 6px 18px rgba(20, 24, 40, .16);
+  padding: 16px 18px 14px;
+  opacity: 0;
+  will-change: transform, opacity;
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+}
+@media (max-width: 420px) {
+  .cookie-card { left: 16px; right: 16px; width: auto; }
+}
+.cc-head { display: flex; align-items: center; gap: 12px; }
+.cc-icon { flex: none; width: 44px; height: 44px; will-change: transform; }
+.cc-icon svg { display: block; }
+.cc-title { margin: 0; font-size: 15px; font-weight: 800; color: #111; }
+.cc-body { margin: 10px 0 0; font-size: 13px; line-height: 1.55; color: #444; }
+.cc-body a { color: #4D5BFF; text-decoration: none; }
+.cc-body a:hover { text-decoration: underline; }
+.cc-actions { margin-top: 12px; display: flex; justify-content: flex-end; gap: 8px; }
+.cc-btn {
+  height: 32px; padding: 0 14px; border-radius: 8px;
+  font: inherit; font-size: 13px; cursor: pointer;
+  transform-origin: center center; will-change: transform;
+}
+.cc-btn-ghost { background: #fff; border: 1px solid #d6d4d2; color: #111; font-weight: 600; }
+.cc-btn-primary { background: #4D5BFF; border: 1px solid transparent; color: #fff; font-weight: 700; }
+.cc-btn:focus-visible, .cc-body a:focus-visible { outline: 2px solid #4D5BFF; outline-offset: 2px; }
+.cc-btn:disabled { cursor: default; opacity: .75; }
+/* 页脚「Cookie 设置」入口：与页脚底栏的链接同貌 */
+.footer-cookie-settings {
+  background: none; border: none; padding: 0; font: inherit;
+  color: inherit; cursor: pointer; text-decoration: none;
+}
+.footer-cookie-settings:hover { text-decoration: underline; }

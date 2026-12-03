@@ -1,0 +1,35 @@
+/* 弹跳扇形卡（fan-cards.js）：两摞并排（窄屏上下排），舞台固定
+   660×340 坐标系、由 JS 按组宽等比缩放内层。 */
+/* .journal-grid 原为两栏文章网格（personal.css）；扇形卡接管后改为块级整行 */
+.journal-grid.journal-host { display: block; }
+.bfan-fit { width: 100%; }
+.bfan-row { display: flex; justify-content: center; gap: 56px; }
+.bfan-group { width: 660px; max-width: 100%; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; }
+.bfan-group-title { font-size: 15px; color: #9b9b9b; letter-spacing: .14em; margin: 0 0 4px; }
+.bfan-stage { position: relative; width: 100%; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.bfan-stage-inner {
+  position: absolute; left: 50%; top: 0; width: 660px; height: 340px;
+  transform-origin: top center;
+}
+.bfan-hint { text-align: center; color: #9b9b9b; font-size: 15px; letter-spacing: .04em; margin: 10px 0 0; }
+.bfan-card {
+  position: absolute; left: 50%; top: 50%; width: 170px; height: 218px;
+  margin-left: -85px; margin-top: -109px; border-radius: 16px;
+  background: #fff; padding: 8px 8px 12px;
+  display: flex; flex-direction: column;
+  text-decoration: none; cursor: pointer;
+  visibility: hidden; will-change: transform;
+  box-sizing: border-box;
+}
+.bfan-scene { position: relative; flex: none; height: 106px; border-radius: 10px; overflow: hidden; display: block; }
+.bfan-scene svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.bfan-body { display: flex; flex-direction: column; flex: 1; padding: 10px 6px 0; }
+.bfan-title {
+  font-size: 14px; font-weight: 600; line-height: 1.45; color: #2b2f36;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.bfan-plat { margin-top: auto; font-size: 11px; letter-spacing: .14em; color: #9aa0a8; }
+@media (max-width: 900px) {
+  .bfan-row { flex-direction: column; align-items: center; gap: 24px; }
+  .bfan-group { flex: none; width: 660px; }
+}

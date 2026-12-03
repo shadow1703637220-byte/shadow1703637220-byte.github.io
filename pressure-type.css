@@ -1,0 +1,19 @@
+/* 压感文字（pressure-type.js）：拆字后的行内布局。
+   字距由 JS 的中性布局数学接管，故关掉标题原 letter-spacing。 */
+.pressure-type { letter-spacing: 0 !important; user-select: none; -webkit-user-select: none; }
+.pressure-type .pt-line {
+  display: flex; justify-content: center; align-items: baseline;
+  position: relative;
+}
+.pressure-type .ch {
+  display: inline-block; flex: none;
+  line-height: 1;
+  white-space: nowrap;
+  transform-origin: 0 82%;
+}
+.pressure-type .pt-avatar {
+  flex: none; align-self: center;
+  width: .86em; height: .86em;
+  border-radius: 50%; object-fit: cover;
+}
+.pressure-type .u-line { position: absolute; pointer-events: none; overflow: visible; }
