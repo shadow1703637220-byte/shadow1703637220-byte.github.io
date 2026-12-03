@@ -12,6 +12,11 @@
 .hero-static-name { position: absolute; inset: 16% 0 auto; text-align: center; font: 900 clamp(100px, 22vw, 290px)/.9 HeroRound, sans-serif; }
 .hero-static-name span { display: block; margin-top: 12px; font: 400 clamp(58px, 10vw, 140px)/1.25 HeroChinese, 'PingFang SC', sans-serif; }
 .hero-fallback { pointer-events: none; }
+/* 粒子首屏画布（hero-particles.js）：启用前隐藏；启用后盖住静态图与站名，
+   滚动缩放/模糊轨道由 hero.js 写在这块画布上。 */
+.hero-particles { position: absolute; inset: 0; width: 100%; height: 100%; display: none; transform-origin: 50% 50%; }
+.hero-fallback.particles-on .hero-particles { display: block; }
+.hero-fallback.particles-on .hero-portrait, .hero-fallback.particles-on .hero-static-name { visibility: hidden; }
 .hero.is-painted .hero-static-name { will-change: transform, opacity; transform-origin: 50% 50%; }
 .hero-night, .hero-portrait { will-change: filter; }
 .hero-galaxy { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; opacity: 0; pointer-events: none; }
