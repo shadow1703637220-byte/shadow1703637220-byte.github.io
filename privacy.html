@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>隐私政策 — Aven溺心海</title>
+    <meta name="description" content="aven.nixinhai.top 的 Cookie 与隐私说明：用哪几类、做什么、如何清除与改主意。" />
+    <meta name="theme-color" content="#101114" />
+    <link rel="icon" href="/assets/aven-favicon.svg" type="image/svg+xml" />
+    <style>
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: #101114; color: #ece9e2;
+        font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      .wrap { width: min(680px, calc(100% - 48px)); margin: 0 auto; padding: 72px 0 56px; }
+      .eyebrow { font-size: 11px; letter-spacing: .3em; color: #8e8a97; text-transform: uppercase; margin: 0 0 14px; }
+      h1 { font-size: clamp(34px, 6vw, 52px); font-weight: 700; letter-spacing: -.01em; margin: 0 0 14px; }
+      .lead { font-size: 15.5px; line-height: 1.9; color: rgba(236, 233, 226, .78); margin: 0 0 44px; }
+      h2 { font-size: 19px; font-weight: 700; margin: 40px 0 12px; }
+      p, li { font-size: 14.5px; line-height: 1.9; color: rgba(236, 233, 226, .78); }
+      ul { margin: 8px 0; padding-left: 20px; }
+      li { margin: 6px 0; }
+      li b, p b { color: #ece9e2; font-weight: 600; }
+      code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: .92em; background: rgba(255, 255, 255, .08);
+        padding: 1px 6px; border-radius: 6px; color: #dfe3ff;
+      }
+      a { color: #8e97ff; text-decoration: none; }
+      a:hover { text-decoration: underline; }
+      .btn {
+        display: inline-block; margin-top: 10px;
+        background: #4d5bff; color: #fff; border: none; cursor: pointer;
+        font: inherit; font-size: 14px; font-weight: 700;
+        padding: 12px 26px; border-radius: 999px;
+      }
+      .btn:hover { filter: brightness(1.1); }
+      .foot {
+        margin-top: 64px; padding-top: 22px; border-top: 1px solid rgba(255, 255, 255, .12);
+        display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+        font-size: 12.5px; color: rgba(236, 233, 226, .5);
+      }
+      .foot a { color: rgba(236, 233, 226, .75); }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <p class="eyebrow">Privacy / 隐私政策</p>
+      <h1>这个网站怎么用 Cookie</h1>
+      <p class="lead">本站是 Aven 的个人主页，没有广告追踪、不卖数据。这里把用到的 Cookie 和本地存储说清楚：一共就三类，都写在下面。</p>
+
+      <h2>用哪几类</h2>
+      <ul>
+        <li><b>必要</b>：维持网站基本功能。比如记住你的 Cookie 选择本身（<code>aven-cookie-consent</code>）、程序坞提示是否看过。这类关掉，网站会反复问你同一件事。</li>
+        <li><b>偏好</b>：记住你在这台设备上的使用习惯，让下次打开时顺手一些。目前主要是站内的界面偏好，不跨站、不跨设备。</li>
+        <li><b>统计</b>：匿名的访问统计，用来知道哪篇文章有人看、网站哪里坏了。不定位到个人，不用于广告。</li>
+      </ul>
+      <p>第一次访问时，左下角的卡片会让你选：<b>「全部同意」</b>接受上面三类，<b>「仅必要」</b>就只留第一类。选择会记在这台设备的浏览器里（记录内容只有选择结果、版本号和时间）。</p>
+
+      <h2>如何清除与改主意</h2>
+      <p>改主意随时可以：点本站页脚的<b>「Cookie 设置」</b>，会清掉已保存的选择并重新弹出卡片；也可以点下面这个按钮，效果相同，清完回首页重新选。</p>
+      <button type="button" class="btn" id="resetConsent">清除我的选择，重新选一次</button>
+      <p>更彻底的做法是在浏览器设置里清除本站（aven.nixinhai.top）的站点数据，Cookie 和本地存储会一并删掉，效果一样。</p>
+
+      <h2>联系</h2>
+      <p>对这份说明有疑问，或者想问自己的数据，写邮件到 <a href="mailto:shadow1703637220@outlook.com">shadow1703637220@outlook.com</a> 就行。</p>
+
+      <div class="foot">
+        <span>2026 © Aven溺心海</span>
+        <a href="/">← 回到首页</a>
+      </div>
+    </main>
+    <script>
+      document.getElementById('resetConsent').addEventListener('click', function () {
+        try { localStorage.removeItem('aven-cookie-consent'); } catch (e) {}
+        location.href = '/';
+      });
+    </script>
+  </body>
+</html>
