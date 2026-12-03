@@ -5,60 +5,31 @@ function element(tag, text, className) {
   if (className) node.className = className;
   return node;
 }
-// 文章区（2026-11-06 定版）：两摞平台扇形卡。悬停时封面卡隐去，平台卡绕底部支点扇形展开，点击直达对应平台。
-const FAN_STACKS = [
-  { key: 'blog', eyebrow: 'PERSONAL BLOG', title: '个人博客', sub: '认知、学习与自我成长，写给自己，也写给你。', foot: '本站 · Substack · Medium 三处可读', platforms: [
-    { name: '本站', mark: 'A', en: 'MY BLOG', desc: '在我的网站里读，排版最舒服', url: '/blog.html', accent: '#455ce9' },
-    { name: 'Substack', mark: 'S', en: 'SUBSTACK', desc: '订阅后，新文章直接送进你的邮箱', url: 'https://substack.com/@fugitsuscipit286398', accent: '#ff6719' },
-    { name: 'Medium', mark: 'M', en: 'MEDIUM', desc: '同步发布，方便海外读者', url: 'https://medium.com/@shadow1703637220', accent: '#0f0f10' },
-  ] },
-  { key: 'tutorial', eyebrow: 'TUTORIALS', title: '教程文章', sub: '开户、工具与避坑教程，照着做就行。', foot: 'X · Blogger 两处发布', platforms: [
-    { name: 'X', mark: 'X', en: 'X / TWITTER', desc: '长文教程与经验帖的首发地', url: 'https://x.com/NIxinhai0', accent: '#0f0f10' },
-    { name: 'Blogger', mark: 'B', en: 'BLOGGER', desc: '图文全集，步骤最完整', url: 'https://nixinhai.blogspot.com/', accent: '#f4511e' },
-  ] },
-];
-function fanPlatformCard(platform, index, total) {
-  const link = document.createElement('a'); link.href = platform.url; link.className = 'fan-card';
-  if (!platform.url.startsWith('/')) { link.target = '_blank'; link.rel = 'noopener noreferrer'; }
-  const step = total === 2 ? 30 : 18;
-  const offset = index - (total - 1) / 2;
-  link.style.setProperty('--ang', `${offset * step}deg`);
-  link.style.setProperty('--ty', `${Math.abs(offset) * 12}px`);
-  link.style.setProperty('--delay', `${index * 50}ms`);
-  link.style.setProperty('--z', String(index + 2));
-  const glyph = element('span', platform.mark, 'fan-plat-glyph'); glyph.style.background = platform.accent;
-  link.append(
-    element('p', platform.en, 'fan-card-meta'),
-    glyph,
-    element('h4', `在${platform.name}观看`),
-    element('p', platform.desc, 'fan-card-desc'),
-    element('span', '前往 ↗', 'fan-card-cta'),
-  );
-  return link;
-}
-function buildFanStack(def) {
-  const stack = document.createElement('div'); stack.className = `fan-stack fan-${def.key}`;
-  stack.setAttribute('role', 'group'); stack.setAttribute('aria-label', `${def.title}卡组，悬停展开`);
-  const base = document.createElement('div'); base.className = 'fan-base';
-  base.append(
-    element('p', def.eyebrow, 'fan-base-eyebrow'),
-    element('h3', def.title),
-    element('p', def.sub, 'fan-base-sub'),
-    element('p', def.foot, 'fan-base-foot'),
-  );
-  stack.append(base);
-  def.platforms.forEach((platform, index) => stack.append(fanPlatformCard(platform, index, def.platforms.length)));
-  stack.append(element('p', '把鼠标放上来展开 · 点卡片跳转', 'fan-hint'));
-  stack.addEventListener('click', event => { if (event.target === stack || event.target.closest('.fan-base')) stack.classList.toggle('open'); });
-  return stack;
-}
+// 文章区（2026-12-03 换装）：弹跳扇形卡（fan-cards.js 驱动）。
+// 取代 2026-11-06 的平台扇形卡（封面卡 + CSS 扇形展开）：新版两摞均为
+// 文章/平台混合卡，滚动入场逐张弹入、悬停弹簧弹正，配方见 fan-cards.js。
+// 卡面数据在 fan-cards.js 的 GROUPS（与定版 Demo v4 一致）。
 function renderJournal() {
   const host = $('.journal-grid');
   if (!host) return;
   host.classList.add('journal-host');
-  const row = document.createElement('div'); row.className = 'fan-row';
-  FAN_STACKS.forEach(def => row.append(buildFanStack(def)));
-  host.replaceChildren(row);
+  const fit = document.createElement('div'); fit.className = 'bfan-fit';
+  const row = document.createElement('div'); row.className = 'bfan-row';
+  [['blog', '个人博客'], ['tutorial', '教程文章']].forEach(([key, title]) => {
+    const group = document.createElement('section');
+    group.className = 'bfan-group'; group.dataset.fanGroup = key;
+    const stage = document.createElement('div'); stage.className = 'bfan-stage';
+    const inner = document.createElement('div'); inner.className = 'bfan-stage-inner';
+    stage.append(inner);
+    group.append(
+      element('p', title, 'bfan-group-title'),
+      stage,
+      element('p', '鼠标碰到哪张，哪张弹正 · 点卡片跳转', 'bfan-hint'),
+    );
+    row.append(group);
+  });
+  fit.append(row);
+  host.replaceChildren(fit);
 }
 export function applyContent(site) {
   document.querySelector('meta[name="description"]').content = site.bio;
