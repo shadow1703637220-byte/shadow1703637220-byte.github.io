@@ -50,7 +50,7 @@ const PT_TARGETS = [
   { sel: '.photo-archive .archive-copy h2', base: '#14233F', gray: '#9A97A3', accents: {} },
   { sel: '.footprints-heading h2', base: '#14233F', gray: '#9A97A3', accents: { '0-4': 1 } },
   { sel: '#desk-title', base: '#14233F', gray: '#9A97A3', accents: {}, underline: { line: 0, from: 5, to: 9 } },
-  { sel: '#about .section-heading h2', base: '#191920', gray: '#9A97A3', accents: {} },
+  { sel: '#about .intro-main h2', base: '#191920', gray: '#9A97A3', accents: {} },
 ];
 
 /* 从标题现有 DOM 拆出行：文本节点累积、BR 换行、IMG 记为头像、其余元素递归取文本 */
@@ -77,7 +77,9 @@ export function initPressureType() {
 
   for (const def of PT_TARGETS) {
     const h2 = document.querySelector(def.sel);
-    if (!h2) continue;
+    /* 2026-12-04 教训：About 标题的选择器曾写成 #about .section-heading h2
+       （页面无此结构）而被静默跳过、整处失效。命中失败必须留痕，不许再静默。 */
+    if (!h2) { console.warn('[pressure-type] 目标未命中，已跳过：', def.sel); continue; }
     const rawLines = extractLines(h2);
     if (!rawLines.length) continue;
     const originalLabel = h2.textContent.replace(/\s+/g, ' ').trim();

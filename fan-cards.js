@@ -1,6 +1,7 @@
 /* ================================================================
    弹跳扇形卡（2026-12-03 上站）：文章区两摞扇形卡（个人博客 4 张 /
-   教程文章 5 张）。滚动进入本节时逐张 backOut 弹入；悬停时目标卡经
+   教程文章 4 张——2026-12-04 起众安开户教程的 X 版与 Blogger 版合并
+   为一张双链接卡：点卡先在原位上方弹出两张小卡供选，单链接卡仍直达）。滚动进入本节时逐张 backOut 弹入；悬停时目标卡经
    二阶弹簧（K=130、C=15）弹正放大、邻卡按 PUSH/|i−j| 被推开；层序与
    弹簧解耦（固定基础序 + 主卡按目标权重 + 0.08 滞回换届），杜绝相邻
    卡层序闪烁。移植自弹跳扇形卡真交互版 v4，原始配方 Motion Prompt
@@ -46,8 +47,10 @@ const GROUPS = [
     key: 'tutorial',
     cards: [
       { title: 'Muse Wallet 虚拟卡开卡全流程｜大陆身份证直接申请，支持微信和支付宝充值', plat: 'BLOGGER', url: 'https://nixinhai.blogspot.com/2026/10/muse-wallet.html' },
-      { title: '香港第一数字银行——众安银行开户教程及注意事项', plat: 'X', url: 'https://x.com/NIxinhai0/status/2110704289240989957' },
-      { title: '香港众安银行开户教程以及避坑指南、薅羊毛攻略', plat: 'BLOGGER', url: 'https://nixinhai.blogspot.com/2026/10/blog-post.html' },
+      { title: '香港众安银行开户教程', plat: 'X / BLOGGER', links: [
+        { label: '在 X 看', plat: 'X · 帖子', url: 'https://x.com/NIxinhai0/status/2110704289240989957' },
+        { label: '在 Blogger 看', plat: 'BLOGGER · 博客', url: 'https://nixinhai.blogspot.com/2026/10/blog-post.html' },
+      ] },
       { title: '5 分钟搭好你的第一个个人博客', plat: '本站', url: 'https://aven.nixinhai.top/blog/post-2.html' },
       { title: '全网最全 Meta Muse 详细注册教程', plat: 'X', url: 'https://x.com/NIxinhai0/status/2107492727583887585' },
     ],
@@ -79,10 +82,24 @@ export function initFanCards() {
       this.entryT0 = 0;
       this.entryDone = false;
       this.pointer = { x: 0, y: 0, in: false };
+      this.openCard = -1;
       this.cards = def.cards.map((c, i) => {
-        const a = document.createElement('a');
-        a.className = 'bfan-card';
-        a.href = c.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+        const dual = Array.isArray(c.links);
+        let a;
+        if (dual) {
+          /* 双链接卡用 div+button 语义（避免 <a> 嵌 <a>），点击只开选择层 */
+          a = document.createElement('div');
+          a.className = 'bfan-card bfan-card-dual';
+          a.tabIndex = 0;
+          a.setAttribute('role', 'button');
+          a.setAttribute('aria-haspopup', 'true');
+          a.setAttribute('aria-expanded', 'false');
+          a.setAttribute('aria-label', c.title + '（有两个版本，点击选择）');
+        } else {
+          a = document.createElement('a');
+          a.className = 'bfan-card';
+          a.href = c.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+        }
         const scene = document.createElement('span');
         scene.className = 'bfan-scene';
         const [c1, c2] = BC_COLS[i % BC_COLS.length];
@@ -93,8 +110,37 @@ export function initFanCards() {
         const plt = document.createElement('span'); plt.className = 'bfan-plat'; plt.textContent = c.plat;
         body.append(ttl, plt);
         a.append(scene, body);
+        let chooseEl = null;
+        if (dual) {
+          chooseEl = document.createElement('div');
+          chooseEl.className = 'bfan-choose';
+          chooseEl.hidden = true;
+          for (const link of c.links) {
+            const opt = document.createElement('a');
+            opt.className = 'bfan-opt';
+            opt.href = link.url; opt.target = '_blank'; opt.rel = 'noopener noreferrer';
+            const b = document.createElement('b');
+            b.textContent = link.label;
+            const arr = document.createElement('span'); arr.className = 'bfan-opt-arrow'; arr.textContent = '↗'; arr.setAttribute('aria-hidden', 'true');
+            b.append(arr);
+            const sub = document.createElement('span'); sub.textContent = link.plat;
+            opt.append(b, sub);
+            opt.addEventListener('click', () => this.closeChoose());
+            chooseEl.append(opt);
+          }
+          a.append(chooseEl);
+          a.addEventListener('click', ev => {
+            if (ev.target.closest('.bfan-opt')) return;
+            ev.preventDefault();
+            this.toggleChoose(i, ev.detail === 0);
+          });
+          a.addEventListener('keydown', ev => {
+            if (ev.target !== a) return;
+            if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); this.toggleChoose(i, true); }
+          });
+        }
         this.inner.appendChild(a);
-        return { el: a, e: 0, hv: 0, hvV: 0, hvT: 0, zCur: -1 };
+        return { el: a, chooseEl, e: 0, hv: 0, hvV: 0, hvT: 0, zCur: -1 };
       });
       const distOrder = [...Array(this.n).keys()].sort((a, b) =>
         (Math.abs(b - this.mid) - Math.abs(a - this.mid)) || (a - b));
@@ -111,6 +157,33 @@ export function initFanCards() {
       this.pointer.x = (ev.clientX - r.left) * kx;
       this.pointer.y = (ev.clientY - r.top) * ky;
     }
+    /* ---- 双链接卡选择层：打开期间该卡被强制弹正（hvT=1）并置顶，
+       其余卡权重归零；弹簧与层序逻辑只多读一个 openCard 状态 ---- */
+    toggleChoose(i, fromKeyboard) {
+      if (this.openCard === i) this.closeChoose();
+      else this.openChoose(i, fromKeyboard);
+    }
+    openChoose(i, fromKeyboard) {
+      this.closeChoose();
+      this.openCard = i;
+      const c = this.cards[i];
+      if (c.chooseEl) c.chooseEl.hidden = false;
+      c.el.setAttribute('aria-expanded', 'true');
+      if (fromKeyboard && c.chooseEl) {
+        const first = c.chooseEl.querySelector('a');
+        if (first) first.focus();
+      }
+      wake();
+    }
+    closeChoose(restoreFocus = false) {
+      if (this.openCard < 0) return;
+      const c = this.cards[this.openCard];
+      if (c.chooseEl) c.chooseEl.hidden = true;
+      c.el.setAttribute('aria-expanded', 'false');
+      this.openCard = -1;
+      if (restoreFocus) c.el.focus();
+      wake();
+    }
     trigger(now) {
       if (this.entered) return;
       this.entered = true;
@@ -119,6 +192,10 @@ export function initFanCards() {
       wake();
     }
     computeTargets() {
+      if (this.openCard >= 0) {
+        for (let i = 0; i < this.n; i++) this.cards[i].hvT = i === this.openCard ? 1 : 0;
+        return;
+      }
       let inY = 0, px = 0;
       if (this.pointer.in) {
         px = this.pointer.x - STAGE_W / 2;
@@ -132,6 +209,7 @@ export function initFanCards() {
       }
     }
     updateTop() {
+      if (this.openCard >= 0) { this.top = this.openCard; return; }
       let best = -1, bestV = 0;
       for (let i = 0; i < this.n; i++) {
         const v = this.cards[i].hvT;
@@ -199,6 +277,16 @@ export function initFanCards() {
     return root ? new FanGroup(def, root) : null;
   }).filter(Boolean);
   if (!groups.length) return;
+
+  /* 选择层关闭手势：点卡外任意处关闭；Esc 关闭并把焦点送回卡片 */
+  document.addEventListener('pointerdown', ev => {
+    for (const g of groups)
+      if (g.openCard >= 0 && !g.cards[g.openCard].el.contains(ev.target)) g.closeChoose();
+  });
+  document.addEventListener('keydown', ev => {
+    if (ev.key !== 'Escape') return;
+    for (const g of groups) if (g.openCard >= 0) g.closeChoose(true);
+  });
 
   if ('IntersectionObserver' in window) {
     const io = new IntersectionObserver(entries => {

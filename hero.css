@@ -17,6 +17,14 @@
 .hero-particles { position: absolute; inset: 0; width: 100%; height: 100%; display: none; transform-origin: 50% 50%; }
 .hero-fallback.particles-on .hero-particles { display: block; }
 .hero-fallback.particles-on .hero-portrait, .hero-fallback.particles-on .hero-static-name { visibility: hidden; }
+/* 第二场圆形扩张层（2026-12-04，hero.js 以滚动进度驱动 clip-path 圆扩，
+   配方同页脚圆扩 #1-087）：蓝雾星空底＋银河线＋名字介绍同在一层里被圆
+   揭开；z 序在首屏画面之上、字幕（z3）与导航（z4）之下。 */
+.hero-scene2 { position: absolute; inset: 0; z-index: 2; visibility: hidden; will-change: clip-path; }
+.hero-scene2-bg { position: absolute; inset: -32px; background: linear-gradient(rgba(23,50,99,.52), rgba(23,50,99,.66)), var(--hero-artwork, url('/assets/hero-starry-wide.png')) center / cover; filter: blur(12px); }
+.hero-scene2 .hero-introduction { visibility: inherit; transform-origin: 50% 50%; }
+.hero-scene2 .hero-galaxy { opacity: .65; }
+.hero-fallback { transform-origin: 50% 50%; }
 .hero.is-painted .hero-static-name { will-change: transform, opacity; transform-origin: 50% 50%; }
 .hero-night, .hero-portrait { will-change: filter; }
 .hero-galaxy { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; opacity: 0; pointer-events: none; }
@@ -66,6 +74,7 @@
 @media (prefers-reduced-motion: reduce) {
   .hero, .hero.is-painted { height: 100svh; }
   .hero-stage { position: relative; }
+  .hero-scene2 { display: none; }
   .hero-introduction { display: none; }
   .hero-progress { display: none; }
   .hero .scroll-cue > span:last-child { animation: none; }

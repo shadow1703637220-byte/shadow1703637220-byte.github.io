@@ -29,6 +29,24 @@
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
 }
 .bfan-plat { margin-top: auto; font-size: 11px; letter-spacing: .14em; color: #9aa0a8; }
+/* 双链接卡选择层（fan-cards.js）：在原卡上方弹出两张小卡供选，
+   层本身是卡的子元素、随卡的弹正/置顶一起动，不另建浮层。 */
+.bfan-card:focus-visible { outline: 3px solid #4d5bff; outline-offset: 4px; }
+.bfan-choose {
+  position: absolute; left: 50%; bottom: calc(100% + 12px);
+  transform: translateX(-50%); display: flex; gap: 8px; z-index: 60;
+}
+.bfan-choose[hidden] { display: none; }
+.bfan-opt {
+  display: flex; flex-direction: column; gap: 3px; min-width: 100px;
+  padding: 10px 12px; background: #fff; border-radius: 12px;
+  box-shadow: 0 14px 30px rgba(40, 30, 20, .20);
+  text-decoration: none; cursor: pointer; box-sizing: border-box;
+}
+.bfan-opt b { font-size: 13px; font-weight: 600; color: #2b2f36; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.bfan-opt b .bfan-opt-arrow { font-size: 12px; color: #4d5bff; letter-spacing: 0; }
+.bfan-opt > span { font-size: 10px; letter-spacing: .14em; color: #9aa0a8; }
+.bfan-opt:hover, .bfan-opt:focus-visible { outline: 2px solid #4d5bff; outline-offset: -2px; }
 @media (max-width: 900px) {
   .bfan-row { flex-direction: column; align-items: center; gap: 24px; }
   .bfan-group { flex: none; width: 660px; }

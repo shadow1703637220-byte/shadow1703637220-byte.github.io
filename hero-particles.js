@@ -8,6 +8,9 @@
    图源用本站 /assets/hero-starry-wide.png（与 .hero-portrait 同一张）、
    无换形按钮（只保留 aven 字形）、hero 滚出视口时整层停摆。
    图片加载失败或 prefers-reduced-motion 时不启用，原静态图与站名照旧。
+   2026-12-04 修复「名字看不清」：字形点改纯白、点径 2→2.6、采样
+   1150→1600 点加密，且字形包围区内的背景星点压暗到 0.40 倍，
+   字形层仍最后绘制；物理与防闪措施不变。
    ================================================================ */
 import starryUrl from './assets/hero-starry-wide.png';
 
@@ -26,9 +29,13 @@ const FG_ELLIPSE_BUDGET = 400;
 /* ---- 两层参数 ---- */
 const FG_REACH = 80;
 const BG_REACH = 90;
-const FG_TARGET_N = 1150;
+const FG_TARGET_N = 1600;
 const BG_MIN = 8000, BG_MAX = 12000;
 const BG_BRIGHT = 1.08;
+/* 字形包围区内的背景点压暗系数（2026-12-04 修复：名字看不清——
+   字形层改纯白高密度后，再把字底下的星点压暗，拉开对比） */
+const BG_DIM_IN_GLYPH = 0.40;
+const GLYPH_BOX_PAD = 16;
 
 /* ---- 静止停摆参数（v5） ---- */
 const IDLE_MAX_DISP2 = 3 * 3;
@@ -50,6 +57,7 @@ export function initHeroParticles() {
   let bgAwake = true;
   let breathAmp = 1;
   let FG = null, BG = null;
+  let glyphPts = null, glyphBox = null;
   let centerX = 0, centerY = 0;
   let starryCache = null;
   let built = false;
@@ -113,31 +121,30 @@ export function initHeroParticles() {
     for (let y = 0; y < H; y += 4) for (let x = 0; x < W; x += 4)
       if (img[(y * W + x) * 4 + 3] > 128) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     if (x1 <= x0) { x0 = W * 0.2; x1 = W * 0.8; y0 = H * 0.3; y1 = H * 0.7; }
+    glyphBox = { x0, y0, x1, y1 };
     return hexGrid({ x0, y0, x1, y1 }, inside, FG_TARGET_N);
   }
+  /* 字形采样只做一次：前景取点、背景层取包围盒压暗，共用同一份结果 */
+  function computeGlyph() {
+    glyphPts = sampleTextHomes();
+  }
 
-  const FG_PALETTE = [
-    '#FFFFFF', '#F4F6FF', '#EAF0FF',
-    '#FFE9A8', '#F7CE68', '#FFF3D6',
-    '#A9C6FF', '#7FB2FF', '#D6E4FF', '#BFD9FF',
-  ];
+  /* 字形点一律纯白（2026-12-04 修复：旧版混金/蓝调色板，蓝点落在蓝色
+     星空上直接融掉，名字读不出来）；仅留极轻的近白层次防死板。 */
+  const FG_PALETTE = ['#FFFFFF', '#FFFFFF', '#FFFFFF', '#F6F9FF', '#EDF3FF'];
   function buildForeground() {
-    const textPts = sampleTextHomes();
+    const textPts = glyphPts || sampleTextHomes();
     const n = textPts.length;
     const homes = fitCount(textPts, n);
     const L = makeLayer(n, FG_REACH, FORCE, 1.1);
-    const r = Math.min(W, H) < 500 ? 1.6 : 2;
+    const r = Math.min(W, H) < 500 ? 2.0 : 2.6;
     const colors = new Array(n);
     for (let i = 0; i < n; i++) {
       L.hx[i] = homes[i * 2]; L.hy[i] = homes[i * 2 + 1];
       L.px[i] = L.hx[i]; L.py[i] = L.hy[i];
       L.rad[i] = r;
-      const a = Math.atan2(L.hy[i] - centerY, L.hx[i] - centerX) / TAU + 0.5;
-      const band = Math.floor(a * 24) % 24;
       const jitter = ((i * 2654435761) >>> 0) % 100 / 100;
-      if (band % 6 === 2) colors[i] = FG_PALETTE[3 + Math.floor(jitter * 3)];
-      else if (band % 3 === 0) colors[i] = FG_PALETTE[6 + Math.floor(jitter * 4)];
-      else colors[i] = FG_PALETTE[Math.floor(jitter * 3)];
+      colors[i] = FG_PALETTE[Math.floor(jitter * FG_PALETTE.length)];
     }
     groupLayer(L, colors);
     return L;
@@ -158,7 +165,11 @@ export function initHeroParticles() {
     const target = Math.max(BG_MIN, Math.min(BG_MAX, Math.round(W * H / 170)));
     const sp = Math.sqrt(W * H / target);
     const rad = sp * 0.45;
-    const q = v => Math.round(Math.round(Math.min(255, v * BG_BRIGHT) / 255 * 7) / 7 * 255);
+    const q = (v, m) => Math.round(Math.round(Math.min(255, v * BG_BRIGHT * m) / 255 * 7) / 7 * 255);
+    const gb = glyphBox;
+    const inGlyph = (x, y) => gb &&
+      x >= gb.x0 - GLYPH_BOX_PAD && x <= gb.x1 + GLYPH_BOX_PAD &&
+      y >= gb.y0 - GLYPH_BOX_PAD && y <= gb.y1 + GLYPH_BOX_PAD;
     const homes = [], colorsArr = [];
     for (let y = sp / 2; y < H; y += sp) {
       for (let x = sp / 2; x < W; x += sp) {
@@ -166,8 +177,9 @@ export function initHeroParticles() {
         if (sx < 0) sx = 0; else if (sx >= iw) sx = iw - 1;
         if (sy < 0) sy = 0; else if (sy >= ih) sy = ih - 1;
         const idx = (sy * iw + sx) * 4;
+        const m = inGlyph(x, y) ? BG_DIM_IN_GLYPH : 1;
         homes.push(x, y);
-        colorsArr.push('rgb(' + q(data[idx]) + ',' + q(data[idx + 1]) + ',' + q(data[idx + 2]) + ')');
+        colorsArr.push('rgb(' + q(data[idx], m) + ',' + q(data[idx + 1], m) + ',' + q(data[idx + 2], m) + ')');
       }
     }
     const n = homes.length / 2;
@@ -361,6 +373,7 @@ export function initHeroParticles() {
   }
   function rebuildAll(oldBG, oldFG, oldW, oldH) {
     const sx = oldW ? W / oldW : 1, sy = oldH ? H / oldH : 1;
+    computeGlyph();
     BG = buildBackgroundLayer();
     FG = buildForeground();
     migrateInto(BG, oldBG, sx, sy);
@@ -392,6 +405,7 @@ export function initHeroParticles() {
     } catch (err) { return; } // 采样失败：保持静态图回退
     built = true;
     applySize();
+    computeGlyph();
     BG = buildBackgroundLayer();
     FG = buildForeground();
     fallback.classList.add('particles-on');
