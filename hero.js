@@ -42,9 +42,13 @@ export function initHero() {
     hero.classList.toggle('is-painted', !reduced.matches);
     if (!reduced.matches) {
       // Background only softens; the opening text is what shrinks and fades.
+      // 粒子画布在场时接管原静态图/站名的两条轨道（粒子未启用时画布隐藏，
+      // 站名轨道退回 .hero-static-name，行为与旧版一致）。
+      const particles = hero.querySelector('.hero-particles');
       track(hero.querySelector('.hero-night'), 0, .58, { filter: 'blur(0px) brightness(1)' }, { filter: 'blur(12px) brightness(.72)' });
-      track(hero.querySelector('.hero-portrait'), 0, .58, { filter: 'blur(0px) brightness(1)' }, { filter: 'blur(12px) brightness(.72)' });
-      track(hero.querySelector('.hero-static-name'), 0, .52, { opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.78)' });
+      [hero.querySelector('.hero-portrait'), particles].filter(Boolean).forEach(el =>
+        track(el, 0, .58, { filter: 'blur(0px) brightness(1)' }, { filter: 'blur(12px) brightness(.72)' }));
+      track(particles || hero.querySelector('.hero-static-name'), 0, .52, { opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.78)' });
       track(hero.querySelector('.hero-caption'), .04, .34, { opacity: 1 }, { opacity: 0 });
       track(hero.querySelector('.scroll-cue'), 0, .22, { opacity: 1 }, { opacity: 0 });
       track(galaxy, .03, .25, { opacity: 0 }, { opacity: .65 });
@@ -71,7 +75,7 @@ export function initHero() {
   function schedule() { if (!frame) frame = requestAnimationFrame(update); }
   ['scroll', 'resize', 'page-transition-end'].forEach(type => addEventListener(type, schedule, { passive: true }));
   reduced.addEventListener('change', () => {
-    [hero.querySelector('.hero-night'), hero.querySelector('.hero-portrait'), hero.querySelector('.hero-static-name'), hero.querySelector('.hero-caption'), hero.querySelector('.scroll-cue'), galaxy, ...intro.querySelectorAll('[style]')].forEach(el => {
+    [hero.querySelector('.hero-night'), hero.querySelector('.hero-portrait'), hero.querySelector('.hero-particles'), hero.querySelector('.hero-static-name'), hero.querySelector('.hero-caption'), hero.querySelector('.scroll-cue'), galaxy, ...intro.querySelectorAll('[style]')].filter(Boolean).forEach(el => {
       el.style.removeProperty('opacity'); el.style.removeProperty('transform'); el.style.removeProperty('filter');
     });
     setup();
