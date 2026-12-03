@@ -8,8 +8,9 @@
      'difference' + #FFFFFF，真站以 CSS mix-blend-mode: difference 等价实现）
    - 位置滞后 0.08s：真代码取轨迹在 t−0.08 的位置；真站以指针历史
      缓冲采样 now−80ms 的位置（线性插值）等价实现
-   - 半径 12→46px：真代码为 UXB_ramp 语义——每次状态切换从当前值
-     出发、0.45s 内以 inOut3 缓到目标；真站照此实现可打断的 ramp
+   - 半径 24→72px（2026-12-04 第三轮反馈加大：原 12→46 基础太小；
+     真代码为 UXB_ramp 语义——每次状态切换从当前值出发、0.45s 内
+     以 inOut3 缓到目标；真站照此实现可打断的 ramp）
    - 标题判定：真代码为指针落入标题包围盒；真站以指针位于作用域内
      h2/h3 标题元素上等价判定
    与规格摘要的出入（以真代码为准）：摘要的「0.3 秒进场、4.1–4.8 秒
@@ -21,7 +22,7 @@
    与压感文字共用 pointermove 监听、互不拦截；圆 pointer-events:none。
    ================================================================ */
 const LAG_MS = 80;
-const R_SMALL = 12, R_BIG = 46, RAMP_MS = 450;
+const R_SMALL = 24, R_BIG = 72, RAMP_MS = 450;
 const inOut3 = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const clamp01 = v => Math.min(1, Math.max(0, v));
 

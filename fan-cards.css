@@ -47,6 +47,31 @@
 .bfan-opt b .bfan-opt-arrow { font-size: 12px; color: #4d5bff; letter-spacing: 0; }
 .bfan-opt > span { font-size: 10px; letter-spacing: .14em; color: #9aa0a8; }
 .bfan-opt:hover, .bfan-opt:focus-visible { outline: 2px solid #4d5bff; outline-offset: -2px; }
+/* 博客平台层（fan-cards.js）：内容卡上方浮现的 3 张平台整卡，与
+   内容卡同尺寸同款式（白卡+色面+标题+平台名）；容器底边与卡顶
+   相接、下内边距留作指针过桥区，移开卡与层之外才收起。 */
+.bfan-platforms {
+  position: absolute; left: 50%; bottom: 100%;
+  transform: translateX(-50%); display: flex; gap: 12px; z-index: 60;
+  padding: 6px 6px 14px;
+  animation: bfan-pop .28s cubic-bezier(.22, 1, .36, 1);
+}
+.bfan-platforms[hidden] { display: none; }
+@keyframes bfan-pop {
+  from { opacity: 0; margin-bottom: -8px; }
+  to { opacity: 1; margin-bottom: 0; }
+}
+.bfan-pcard {
+  position: relative; flex: none; width: 170px; height: 218px;
+  border-radius: 16px; background: #fff; padding: 8px 8px 12px;
+  display: flex; flex-direction: column;
+  text-decoration: none; cursor: pointer; box-sizing: border-box;
+  box-shadow: 0 18px 40px rgba(40, 30, 20, .22);
+}
+.bfan-pcard:hover, .bfan-pcard:focus-visible { outline: 3px solid #4d5bff; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  .bfan-platforms { animation: none; }
+}
 @media (max-width: 900px) {
   .bfan-row { flex-direction: column; align-items: center; gap: 24px; }
   .bfan-group { flex: none; width: 660px; }

@@ -1,11 +1,17 @@
 /* ================================================================
-   弹跳扇形卡（2026-12-03 上站）：文章区两摞扇形卡（个人博客 4 张 /
-   教程文章 4 张——2026-12-04 起众安开户教程的 X 版与 Blogger 版合并
-   为一张双链接卡：点卡先在原位上方弹出两张小卡供选，单链接卡仍直达）。滚动进入本节时逐张 backOut 弹入；悬停时目标卡经
-   二阶弹簧（K=130、C=15）弹正放大、邻卡按 PUSH/|i−j| 被推开；层序与
-   弹簧解耦（固定基础序 + 主卡按目标权重 + 0.08 滞回换届），杜绝相邻
-   卡层序闪烁。移植自弹跳扇形卡真交互版 v4，原始配方 Motion Prompt
-   #1-222（元素本体 easeOutBack c1=1.7、BC_COLS 五组渐变逐字沿用）。
+   弹跳扇形卡（2026-12-03 上站）：文章区两摞扇形卡。滚动进入本节
+   时逐张 backOut 弹入；悬停时目标卡经二阶弹簧（K=130、C=15）弹正
+   放大、邻卡按 PUSH/|i−j| 被推开；层序与弹簧解耦（固定基础序 +
+   主卡按目标权重 + 0.08 滞回换届），杜绝相邻卡层序闪烁。移植自
+   弹跳扇形卡真交互版 v4，原始配方 Motion Prompt #1-222（元素本体
+   easeOutBack c1=1.7、BC_COLS 五组渐变逐字沿用）。
+   教程摞（4 张）：2026-12-04 起众安开户教程的 X 版与 Blogger 版
+   合并为一张双链接卡，点卡先在原位上方弹出两张小卡供选，单链接
+   卡仍直达。
+   博客摞（2026-12-04 第三轮反馈改版）：扇内只放内容卡（平台卡
+   不再混排），指针移到内容卡上时在卡上方浮现 3 张与内容卡同款
+   的平台卡（本站博客/Substack/Medium）供点选；点按/键盘切换
+   显隐。打开期间复用 openCard 锁定（弹正置顶、余卡权重归零）。
    与 Demo 的差异：舞台改为按组等比缩放（组宽 <660 时整体缩小），
    组标题与提示行不参与缩放；其余动画与交互零改动。
    ================================================================ */
@@ -36,11 +42,15 @@ const TOP_EPS = 0.02, TOP_HYST = 0.08;
 const GROUPS = [
   {
     key: 'blog',
+    /* 博客摞只放内容卡；platforms 为该文的阅读平台（悬停浮现，
+       col 为 BC_COLS 色号——沿用旧平台卡配色：博客 1/Substack 2/Medium 3）。
+       以后加文章：往 cards 里加带 platforms 的内容卡即自动成扇。 */
     cards: [
-      { title: '复利思维：普通人最被低估的成长杠杆', plat: '本站', url: 'https://aven.nixinhai.top/blog/post-1.html' },
-      { title: '本站博客', plat: 'MY BLOG', url: 'https://aven.nixinhai.top/blog.html' },
-      { title: 'Substack', plat: 'SUBSTACK', url: 'https://substack.com/@fugitsuscipit286398' },
-      { title: 'Medium', plat: 'MEDIUM', url: 'https://medium.com/@shadow1703637220' },
+      { title: '复利思维：普通人最被低估的成长杠杆', plat: '选个平台读 →', platforms: [
+        { title: '本站博客', plat: 'MY BLOG', url: 'https://aven.nixinhai.top/blog/post-1.html', col: 1 },
+        { title: 'Substack', plat: 'SUBSTACK', url: 'https://substack.com/@fugitsuscipit286398', col: 2 },
+        { title: 'Medium', plat: 'MEDIUM', url: 'https://medium.com/@shadow1703637220', col: 3 },
+      ] },
     ],
   },
   {
@@ -85,16 +95,17 @@ export function initFanCards() {
       this.openCard = -1;
       this.cards = def.cards.map((c, i) => {
         const dual = Array.isArray(c.links);
+        const platCard = Array.isArray(c.platforms);
         let a;
-        if (dual) {
-          /* 双链接卡用 div+button 语义（避免 <a> 嵌 <a>），点击只开选择层 */
+        if (dual || platCard) {
+          /* 带浮层的卡用 div+button 语义（避免 <a> 嵌 <a>），点击只开/关浮层 */
           a = document.createElement('div');
-          a.className = 'bfan-card bfan-card-dual';
+          a.className = 'bfan-card' + (dual ? ' bfan-card-dual' : ' bfan-card-plat');
           a.tabIndex = 0;
           a.setAttribute('role', 'button');
           a.setAttribute('aria-haspopup', 'true');
           a.setAttribute('aria-expanded', 'false');
-          a.setAttribute('aria-label', c.title + '（有两个版本，点击选择）');
+          a.setAttribute('aria-label', c.title + (dual ? '（有两个版本，点击选择）' : '（选择阅读平台）'));
         } else {
           a = document.createElement('a');
           a.className = 'bfan-card';
@@ -139,6 +150,53 @@ export function initFanCards() {
             if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); this.toggleChoose(i, true); }
           });
         }
+        if (platCard) {
+          /* 平台层：与内容卡同款式的整卡（色面+标题+平台名），
+             指针移上内容卡浮现、移开（卡与平台层之外）收起；
+             点按/键盘走与双链接卡相同的 toggle 逻辑。 */
+          chooseEl = document.createElement('div');
+          chooseEl.className = 'bfan-platforms';
+          chooseEl.hidden = true;
+          for (const p of c.platforms) {
+            const pc = document.createElement('a');
+            pc.className = 'bfan-pcard';
+            pc.href = p.url; pc.target = '_blank'; pc.rel = 'noopener noreferrer';
+            const pScene = document.createElement('span');
+            pScene.className = 'bfan-scene';
+            const [pc1, pc2] = BC_COLS[p.col % BC_COLS.length];
+            pScene.style.background = `linear-gradient(180deg, ${pc1} 0%, ${pc2} 100%)`;
+            pScene.innerHTML = sceneSVG();
+            const pBody = document.createElement('span'); pBody.className = 'bfan-body';
+            const pTtl = document.createElement('span'); pTtl.className = 'bfan-title'; pTtl.textContent = p.title;
+            const pPlt = document.createElement('span'); pPlt.className = 'bfan-plat'; pPlt.textContent = p.plat;
+            pBody.append(pTtl, pPlt);
+            pc.append(pScene, pBody);
+            pc.addEventListener('click', () => this.closeChoose());
+            chooseEl.append(pc);
+          }
+          a.append(chooseEl);
+          let closeTimer = 0;
+          a.addEventListener('pointerover', ev => {
+            if (ev.pointerType !== 'mouse') return;
+            clearTimeout(closeTimer);
+            if (this.openCard !== i) this.openChoose(i, false);
+          });
+          a.addEventListener('pointerout', ev => {
+            if (ev.pointerType !== 'mouse') return;
+            if (ev.relatedTarget instanceof Node && a.contains(ev.relatedTarget)) return;
+            clearTimeout(closeTimer);
+            closeTimer = setTimeout(() => { if (this.openCard === i) this.closeChoose(); }, 300);
+          });
+          a.addEventListener('click', ev => {
+            if (ev.target.closest('.bfan-platforms a')) return;
+            ev.preventDefault();
+            this.toggleChoose(i, ev.detail === 0);
+          });
+          a.addEventListener('keydown', ev => {
+            if (ev.target !== a) return;
+            if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); this.toggleChoose(i, true); }
+          });
+        }
         this.inner.appendChild(a);
         return { el: a, chooseEl, e: 0, hv: 0, hvV: 0, hvT: 0, zCur: -1 };
       });
@@ -157,8 +215,9 @@ export function initFanCards() {
       this.pointer.x = (ev.clientX - r.left) * kx;
       this.pointer.y = (ev.clientY - r.top) * ky;
     }
-    /* ---- 双链接卡选择层：打开期间该卡被强制弹正（hvT=1）并置顶，
-       其余卡权重归零；弹簧与层序逻辑只多读一个 openCard 状态 ---- */
+    /* ---- 浮层（教程双链接小卡 / 博客平台整卡共用）：打开期间该卡
+       被强制弹正（hvT=1）并置顶，其余卡权重归零；弹簧与层序逻辑
+       只多读一个 openCard 状态 ---- */
     toggleChoose(i, fromKeyboard) {
       if (this.openCard === i) this.closeChoose();
       else this.openChoose(i, fromKeyboard);

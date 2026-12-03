@@ -127,21 +127,31 @@ export function initPageTransitions(site, closeMenu) {
     sections.forEach(el => { el.inert = true; });
     try {
       label.textContent = destination.title;
+      /* 页面转场 #1-082（2026-12-04）：涉及作品视图的导航改用横向
+         擦除面板（public/page-wipe.js）——自左盖满（0.4s）瞬间换
+         视图，再自左向右退出（0.45s）；脚本未加载时回退旧竖幕。 */
+      const wipe = window.AvenPageWipe;
       if (!reduced.matches) {
-        curtain.hidden = false; curtain.dataset.phase = 'cover';
-        label.style.opacity = '1';
-        await animate(curtain, [{ transform: 'translateY(115%)' }, { transform: 'translateY(0)' }], { duration: 260, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+        if (wipe) await wipe.cover();
+        else {
+          curtain.hidden = false; curtain.dataset.phase = 'cover';
+          label.style.opacity = '1';
+          await animate(curtain, [{ transform: 'translateY(115%)' }, { transform: 'translateY(0)' }], { duration: 260, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+        }
       }
       if (push) history.pushState(null, '', hash);
       render(destination, restore);
       if (!reduced.matches) {
-        curtain.dataset.phase = 'reveal';
         const targets = destination.index >= 0 ? [...view.querySelectorAll('.case-enter')] : [$(`#${destination.section}`)];
         targets.forEach((el, i) => el.animate([{ opacity: .5, translate: '0 24px' }, { opacity: 1, translate: '0 0' }], { duration: 420, delay: i * 30, easing: 'cubic-bezier(.22,1,.36,1)' }));
-        await Promise.all([
-          animate(curtain, [{ transform: 'translateY(0)' }, { transform: 'translateY(-120%)' }], { duration: 360, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }),
-          animate(label, [{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }),
-        ]);
+        if (wipe) await wipe.reveal();
+        else {
+          curtain.dataset.phase = 'reveal';
+          await Promise.all([
+            animate(curtain, [{ transform: 'translateY(0)' }, { transform: 'translateY(-120%)' }], { duration: 360, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }),
+            animate(label, [{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }),
+          ]);
+        }
       }
     } finally {
       curtain.hidden = true;

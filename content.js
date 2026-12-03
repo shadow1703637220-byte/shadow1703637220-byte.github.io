@@ -6,8 +6,10 @@ function element(tag, text, className) {
   return node;
 }
 // 文章区（2026-12-03 换装）：弹跳扇形卡（fan-cards.js 驱动）。
-// 取代 2026-11-06 的平台扇形卡（封面卡 + CSS 扇形展开）：新版两摞均为
-// 文章/平台混合卡，滚动入场逐张弹入、悬停弹簧弹正，配方见 fan-cards.js。
+// 取代 2026-11-06 的平台扇形卡（封面卡 + CSS 扇形展开）：滚动入场
+// 逐张弹入、悬停弹簧弹正，配方见 fan-cards.js。博客摞自 2026-12-04
+// 第三轮反馈起只放内容卡，平台（本站/Substack/Medium）改为悬停
+// 内容卡时浮现的平台整卡，不再混排进扇里。
 // 卡面数据在 fan-cards.js 的 GROUPS（与定版 Demo v4 一致）。
 function renderJournal() {
   const host = $('.journal-grid');
@@ -15,6 +17,10 @@ function renderJournal() {
   host.classList.add('journal-host');
   const fit = document.createElement('div'); fit.className = 'bfan-fit';
   const row = document.createElement('div'); row.className = 'bfan-row';
+  const HINTS = {
+    blog: '把鼠标移到文章上 · 选个平台去读',
+    tutorial: '鼠标碰到哪张，哪张弹正 · 点卡片跳转',
+  };
   [['blog', '个人博客'], ['tutorial', '教程文章']].forEach(([key, title]) => {
     const group = document.createElement('section');
     group.className = 'bfan-group'; group.dataset.fanGroup = key;
@@ -24,7 +30,7 @@ function renderJournal() {
     group.append(
       element('p', title, 'bfan-group-title'),
       stage,
-      element('p', '鼠标碰到哪张，哪张弹正 · 点卡片跳转', 'bfan-hint'),
+      element('p', HINTS[key], 'bfan-hint'),
     );
     row.append(group);
   });
