@@ -48,7 +48,11 @@ export function initBookshelf(books) {
   detailAuthor.className = 'shelf-detail-author';
   const detailNote = document.createElement('p');
   detailNote.className = 'shelf-detail-note';
-  detailText.append(detailTitle, detailAuthor, detailNote);
+  const noteLink = document.createElement('a');
+  noteLink.className = 'shelf-note-link';
+  noteLink.textContent = '读笔记 ↗';
+  noteLink.hidden = true;
+  detailText.append(detailTitle, detailAuthor, detailNote, noteLink);
   const closeButton = document.createElement('button');
   closeButton.type = 'button';
   closeButton.className = 'shelf-close';
@@ -126,6 +130,12 @@ export function initBookshelf(books) {
     detailTitle.textContent = book.title;
     detailAuthor.textContent = book.author;
     detailNote.textContent = book.note || '';
+    if (book.noteUrl) {
+      noteLink.href = book.noteUrl;
+      if (/^https?:\/\//.test(book.noteUrl)) { noteLink.target = '_blank'; noteLink.rel = 'noopener noreferrer'; }
+      else { noteLink.removeAttribute('target'); noteLink.removeAttribute('rel'); }
+      noteLink.hidden = false;
+    } else noteLink.hidden = true;
     detail.classList.add('open');
   }
 
@@ -141,6 +151,14 @@ export function initBookshelf(books) {
 
   items.forEach((button, index) => {
     button.addEventListener('click', () => {
+      /* 读书笔记链接（2026-12-04）：填了 noteUrl 的书点击直接去笔记页
+         （外链新标签、站内同标签），不展开详情；没填的保持展开/收起。 */
+      const target = books[index].noteUrl;
+      if (target) {
+        if (/^https?:\/\//.test(target)) window.open(target, '_blank', 'noopener,noreferrer');
+        else location.href = target;
+        return;
+      }
       if (openIndex === index) close();
       else open(index);
     });

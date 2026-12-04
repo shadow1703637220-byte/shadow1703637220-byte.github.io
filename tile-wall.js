@@ -9,6 +9,7 @@
    按真站结构换算 p = (vh − stack.top) / 1.35vh；卡面可点击——命中
    测试与绘制共用同一套逆旋转数学，前四张跳对应项目页、其余跳 #work。
    ================================================================ */
+import { site as siteData } from './site.config.js';
 const TW_CYC = 6.4;
 const TW_ROT = -12 * Math.PI / 180;
 const GM_W = 92, GM_H = 58, GM_ST = 104;
@@ -33,8 +34,10 @@ function rr(c, x, y, w, h, r) {
   c.closePath();
 }
 /* 卡面：前 4 个为真站 projects，后 4 个为已知项目补充（同定版 Demo）；
-   target 为站内哈希，前四张对应项目详情页，其余回 #work 列表。 */
-const TW_FACES = [
+   target 为站内哈希，前四张对应项目详情页，其余回 #work 列表。
+   2026-12-04 数据化：优先读 content/site.json 的 tiles（/admin/ 可改
+   名称、副行、跳转目标），缺失时回退到下方定版数据，显示一致。 */
+const TW_FACES_DEFAULT = [
   { name: 'Token 管理器', line: '开源工具 · 已发布', target: '#project/token-manager' },
   { name: '多啦百宝工具', line: '微信小程序 · 31 个日常小工具', target: '#project/dora-tools' },
   { name: '内容工场 + X 工具站', line: '创作者自动化工具 · 内测打磨中', target: '#project/content-studio' },
@@ -44,6 +47,7 @@ const TW_FACES = [
   { name: '备忘清单', line: '任务与订阅管理桌面应用', target: '#work' },
   { name: '小游戏系列', line: 'H5 小游戏合集 · 合成与堆叠', target: '#work' },
 ];
+const TW_FACES = siteData.tiles?.length ? siteData.tiles : TW_FACES_DEFAULT;
 
 export function initTileWall() {
   const stackEl = document.getElementById('twStack');

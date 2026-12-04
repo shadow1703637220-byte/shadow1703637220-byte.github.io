@@ -22,7 +22,7 @@
       p, li { font-size: 14.5px; line-height: 1.9; color: rgba(236, 233, 226, .78); }
       ul { margin: 8px 0; padding-left: 20px; }
       li { margin: 6px 0; }
-      li b, p b { color: #ece9e2; font-weight: 600; }
+      li b, p b, li strong, p strong { color: #ece9e2; font-weight: 600; }
       code {
         font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         font-size: .92em; background: rgba(255, 255, 255, .08);
@@ -48,7 +48,8 @@
   </head>
   <body>
     <main class="wrap">
-      <h1>这个网站怎么用 Cookie</h1>
+      <h1 id="privacy-title">这个网站怎么用 Cookie</h1>
+      <div id="privacy-top">
       <p class="lead">本站是 Aven 的个人主页，没有广告追踪、不卖数据。这里把用到的 Cookie 和本地存储说清楚：一共就三类，都写在下面。</p>
 
       <h2>用哪几类</h2>
@@ -61,14 +62,17 @@
 
       <h2>如何清除与改主意</h2>
       <p>改主意随时可以：点本站页脚的<b>「Cookie 设置」</b>，会清掉已保存的选择并重新弹出卡片；也可以点下面这个按钮，效果相同，清完回首页重新选。</p>
+      </div>
       <button type="button" class="btn" id="resetConsent">清除我的选择，重新选一次</button>
+      <div id="privacy-bottom">
       <p>更彻底的做法是在浏览器设置里清除本站（aven.nixinhai.top）的站点数据，Cookie 和本地存储会一并删掉，效果一样。</p>
 
       <h2>联系</h2>
       <p>对这份说明有疑问，或者想问自己的数据，写邮件到 <a href="mailto:shadow1703637220@outlook.com">shadow1703637220@outlook.com</a> 就行。</p>
+      </div>
 
       <div class="foot">
-        <a href="/">← 回到首页</a>
+        <a href="/" id="privacy-back">← 回到首页</a>
       </div>
     </main>
     <script>
@@ -76,6 +80,22 @@
         try { localStorage.removeItem('aven-cookie-consent'); } catch (e) {}
         location.href = '/';
       });
+    </script>
+    <script type="module">
+      /* 正文数据化（2026-12-04）：标题与两段 Markdown 正文读
+         content/site.json 的 privacy* 字段（/admin/ 可改），渲染器为
+         根目录 markdown.js；静态副本作兜底，字段缺失时不动作。 */
+      import { site } from './site.config.js';
+      import { renderMarkdown } from './markdown.js';
+      if (site.privacyTitle) document.getElementById('privacy-title').textContent = site.privacyTitle;
+      if (site.privacyBodyTop) {
+        const top = document.getElementById('privacy-top');
+        top.innerHTML = renderMarkdown(site.privacyBodyTop);
+        top.querySelector('p')?.classList.add('lead');
+      }
+      if (site.privacyResetLabel) document.getElementById('resetConsent').textContent = site.privacyResetLabel;
+      if (site.privacyBodyBottom) document.getElementById('privacy-bottom').innerHTML = renderMarkdown(site.privacyBodyBottom);
+      if (site.privacyBackLabel) document.getElementById('privacy-back').textContent = site.privacyBackLabel;
     </script>
   </body>
 </html>

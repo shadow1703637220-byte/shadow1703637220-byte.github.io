@@ -14,11 +14,11 @@ export function initPageTransitions(site, closeMenu) {
 
   const view = document.createElement('section');
   view.className = 'case-page'; view.hidden = true; view.setAttribute('aria-labelledby', 'case-title');
-  view.innerHTML = `<nav class="case-nav" aria-label="项目导航"><a href="#work" class="case-back">所有作品 ↗</a></nav>
+  view.innerHTML = `<nav class="case-nav" aria-label="项目导航"><a href="#work" class="case-back">${content.caseBackLabel || '所有作品 ↗'}</a></nav>
     <div class="case-content section-width"><h1 id="case-title" class="case-enter" tabindex="-1"></h1>
     <div class="case-meta case-enter"><div><p id="case-service"></p></div><div><p id="case-creator"></p></div><div><p id="case-year"></p></div></div>
     <div class="case-cover case-enter"><img id="case-image" alt="" /><a id="case-link" class="round-button blue-button" target="_blank" rel="noopener noreferrer"><span>访问项目 ↗</span></a></div>
-    <div class="case-story case-enter"><div><p id="case-description"></p><p id="case-note" class="muted"></p><p class="muted">封面使用我的名字设计稿。</p></div></div>
+    <div class="case-story case-enter"><div><p id="case-description"></p><p id="case-note" class="muted"></p><p class="muted">${content.projectCoverNote || '封面使用我的名字设计稿。'}</p></div></div>
     <a class="case-next" id="case-next"><span id="case-next-name"></span><span aria-hidden="true">↗</span></a></div>`;
   $('main').append(view);
   $('#case-creator').textContent = site.name;
@@ -47,7 +47,7 @@ export function initPageTransitions(site, closeMenu) {
       const link = $('#case-link'); link.hidden = !project.url;
       if (project.url) link.href = project.url; else link.removeAttribute('href');
       const linkLabel = link.querySelector('.button-label') || link.querySelector('span');
-      linkLabel.textContent = project.linkLabel || '访问项目 ↗';
+      linkLabel.textContent = project.linkLabel || content.projectLinkDefault || '访问项目 ↗';
       const next = (destination.index + 1) % site.projects.length;
       $('#case-next').href = projectHash(next); $('#case-next-name').textContent = site.projects[next].name;
     }

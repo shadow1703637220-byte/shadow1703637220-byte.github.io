@@ -8,6 +8,7 @@
    0.08s 压到 0.92（原版缺失的下压过程按 Demo 补齐版）、退场
    easeInCubic 同步下滑淡出。Demo 的演示重置钮/状态行已去除。
    ================================================================ */
+import { site } from './site.config.js';
 const CONSENT_KEY = 'aven-cookie-consent';
 const CONSENT_VERSION = 1;
 const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
@@ -103,6 +104,17 @@ export function initCookieConsent() {
     const old = slot.querySelector('.cookie-card');
     if (old) old.remove();
     const card = tpl.content.firstElementChild.cloneNode(true);
+    /* 横幅文案（2026-12-04 数据化）：读 content/site.json 的 cookie* 字段
+       （/admin/ 可改），缺失时保留模板里的原文，显示与旧版一致。 */
+    if (site.cookieTitle) {
+      card.querySelector('.cc-title').textContent = site.cookieTitle;
+      const body = card.querySelector('.cc-body');
+      const policy = document.createElement('a');
+      policy.href = '/privacy.html'; policy.textContent = site.cookiePolicyLabel || '《隐私政策》';
+      body.replaceChildren(document.createTextNode(site.cookieBodyStart || ''), policy, document.createTextNode(site.cookieBodyEnd || ''));
+      card.querySelector('[data-choice="necessary"]').textContent = site.cookieNecessaryLabel || '仅必要';
+      card.querySelector('[data-choice="all"]').textContent = site.cookieAllLabel || '全部同意';
+    }
     slot.appendChild(card);
     const icon = card.querySelector('[data-icon]');
     const dist = card.offsetHeight + 50;

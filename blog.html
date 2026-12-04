@@ -19,17 +19,36 @@
     </main>
     <script type="module">
       import { site } from './site.config.js';
+      /* 页面文案（2026-12-04 数据化）：标题、介绍、返回与底部平台链接
+         读 content/site.json（/admin/ 可改），静态副本作兜底，缺失不动作。 */
+      if (site.blogTitle) {
+        document.querySelector('.blog-main h1').textContent = site.blogTitle;
+        document.title = `${site.blogTitle} · ${site.name}`;
+      }
+      if (site.blogIntro) document.querySelector('.blog-sub').textContent = site.blogIntro;
+      if (site.blogBackLabel) document.querySelector('.blog-top a').textContent = site.blogBackLabel;
+      if (site.blogLoadingText) document.querySelector('.blog-loading').textContent = site.blogLoadingText;
+      const more = document.querySelector('.blog-more');
+      if (more && site.blogPlatformLinks?.length) {
+        more.replaceChildren(document.createTextNode(site.blogMoreLabel || ''));
+        site.blogPlatformLinks.forEach((item, index) => {
+          if (index) more.append(document.createTextNode(' · '));
+          const link = document.createElement('a');
+          link.href = item.url; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = item.label;
+          more.append(link);
+        });
+      }
       const list = document.getElementById('blog-list');
       const posts = (site.posts || []).filter(post => (post.source || 'site') === 'site');
       list.replaceChildren(...posts.map(post => {
         const link = document.createElement('a'); link.href = post.url; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.className = 'blog-row';
         const title = document.createElement('h3'); title.textContent = post.title;
         const desc = document.createElement('p'); desc.className = 'blog-row-desc'; desc.textContent = post.description;
-        const foot = document.createElement('p'); foot.className = 'blog-row-foot'; foot.textContent = '阅读全文 ↗';
+        const foot = document.createElement('p'); foot.className = 'blog-row-foot'; foot.textContent = site.readMoreLabel || '阅读全文 ↗';
         link.append(title, desc, foot);
         return link;
       }));
-      if (!posts.length) list.textContent = '还没有文章，正在写第一篇。';
+      if (!posts.length) list.textContent = site.blogEmptyText || '还没有文章，正在写第一篇。';
     </script>
   </body>
 </html>

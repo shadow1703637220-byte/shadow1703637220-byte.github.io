@@ -1,11 +1,71 @@
 {
   "posts": [
-    { "date": "2026-10-19", "category": "开户攻略", "kind": "tutorial", "source": "blogger", "title": "Muse Wallet 虚拟卡开卡全流程｜大陆身份证直接申请，支持微信和支付宝充值", "description": "海外虚拟卡开卡全流程：注册、实名认证、开卡与充值，大陆身份证直接申请，用多少充多少。", "url": "https://nixinhai.blogspot.com/2026/10/muse-wallet.html" },
-    { "date": "2026-10-15", "category": "开户攻略", "kind": "tutorial", "source": "x", "title": "香港第一数字银行——众安银行开户教程及注意事项", "description": "发在 X 的众安银行开户教程：访港开户条件、申请流程与最容易踩的坑。", "url": "https://x.com/NIxinhai0/status/2110704289240989957" },
-    { "date": "2026-10-15", "category": "开户攻略", "kind": "tutorial", "source": "blogger", "title": "香港众安银行开户教程以及避坑指南、薅羊毛攻略", "description": "ZA Bank 开户图文全流程，附避坑指南、消费返现与 ZA Coin 薅羊毛攻略。", "url": "https://nixinhai.blogspot.com/2026/10/blog-post.html" },
-    { "date": "2026-10-13", "category": "认知提升", "kind": "blog", "source": "site", "title": "复利思维：普通人最被低估的成长杠杆", "description": "我们都听过复利，却大多只把它当理财概念。其实它是一种思维方式，用在学习、写作、健康上同样有效。", "url": "https://aven.nixinhai.top/blog/post-1.html" },
-    { "date": "2026-10-13", "category": "科技教程", "kind": "tutorial", "source": "site", "title": "5 分钟搭好你的第一个个人博客", "description": "不用买服务器、不用写后端，纯静态托管就能拥有自己的博客。跟着这三步走，5 分钟上线。", "url": "https://aven.nixinhai.top/blog/post-2.html" },
-    { "date": "2026-10-06", "category": "科技教程", "kind": "tutorial", "source": "x", "title": "全网最全 Meta Muse 详细注册教程", "description": "Meta Muse 注册全流程拆解，发在 X 的长文版。", "url": "https://x.com/NIxinhai0/status/2107492727583887585" },
-    { "date": "2026-09-04", "category": "经验分享", "kind": "tutorial", "source": "x", "title": "别再乱买机场了：我用了近 10 年，踩过的坑比你想象的多", "description": "近 10 年机场使用经验总结：怎么选、怎么避坑，踩过的坑一次说清。", "url": "https://x.com/NIxinhai0/status/2095793737469501581" }
+    {
+      "date": "2026-10-19",
+      "category": "开户攻略",
+      "kind": "tutorial",
+      "source": "blogger",
+      "title": "Muse Wallet 虚拟卡开卡全流程｜大陆身份证直接申请，支持微信和支付宝充值",
+      "description": "海外虚拟卡开卡全流程：注册、实名认证、开卡与充值，大陆身份证直接申请，用多少充多少。",
+      "url": "https://nixinhai.blogspot.com/2026/10/muse-wallet.html"
+    },
+    {
+      "date": "2026-10-15",
+      "category": "开户攻略",
+      "kind": "tutorial",
+      "source": "x",
+      "title": "香港第一数字银行——众安银行开户教程及注意事项",
+      "description": "发在 X 的众安银行开户教程：访港开户条件、申请流程与最容易踩的坑。",
+      "url": "https://x.com/NIxinhai0/status/2110704289240989957"
+    },
+    {
+      "date": "2026-10-15",
+      "category": "开户攻略",
+      "kind": "tutorial",
+      "source": "blogger",
+      "title": "香港众安银行开户教程以及避坑指南、薅羊毛攻略",
+      "description": "ZA Bank 开户图文全流程，附避坑指南、消费返现与 ZA Coin 薅羊毛攻略。",
+      "url": "https://nixinhai.blogspot.com/2026/10/blog-post.html"
+    },
+    {
+      "date": "2026-10-13",
+      "category": "认知提升",
+      "kind": "blog",
+      "source": "site",
+      "title": "复利思维：普通人最被低估的成长杠杆",
+      "description": "我们都听过复利，却大多只把它当理财概念。其实它是一种思维方式，用在学习、写作、健康上同样有效。",
+      "slug": "post-1",
+      "body": "我们都听过复利，但大多只把它当成一个理财概念。其实**复利是一种思维方式**，用在学习、写作、健康、人际关系上，同样有效——而且可能是普通人唯一能撬动的、确定性的成长杠杆。\n\n## 一、复利不只关于钱\n\n复利的本质是：**微小的增量，在时间的加持下产生指数级结果**。钱只是其中一个载体。每天多读 20 页书，一年就是 20 本；每天写 300 字，一年就是 10 万字——足够出一本书。难的从来不是\"每天 20 页\"，而是相信 20 页真的有用。\n\n## 二、为什么普通人总低估它\n\n两个原因。第一，我们的大脑是线性思维，天生理解不了指数曲线——复利的前 80% 时间看起来都像在原地踏步，大多数人死在\"看不到变化\"的阶段。第二，我们生活在一个即时反馈的环境里，刷短视频 10 秒就有快感，而复利要求你为 3 年后的结果买单。\n\n## 三、三个可落地的复利习惯\n\n- **每天 30 分钟输入**：读书、听播客、学技能，固定时间，像刷牙一样不需要意志力。\n- **每周一次输出**：写文章、做总结、教别人。输出倒逼输入，是复利的加速器。\n- **每年掌握一个硬技能**：写作、编程、英语、剪辑……技能叠加，五年后你就是复合型人才。\n\n## 结语\n\n复利思维最反人性的一点是：**它要求你在没有正反馈的时候继续相信**。但好消息是，一旦越过那个拐点，时间会成为你最忠诚的盟友。从今天开始，选一件小事，坚持下去。",
+      "url": "https://aven.nixinhai.top/blog/post-1.html"
+    },
+    {
+      "date": "2026-10-13",
+      "category": "科技教程",
+      "kind": "tutorial",
+      "source": "site",
+      "title": "5 分钟搭好你的第一个个人博客",
+      "description": "不用买服务器、不用写后端，纯静态托管就能拥有自己的博客。跟着这三步走，5 分钟上线。",
+      "slug": "post-2",
+      "body": "想拥有一个自己的博客，但一想到\"买服务器、搭后端、配数据库\"就劝退？好消息：**纯静态托管**就能搞定一切，免费、快速、几乎不用维护。下面三步，5 分钟上线。\n\n## 一、准备：一个 GitHub 账号\n\n去 `github.com` 注册个账号（免费）。GitHub Pages 会为你提供免费的静态网站托管，这就是我们博客的\"服务器\"。\n\n## 二、三步上线\n\n1. **建仓库**：新建一个名为 `你的用户名.github.io` 的公开仓库。\n2. **传文件**：把写好的 `index.html` 上传到仓库根目录（网页端点 Add file → Upload files 就行，不用命令行）。\n3. **开 Pages**：仓库 Settings → Pages → Source 选 `main` 分支，保存。等 1～2 分钟，访问 `你的用户名.github.io` 就能看到你的博客了。\n\n## 三、（可选）绑定自己的域名\n\n如果你有域名，在仓库根目录加一个 `CNAME` 文件，里面只写你的域名（一行），再去域名商那里加一条 CNAME 解析到 `你的用户名.github.io`，HTTPS 会自动配好。\n\n## 结语\n\n你看，**没有服务器、没有数据库、没有一行后端代码**，博客就上线了。剩下的就是最重要的事：开始写第一篇文章。工具永远只是起点，内容才是博客的灵魂。",
+      "url": "https://aven.nixinhai.top/blog/post-2.html"
+    },
+    {
+      "date": "2026-10-06",
+      "category": "科技教程",
+      "kind": "tutorial",
+      "source": "x",
+      "title": "全网最全 Meta Muse 详细注册教程",
+      "description": "Meta Muse 注册全流程拆解，发在 X 的长文版。",
+      "url": "https://x.com/NIxinhai0/status/2107492727583887585"
+    },
+    {
+      "date": "2026-09-04",
+      "category": "经验分享",
+      "kind": "tutorial",
+      "source": "x",
+      "title": "别再乱买机场了：我用了近 10 年，踩过的坑比你想象的多",
+      "description": "近 10 年机场使用经验总结：怎么选、怎么避坑，踩过的坑一次说清。",
+      "url": "https://x.com/NIxinhai0/status/2095793737469501581"
+    }
   ]
 }

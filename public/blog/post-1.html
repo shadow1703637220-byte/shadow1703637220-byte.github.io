@@ -10,9 +10,8 @@
 </head>
 <body>
 
-<!-- ★ 这是示例文章：以后你把真实文章文字发我，我按这个版式排好推上去 -->
 
-<div class="article-wrap">
+<div class="article-wrap" data-slug="post-1">
   <a class="back-link" href="../index.html#blog">← 返回博客列表</a>
 
   <div class="article-head">
@@ -43,5 +42,32 @@
 </div>
 
 
+<script src="/js/markdown.js"></script>
+<script>
+/* 文章页模板（2026-12-04）：标题与正文改由 content/journal.json 按
+   slug 渲染（正文为 /admin/ 里可编辑的 Markdown），下方静态正文是
+   与数据一致的兜底，取不到数据或正文为空时原样显示，页面不变。 */
+(function () {
+  var wrap = document.querySelector('.article-wrap');
+  var slug = wrap.getAttribute('data-slug');
+  function getJson(url) { return fetch(url).then(function (r) { if (!r.ok) throw new Error(url); return r.json(); }); }
+  Promise.all([
+    getJson('/content/journal.json').catch(function () { return null; }),
+    getJson('/content/site.json').catch(function () { return null; })
+  ]).then(function (results) {
+    var journal = results[0], settings = results[1] || {};
+    if (settings.postBackLabel) document.querySelector('.back-link').textContent = settings.postBackLabel;
+    if (settings.postEndText) document.querySelector('.article-end').textContent = settings.postEndText;
+    if (!journal) return;
+    var post = (journal.posts || []).filter(function (p) { return p.slug === slug; })[0];
+    if (!post) return;
+    document.title = post.title + ' · ' + (settings.name || 'Aven溺心海');
+    document.querySelector('.article-head h1').textContent = post.title;
+    if (post.body && window.AvenMarkdown) {
+      document.querySelector('.article-body').innerHTML = window.AvenMarkdown.render(post.body);
+    }
+  }).catch(function () { /* 保留静态正文 */ });
+})();
+</script>
 </body>
 </html>

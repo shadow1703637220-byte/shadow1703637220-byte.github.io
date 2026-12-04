@@ -149,11 +149,20 @@
   var musicBtn = document.getElementById('avenDockMusic');
   var miniPlayer = document.getElementById('avenMiniPlayer');
   var spController = null, spPlaying = false;
+  /* 曲目（2026-12-04 数据化）：从音乐按钮的 data-spotify-uri 读取，
+     该属性由站内模块按 content/site.json 的 dock.spotifyUri 覆写
+     （/admin/ 可改）；属性缺失时回退到原曲目。 */
+  function spotifyUri() {
+    return (musicBtn && musicBtn.getAttribute('data-spotify-uri')) || 'spotify:track:3gNdY7cdQckKDto9BP2dDW';
+  }
+  function spotifyEmbedSrc() {
+    return 'https://open.spotify.com/embed/' + spotifyUri().replace('spotify:', '').replace(':', '/');
+  }
   window.onSpotifyIframeApiReady = function (IFrameAPI) {
     var mount = document.getElementById('avenSpotifyEmbed');
     if (!mount) return;
     IFrameAPI.createController(mount,
-      { uri: 'spotify:track:3gNdY7cdQckKDto9BP2dDW', width: '100%', height: '152' },
+      { uri: spotifyUri(), width: '100%', height: '152' },
       function (controller) {
         spController = controller;
         controller.addListener('playback_update', function (e) {
@@ -165,7 +174,7 @@
   setTimeout(function () { // API 加载失败兜底：放普通嵌入框，手动点播放
     var mount = document.getElementById('avenSpotifyEmbed');
     if (!spController && mount && !mount.firstChild) {
-      mount.innerHTML = '<iframe src="https://open.spotify.com/embed/track/3gNdY7cdQckKDto9BP2dDW" width="100%" height="152" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Spotify 播放器"></iframe>';
+      mount.innerHTML = '<iframe src="' + spotifyEmbedSrc() + '" width="100%" height="152" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Spotify 播放器"></iframe>';
     }
   }, 9000);
   if (musicBtn && miniPlayer) {

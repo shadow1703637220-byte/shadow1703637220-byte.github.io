@@ -56,14 +56,17 @@ export function initProjectCards(site) {
     const project = site.projects[index];
     const scene = document.createElement('div'); scene.className = 'project-demo';
     const caption = document.createElement('div'); caption.className = 'preview-caption';
-    caption.textContent = `${project.name} · ${project.previewVideo ? '项目视频' : '项目封面'}`;
+    /* 展示视频（2026-12-04）：上传的 previewVideo 优先，其次后台填的
+       预览视频外链 previewVideoUrl，都没有才用封面图——与旧行为一致。 */
+    const videoSource = project.previewVideo || project.previewVideoUrl;
+    caption.textContent = `${project.name} · ${videoSource ? '项目视频' : '项目封面'}`;
     const fallback = () => {
       const image = document.createElement('img'); image.src = project.image; image.alt = '';
       image.style.cssText = 'width:100%;height:100%;object-fit:cover';
       scene.replaceChildren(image); caption.textContent = `${project.name} · 项目封面`;
     };
-    if (project.previewVideo) {
-      const video = document.createElement('video'); video.src = project.previewVideo; video.muted = true; video.loop = true; video.playsInline = true; video.preload = 'metadata'; scene.append(video);
+    if (videoSource) {
+      const video = document.createElement('video'); video.src = videoSource; video.muted = true; video.loop = true; video.playsInline = true; video.preload = 'metadata'; scene.append(video);
       video.addEventListener('error', fallback, { once: true });
       video.addEventListener('loadeddata', () => { if (active === rows[index]) video.play().catch(() => {}); }, { once: true });
     } else fallback();

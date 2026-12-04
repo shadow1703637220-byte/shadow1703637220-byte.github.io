@@ -123,12 +123,12 @@ export function initCreativeDesktop(site) {
     const routes = { work: '#work', about: '#about', blog: '#blog', contact: '#contact', home: '#home' };
     playSound(['clear', 'help', 'whoami', 'notes'].includes(command) || routes[command] ? 'enter' : 'error');
     if (command === 'clear') output.replaceChildren();
-    else if (command === 'help') write('whoami   认识 Aven\nwork     看看作品\nabout    关于我\nblog     读读文章\ncontact  联系我\nhome     回到星空\nnotes    打开便签\nclear    清空终端');
+    else if (command === 'help') write(site.terminalHelp || 'whoami   认识 Aven\nwork     看看作品\nabout    关于我\nblog     读读文章\ncontact  联系我\nhome     回到星空\nnotes    打开便签\nclear    清空终端');
     else if (command === 'whoami') write(`${site.name} / ${site.role}\n${site.heroDescription}`);
-    else if (command === 'notes') { restore(document.getElementById('desk-note')); write('灵感便签已打开。'); }
+    else if (command === 'notes') { restore(document.getElementById('desk-note')); write(site.terminalNotesOpened || '灵感便签已打开。'); }
     else if (routes[command]) {
       const link = document.createElement('a'); link.href = routes[command]; desk.append(link); link.click(); link.remove();
-    } else write(`还不认识「${command}」。输入 help 查看可用命令。`);
+    } else write((site.terminalUnknown || '还不认识「{cmd}」。输入 help 查看可用命令。').replace('{cmd}', command));
   });
   input.addEventListener('keydown', event => {
     if (!['ArrowUp', 'ArrowDown'].includes(event.key) || !history.length) return;

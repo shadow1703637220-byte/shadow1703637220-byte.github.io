@@ -1,6 +1,20 @@
 import { geoCentroid, geoContains, geoDistance, geoGraticule10, geoOrthographic, geoPath } from 'd3-geo';
 import countries from './assets/world-countries.json';
 import { playSound } from './sound.js';
+import { site } from './site.config.js';
+
+/* 面板占位文案（2026-12-04 数据化）：没有记录的地区显示的照片卡/留言卡
+   文案与未选地区提示，统一读 content/site.json 的 footprintsUi，可在
+   /admin/ 修改；字段缺失时回退到此处原文，显示与旧版一致。 */
+const FP_UI = {
+  emptyText: '选一处，看看这里会留下什么。',
+  photoTitle: '影像待记录',
+  photoMessage: '以后在这里放一张照片。',
+  photoEmpty: '照片待添加',
+  messageTitle: '留言待写',
+  messageText: '这里会写下我在此刻想说的话。',
+  ...(site.footprintsUi || {}),
+};
 
 const ease = t => 1 - (1 - t) ** 3;
 const wrap = angle => ((angle + 180) % 360 + 360) % 360 - 180;
@@ -33,7 +47,7 @@ export function initFootprints(locations = []) {
   let visible = false;
   let pendingFrame = 0;
   let cardVersion = 0;
-  const emptyMarkup = '<div class="footprints-empty"><p>选一处，看看这里会留下什么。</p></div>';
+  const emptyMarkup = `<div class="footprints-empty"><p>${FP_UI.emptyText}</p></div>`;
 
   function resize() {
     const width = canvas.clientWidth;
@@ -100,11 +114,11 @@ export function initFootprints(locations = []) {
       } else if (entry?.placeholder === 'message') {
         image.classList.add('footprint-message-mark'); image.textContent = '“';
       } else {
-        image.classList.add('footprint-photo-empty'); image.textContent = '照片待添加';
+        image.classList.add('footprint-photo-empty'); image.textContent = FP_UI.photoEmpty;
       }
       const body = document.createElement('div'); body.className = 'footprint-card-body';
-      const name = document.createElement('h4'); name.textContent = entry?.title || (entry?.placeholder === 'message' ? '留言待写' : '影像待记录');
-      const message = document.createElement('p'); message.textContent = entry?.message || (entry?.placeholder === 'message' ? '这里会写下我在此刻想说的话。' : '以后在这里放一张照片。');
+      const name = document.createElement('h4'); name.textContent = entry?.title || (entry?.placeholder === 'message' ? FP_UI.messageTitle : FP_UI.photoTitle);
+      const message = document.createElement('p'); message.textContent = entry?.message || (entry?.placeholder === 'message' ? FP_UI.messageText : FP_UI.photoMessage);
       if (entry?.date) { const date = document.createElement('span'); date.className = 'eyebrow'; date.textContent = entry.date; body.append(date); }
       body.append(name, message); card.append(image, body); detail.append(card);
       if (!motion.matches) card.animate([

@@ -61,7 +61,11 @@ const GROUPS = [
   },
 ];
 
-export function initFanCards() {
+export function initFanCards(siteData) {
+  /* 平台卡数据（2026-12-04 数据化）：优先读 content/site.json 的
+     fanGroups（/admin/ 可改标题、英文标、链接、色号、站内/外链），
+     缺失时回退到上方 GROUPS 定版数据，显示与旧版一致。 */
+  const groupsData = siteData?.fanGroups?.length ? siteData.fanGroups : GROUPS;
   const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let rafId = null, lastTs = 0;
   function wake() { if (rafId === null) rafId = requestAnimationFrame(tick); }
@@ -202,7 +206,7 @@ export function initFanCards() {
     }
   }
 
-  const groups = GROUPS.map(def => {
+  const groups = groupsData.map(def => {
     const root = document.querySelector(`[data-fan-group="${def.key}"]`);
     return root ? new FanGroup(def, root) : null;
   }).filter(Boolean);

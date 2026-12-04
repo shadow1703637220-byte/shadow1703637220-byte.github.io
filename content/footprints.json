@@ -1,1 +1,19 @@
-{ "footprints": [] }
+{
+  "footprints": [
+    {
+      "country": "RUS",
+      "entries": [
+        {
+          "title": "影像待记录",
+          "message": "以后在这里放一张照片。",
+          "placeholder": "photo"
+        },
+        {
+          "title": "留言待写",
+          "message": "这里会写下我在此刻想说的话。",
+          "placeholder": "message"
+        }
+      ]
+    }
+  ]
+}

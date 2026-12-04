@@ -148,3 +148,15 @@
   .shelf-cover { width: 62px; height: 88px; }
   .shelf-detail-title { font-size: 17px; }
 }
+
+/* 详情面板「读笔记」入口（2026-12-04）：仅当书填了 noteUrl 时显示 */
+.shelf-note-link {
+  display: inline-block;
+  margin-top: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #4d5bff;
+  text-decoration: none;
+}
+.shelf-note-link:hover { text-decoration: underline; }
+.shelf-note-link[hidden] { display: none; }

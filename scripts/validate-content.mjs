@@ -30,14 +30,38 @@ unique(projects, 'slug', '作品地址标识'); unique(footprints, 'country', '�
 for (const project of projects) {
   assert(/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(project.slug), '作品地址标识只能包含小写英文、数字和短横线');
   assert(project.name && project.description && project.image, '请填写作品名称、介绍和封面');
-  link(project.url, project.name); await media(project.image); await media(project.previewVideo);
+  link(project.url, project.name); link(project.previewVideoUrl, `${project.name}预览视频外链`); await media(project.image); await media(project.previewVideo);
 }
 for (const location of footprints) {
   assert(countries.has(location.country), `未知地区代码：${location.country}`);
-  for (const entry of location.entries) await media(entry.photo);
+  if (location.coordinates !== undefined) {
+    assert(Array.isArray(location.coordinates) && location.coordinates.length === 2 && location.coordinates.every(value => typeof value === 'number' && Number.isFinite(value)), `${location.country} 坐标需为 [经度, 纬度] 两个数字`);
+  }
+  for (const entry of location.entries) {
+    assert(!entry.placeholder || ['photo', 'message'].includes(entry.placeholder), `${location.country} 卡片类型无效`);
+    await media(entry.photo);
+  }
 }
 for (const social of settings.socials) link(social.url, social.label);
-for (const post of posts) link(post.url, post.title);
+for (const post of posts) {
+  link(post.url, post.title);
+  if (post.source === 'site') {
+    assert(/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(post.slug || ''), `本站文章「${post.title}」需要填写文章标识`);
+    assert(post.body && post.body.trim().length > 0, `本站文章「${post.title}」需要填写正文`);
+  }
+}
+for (const book of settings.books || []) {
+  if (book.noteUrl) {
+    assert(book.noteUrl.startsWith('https://') || book.noteUrl.startsWith('/'), `《${book.title}》读书笔记链接需为 https 链接或站内路径`);
+    if (book.noteUrl.startsWith('https://')) link(book.noteUrl, `《${book.title}》读书笔记`);
+  }
+}
+assert(Array.isArray(settings.tiles) && settings.tiles.length > 0, '请至少保留一张图块墙卡片');
+for (const tile of settings.tiles) assert(tile.name && tile.line && /^#/.test(tile.target || ''), '图块墙卡片需填写名称、副行与站内跳转目标');
+for (const group of settings.fanGroups || []) for (const card of group.cards || []) link(card.url, card.title);
+unique(settings.contactCards || [], 'key', '联系卡片标识');
+for (const item of settings.blogPlatformLinks || []) link(item.url, item.label);
+assert(settings.privacyBodyTop && settings.privacyBodyBottom, '请填写隐私页正文');
 link(settings.telegramUrl, 'Telegram'); link(settings.blogUrl, '博客');
 for (const value of [settings.avatar, settings.heroImage, settings.telegramQr, ...gallery.photos.map(photo => photo.image)]) await media(value);
 console.log(`内容校验通过：${projects.length} 个作品，${posts.length} 篇文章推荐，${footprints.length} 处足迹。`);

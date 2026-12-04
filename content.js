@@ -10,13 +10,14 @@ function element(tag, text, className) {
 // 逐张弹入、悬停弹簧弹正，配方见 fan-cards.js。2026-12-04 第六轮
 // 反馈起两摞只做跳板、各放 3 张平台卡点卡直达，不再展示具体文章。
 // 卡面数据在 fan-cards.js 的 GROUPS（与定版 Demo v4 一致）。
-function renderJournal() {
+function renderJournal(site) {
   const host = $('.journal-grid');
   if (!host) return;
   host.classList.add('journal-host');
   const fit = document.createElement('div'); fit.className = 'bfan-fit';
   const row = document.createElement('div'); row.className = 'bfan-row';
-  [['blog', '个人博客'], ['tutorial', '教程文章']].forEach(([key, title]) => {
+  const groups = site.fanGroups?.length ? site.fanGroups.map(group => [group.key, group.label]) : [['blog', '个人博客'], ['tutorial', '教程文章']];
+  groups.forEach(([key, title]) => {
     const group = document.createElement('section');
     group.className = 'bfan-group'; group.dataset.fanGroup = key;
     const stage = document.createElement('div'); stage.className = 'bfan-stage';
@@ -66,8 +67,9 @@ export function applyContent(site) {
   $('.direct-contact a').textContent = site.telegramLabel;
   $('.demo-note').textContent = `邮件发给 ${site.email}，将打开你的邮件应用，由你确认发送。`;
   const journalLink = $('.journal .section-label a');
-  journalLink.href = site.blogUrl; journalLink.textContent = '在 Blogger 看全部教程 ↗';
-  renderJournal();
+  journalLink.href = site.blogUrl; journalLink.textContent = site.journalAllLabel || '在 Blogger 看全部教程 ↗';
+  renderJournal(site);
+  applySiteTexts(site);
   $('#archive-title').textContent = site.gallery.title;
   $('.archive-copy > p').textContent = site.gallery.description;
   $('.photo-box').replaceChildren(...site.gallery.photos.map((photo, index) => {
@@ -80,4 +82,161 @@ export function applyContent(site) {
     return button;
   }));
   $('.photo-archive').hidden = !site.gallery.photos.length;
+}
+
+/* 全站文案数据化（2026-12-04）：导航、桌面区、足迹标题、页脚、联系
+   卡片、咖啡弹窗、程序坞等原先写死在 HTML/JS 里的可见文字，统一在
+   这里从 content/site.json 覆写。HTML 里的静态副本与数据保持一致，
+   作为脚本执行前的兜底；字段缺失时不动作，页面与旧版逐字一致。 */
+function setText(selector, value) {
+  if (value == null) return;
+  const node = document.querySelector(selector);
+  if (node) node.textContent = value;
+}
+function setTextNode(parent, value) {
+  if (!parent || value == null) return;
+  for (const node of parent.childNodes) if (node.nodeType === 3) { node.textContent = value; return; }
+}
+function applySiteTexts(site) {
+  // 全屏菜单
+  const nav = document.querySelector('.side-menu nav');
+  if (nav && site.navItems?.length) {
+    nav.replaceChildren(...site.navItems.map(item => {
+      const link = document.createElement('a');
+      link.href = item.href;
+      link.append(document.createTextNode(`${item.en} `), element('span', item.zh));
+      return link;
+    }));
+  }
+  if (site.heroAboutLabel) {
+    const link = $('.hero-about-link');
+    if (link) link.replaceChildren(document.createTextNode(`${site.heroAboutLabel} `), element('span', '↗'));
+  }
+  if (site.aboutButtonLabel) {
+    const button = $('#about-button');
+    if (button) button.replaceChildren(document.createTextNode(`${site.aboutButtonLabel} `), element('span', '↗'));
+  }
+  // 桌面区
+  setText('.desk-menubar b', site.deskOsLabel);
+  setText('.desk-reset', site.deskResetLabel);
+  setText('#terminal-title', site.terminalTitle);
+  const welcome = $('.terminal-welcome');
+  if (welcome && site.terminalBrand) {
+    welcome.replaceChildren(
+      document.createTextNode(`${site.terminalBrand} `),
+      element('span', site.terminalVersion || ''),
+      document.createElement('br'),
+      document.createTextNode(site.terminalWelcome || ''),
+    );
+  }
+  setText('.terminal-output p', site.terminalHint);
+  setText('#note-title', site.noteWindowTitle);
+  setText('#portrait-title', site.portraitWindowTitle);
+  setText('.sticker-code', site.stickerCodeText);
+  setText('.sticker-coffee small', site.stickerCoffeeText);
+  if (site.deskDockLabels?.length) {
+    document.querySelectorAll('.desk-dock .dock-label').forEach((label, index) => {
+      if (site.deskDockLabels[index] != null) label.textContent = site.deskDockLabels[index];
+    });
+  }
+  // 图块墙与作品区
+  const twTitle = document.querySelector('#twTitle h2');
+  if (twTitle && site.tileWallTitleEn) {
+    const zh = document.createElement('span'); zh.className = 'tw-zh'; zh.textContent = site.tileWallTitleZh || '';
+    twTitle.replaceChildren(document.createTextNode(site.tileWallTitleEn), zh);
+  }
+  const listButton = $('.view-switch button[data-view="list"]');
+  if (listButton && site.viewSwitchListLabel) listButton.textContent = site.viewSwitchListLabel;
+  const gridButton = $('.view-switch button[data-view="grid"]');
+  if (gridButton && site.viewSwitchGridLabel) gridButton.textContent = site.viewSwitchGridLabel;
+  // 足迹标题与选择器
+  const fpTitle = $('#footprints-title');
+  if (fpTitle && site.footprintsTitleA) {
+    const blue = element('span', '。', 'blue');
+    fpTitle.replaceChildren(document.createTextNode(site.footprintsTitleA), blue, document.createElement('br'), document.createTextNode(site.footprintsTitleB || ''));
+  }
+  setText('label[for="footprint-region"]', site.footprintsSelectLabel);
+  const fpOption = document.querySelector('#footprint-region option[value=""]');
+  if (fpOption && site.footprintsPlaceholderOption) fpOption.textContent = site.footprintsPlaceholderOption;
+  // 页脚与联系区
+  const contactH2 = $('.contact-heading h2');
+  if (contactH2 && site.contactTitleLine1) {
+    setTextNode(contactH2.querySelector('span'), site.contactTitleLine1);
+    setTextNode(contactH2, site.contactTitleLine2);
+  }
+  if (site.contactCtaLabel) {
+    const cta = $('#contact-button');
+    if (cta) cta.replaceChildren(document.createTextNode(`${site.contactCtaLabel} `), element('span', '↗'));
+  }
+  setText('.footer-bottom a[href="#home"]', site.backToTopLabel);
+  setText('[data-cookie-settings]', site.cookieSettingsLabel);
+  // 联系弹窗表单
+  setText('.dialog-content > h2', site.dialogTitle);
+  const form = $('#contact-form');
+  if (form) {
+    const [nameLabel, emailLabel, messageLabel] = form.querySelectorAll('label');
+    const applyLabel = (label, text, input, placeholder) => {
+      if (!label) return;
+      setTextNode(label, text);
+      if (input && placeholder != null) input.placeholder = placeholder;
+    };
+    applyLabel(nameLabel, site.formNameLabel, form.elements.name, site.formNamePlaceholder);
+    applyLabel(emailLabel, site.formEmailLabel, form.elements.email, site.formEmailPlaceholder);
+    applyLabel(messageLabel, site.formMessageLabel, form.elements.message, site.formMessagePlaceholder);
+    setText('#contact-form button[type="submit"]', site.formSubmitLabel);
+  }
+  // 联系卡片（行为仍由 public/contact-cards.js 按属性接线，这里只覆写文字/链接/复制值）
+  if (site.contactCards?.length) {
+    const byKey = new Map(site.contactCards.map(card => [card.key, card]));
+    document.querySelectorAll('[data-card]').forEach(item => {
+      const card = byKey.get(item.dataset.card);
+      if (!card) return;
+      const title = item.querySelector('b'); if (title && card.title) title.textContent = card.title;
+      const sub = item.querySelector('i'); if (sub && card.sub) sub.textContent = card.sub;
+      if (card.copy) item.setAttribute('data-copy', card.copy);
+      if (card.url && item.tagName === 'A' && !item.hasAttribute('data-wa-link')) item.href = card.url;
+    });
+  }
+  // 咖啡弹窗
+  setText('.coffee-head h3', site.coffeeTitle);
+  setText('.coffee-head p', site.coffeeText);
+  setText('.coffee-note', site.coffeeNote);
+  const coffeeFigures = document.querySelectorAll('.coffee-qrs figure');
+  const coffeeData = [[site.coffeeWechatQr, site.coffeeWechatLabel], [site.coffeeAlipayQr, site.coffeeAlipayLabel]];
+  coffeeFigures.forEach((figure, index) => {
+    const [src, caption] = coffeeData[index] || [];
+    const img = figure.querySelector('img'); if (img && src) img.src = src;
+    const cap = figure.querySelector('figcaption'); if (cap && caption) cap.textContent = caption;
+  });
+  // 程序坞（public/dock.js 按 data-tip / data-spotify-uri 在交互时读取）
+  const dock = site.dock;
+  if (dock) {
+    const dockData = {
+      mail: { tip: dock.mailTip, href: site.email ? `mailto:${site.email}` : null },
+      music: { tip: dock.musicTip },
+      info: { tip: dock.infoTip },
+      tutorial: { tip: dock.tutorialTip, href: dock.tutorialUrl },
+      github: { tip: dock.githubTip, href: dock.githubUrl },
+      x: { tip: dock.xTip, href: dock.xUrl },
+      youtube: { tip: dock.youtubeTip, href: dock.youtubeUrl },
+    };
+    document.querySelectorAll('[data-dock-key]').forEach(icon => {
+      const data = dockData[icon.dataset.dockKey];
+      if (!data) return;
+      if (data.tip) icon.setAttribute('data-tip', data.tip);
+      if (data.href && icon.tagName === 'A') icon.href = data.href;
+      if (icon.dataset.dockKey === 'music' && dock.spotifyUri) icon.setAttribute('data-spotify-uri', dock.spotifyUri);
+    });
+    setText('#avenInfoPanel h3', dock.infoTitle);
+    setText('#avenMiniPlayer .aven-mini-player-head span', dock.playerTitle);
+    const infoItems = document.querySelectorAll('#avenInfoPanel .aven-info-item');
+    if (infoItems[0]) {
+      const img = infoItems[0].querySelector('img'); if (img && site.telegramQr) img.src = site.telegramQr;
+      setTextNode(infoItems[0].querySelector('p'), dock.infoTelegramHandle);
+    }
+    if (infoItems[1]) {
+      setText('.aven-wechat-id', site.wechat);
+      setTextNode(infoItems[1].querySelector('p'), dock.infoWechatNote);
+    }
+  }
 }

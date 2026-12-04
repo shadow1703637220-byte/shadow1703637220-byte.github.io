@@ -109,11 +109,11 @@ $('#contact-dialog').setAttribute('aria-label', '联系我');
 $('#contact-button').addEventListener('click', () => openDialog($('#contact-dialog')));
 const toast = showToast;
 $('#copy-email').addEventListener('click', async () => {
-  await copyContact($('#copy-email'), site.email, '邮箱已复制，可以开始一段新对话了。');
+  await copyContact($('#copy-email'), site.email, site.toastEmailCopied || '邮箱已复制，可以开始一段新对话了。');
 });
 $('#copy-wechat').firstChild.textContent = `微信 ${site.wechat} `;
 $('#copy-wechat').addEventListener('click', async () => {
-  await copyContact($('#copy-wechat'), site.wechat, '微信号已复制，添加请备注来意。');
+  await copyContact($('#copy-wechat'), site.wechat, site.toastWechatCopied || '微信号已复制，添加请备注来意。');
 });
 $('#contact-form').addEventListener('submit', event => {
   event.preventDefault();
@@ -121,7 +121,7 @@ $('#contact-form').addEventListener('submit', event => {
   const subject = encodeURIComponent(`项目合作 · ${data.get('name')}`);
   const body = encodeURIComponent(`称呼：${data.get('name')}\n邮箱：${data.get('email')}\n\n${data.get('message')}`);
   location.href = `mailto:${site.email}?subject=${subject}&body=${body}`;
-  toast('已请求打开邮件应用，请在邮件应用中确认发送。');
+  toast(site.toastMailOpened || '已请求打开邮件应用，请在邮件应用中确认发送。');
 });
 function updateTime() {
   $('#local-time').textContent = new Intl.DateTimeFormat('en-GB', { timeZone: site.timeZone, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false, timeZoneName: 'short' }).format(new Date());
@@ -156,7 +156,7 @@ initSound();
 initHeroParticles();
 initFlowingMenu();
 initPressureType();
-initFanCards();
+initFanCards(site);
 initBookshelf(site.books);
 initTileWall();
 initCircleReveal();

@@ -69,7 +69,7 @@ export function initEffects(site) {
   });
   preview.append(reel);
   const disc = document.createElement('div'); disc.className = 'project-cursor-disc';
-  const cursorText = document.createElement('div'); cursorText.className = 'project-cursor-text'; cursorText.textContent = 'View ↗';
+  const cursorText = document.createElement('div'); cursorText.className = 'project-cursor-text'; cursorText.textContent = site.viewProjectText || 'View ↗';
   for (const el of [disc, cursorText]) { el.setAttribute('aria-hidden', 'true'); document.body.append(el); }
   const follow = [preview, disc, cursorText].map((element, i) => ({ element, x: 0, y: 0, speed: [.1, .17, .21][i] }));
   let mouseX = 0, mouseY = 0, hover = false, initialized = false;
@@ -102,7 +102,7 @@ export function initEffects(site) {
   const greeting = loader.querySelector('span');
   if (motion()) {
     loader.classList.add('greeting-loader');
-    ['Hello', 'Bonjour', 'こんにちは', 'Ciao', '你好'].forEach((word, i) => {
+    (site.loaderWords?.length ? site.loaderWords : ['Hello', 'Bonjour', 'こんにちは', 'Ciao', '你好']).forEach((word, i) => {
       setTimeout(() => { greeting.textContent = word; }, i * 180);
     });
     setTimeout(() => {
