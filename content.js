@@ -7,10 +7,8 @@ function element(tag, text, className) {
 }
 // 文章区（2026-12-03 换装）：弹跳扇形卡（fan-cards.js 驱动）。
 // 取代 2026-11-06 的平台扇形卡（封面卡 + CSS 扇形展开）：滚动入场
-// 逐张弹入、悬停弹簧弹正，配方见 fan-cards.js。博客摞自 2026-12-04
-// 第三轮反馈起只放内容卡，平台（本站/Substack/Medium）改为悬停
-// 内容卡时在原位展开的平台整卡（第四轮反馈：源卡渐隐、原地替换），
-// 不再混排进扇里。
+// 逐张弹入、悬停弹簧弹正，配方见 fan-cards.js。2026-12-04 第六轮
+// 反馈起两摞只做跳板、各放 3 张平台卡点卡直达，不再展示具体文章。
 // 卡面数据在 fan-cards.js 的 GROUPS（与定版 Demo v4 一致）。
 function renderJournal() {
   const host = $('.journal-grid');
@@ -19,7 +17,7 @@ function renderJournal() {
   const fit = document.createElement('div'); fit.className = 'bfan-fit';
   const row = document.createElement('div'); row.className = 'bfan-row';
   const HINTS = {
-    blog: '把鼠标移到文章上 · 选个平台去读',
+    blog: '点卡片，去那个平台读',
     tutorial: '鼠标碰到哪张，哪张弹正 · 点卡片跳转',
   };
   [['blog', '个人博客'], ['tutorial', '教程文章']].forEach(([key, title]) => {

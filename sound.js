@@ -207,8 +207,9 @@ export function initSound() {
     if (!enabled) { stop(); context?.suspend().catch(() => {}); }
   });
 
-  /* .bfan-card：扇形卡里的双版本/平台卡是 div[role=button]（非 a/button），
-     不加它悬停与点击都匹配不到委托、唯独这类卡没音效（第五轮反馈）。 */
+  /* .bfan-card：第五轮反馈时扇形卡里的双版本/平台卡是 div[role=button]
+     （非 a/button），委托匹配不到、唯独这类卡没音效，故把 .bfan-card
+     一并纳入委托；第六轮起扇形卡已全改回 <a> 平台卡，此项保留兜底。 */
   const hoverTargets = 'a[href], button:not(.sound-toggle):not(.desk-handle), .bfan-card';
   document.addEventListener('pointerover', event => {
     if (event.pointerType !== 'mouse' || !event.isTrusted) return;

@@ -20,10 +20,7 @@
   text-decoration: none; cursor: pointer;
   visibility: hidden; will-change: transform;
   box-sizing: border-box;
-  transition: opacity .35s ease;
 }
-/* 选择层打开时源卡渐隐（其扇位/弹簧照旧占位），格子由选择排占据 */
-.bfan-card.bfan-src-off { opacity: 0; }
 .bfan-scene { position: relative; flex: none; height: 106px; border-radius: 10px; overflow: hidden; display: block; }
 .bfan-scene svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .bfan-body { display: flex; flex-direction: column; flex: 1; padding: 10px 6px 0; }
@@ -33,32 +30,6 @@
 }
 .bfan-plat { margin-top: auto; font-size: 11px; letter-spacing: .14em; color: #9aa0a8; }
 .bfan-card:focus-visible { outline: 3px solid #4d5bff; outline-offset: 4px; }
-/* 选择层（fan-cards.js）：挂在舞台内层，锚点是源卡弹正后的中心
-   （JS 打开时把每张选择卡的 left/top 定格到该中心）。选择卡初始
-   叠在中心（透明、缩 0.55），.on 时按各自 --dx 槽位偏移以弹簧
-   贝塞尔展开成与源卡同垂直中心的一排；收起时回中心淡出。层本
-   身不吃指针，选择卡各自可点，源卡与层合为一个悬停区。 */
-.bfan-layer { position: absolute; inset: 0; z-index: 60; pointer-events: none; }
-.bfan-layer[hidden] { display: none; }
-.bfan-pcard {
-  position: absolute; left: 0; top: 0; width: 170px; height: 218px;
-  border-radius: 16px; background: #fff; padding: 8px 8px 12px;
-  display: flex; flex-direction: column;
-  text-decoration: none; cursor: pointer; box-sizing: border-box;
-  box-shadow: 0 18px 40px rgba(40, 30, 20, .22);
-  pointer-events: auto; opacity: 0;
-  transform: translate(-50%, -50%) translateX(0px) scale(.55);
-  transition: transform .5s cubic-bezier(.3, 1.35, .4, 1), opacity .3s ease;
-  will-change: transform, opacity;
-}
-.bfan-layer.on .bfan-pcard {
-  opacity: 1;
-  transform: translate(-50%, -50%) translateX(var(--dx, 0px)) scale(1);
-}
-.bfan-pcard:hover, .bfan-pcard:focus-visible { outline: 3px solid #4d5bff; outline-offset: 3px; }
-@media (prefers-reduced-motion: reduce) {
-  .bfan-card, .bfan-pcard { transition: none; }
-}
 @media (max-width: 900px) {
   .bfan-row { flex-direction: column; align-items: center; gap: 24px; }
   .bfan-group { flex: none; width: 660px; }
