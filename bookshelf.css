@@ -1,0 +1,118 @@
+/* 「我看过的书」3D 书架（2026-12-04）：交互设计参考 EasyUI Bookshelf
+   （Suraj Maurya / EasyUI，MIT），原生 CSS 复刻。位于 #about 左列、
+   大标题下方，尺寸克制，不抢标题。 */
+.bookshelf-host { min-height: 0; }
+#bookshelf { margin-top: 44px; max-width: 470px; }
+.shelf-label { color: var(--muted); font-size: 12px; letter-spacing: 2.5px; margin: 0 0 18px; }
+.shelf-label span { letter-spacing: 1px; }
+
+.shelf-books {
+  display: flex; align-items: flex-end; gap: 11px;
+  padding: 6px 12px 0;
+  perspective: 900px;
+}
+.book-item {
+  position: relative; flex: 0 0 auto;
+  width: var(--book-w); height: var(--book-h);
+  padding: 0; border: 0; border-radius: 3px 5px 5px 3px;
+  background: var(--book-color);
+  cursor: pointer;
+  transform: rotateY(-17deg) translateZ(0);
+  transform-origin: 50% 100%;
+  transition: transform .45s cubic-bezier(.22, 1, .36, 1), box-shadow .45s cubic-bezier(.22, 1, .36, 1);
+  box-shadow: -3px 4px 10px rgba(28, 29, 32, .18);
+}
+.book-item::before { /* 书口（顶部页边） */
+  content: ''; position: absolute; left: 3px; right: 3px; top: 2px; height: 3px;
+  border-radius: 2px; background: rgba(255, 255, 255, .55);
+}
+.book-item:hover, .book-item:focus-visible {
+  transform: rotateY(-7deg) translateY(-8px) translateZ(26px);
+  box-shadow: -6px 14px 22px rgba(28, 29, 32, .22);
+  z-index: 2;
+}
+.book-item.open {
+  transform: rotateY(0deg) translateY(-10px) translateZ(40px);
+  box-shadow: -8px 18px 28px rgba(28, 29, 32, .26);
+  z-index: 3;
+}
+.book-item:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+.book-spine {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  padding: 14px 0 11px;
+  border-radius: inherit;
+  background: linear-gradient(90deg, rgba(0, 0, 0, .30), rgba(255, 255, 255, .13) 22%, rgba(0, 0, 0, .05) 58%, rgba(0, 0, 0, .34));
+  color: #fff;
+}
+.book-title {
+  writing-mode: vertical-rl; letter-spacing: 2px;
+  font-size: 13px; line-height: 1.25; font-weight: 500;
+  max-height: calc(100% - 34px); overflow: hidden;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .35);
+}
+.book-author {
+  writing-mode: vertical-rl; letter-spacing: 1px;
+  font-size: 9px; opacity: .75; max-height: 44px; overflow: hidden;
+}
+.shelf-board {
+  height: 12px; margin-top: -1px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #7b5e40, #5d4630 70%, #4e3a28);
+  box-shadow: 0 16px 22px -12px rgba(28, 29, 32, .45);
+}
+
+.shelf-detail {
+  display: grid; grid-template-rows: 0fr; opacity: 0;
+  transition: grid-template-rows .5s cubic-bezier(.22, 1, .36, 1), opacity .35s ease, margin .5s cubic-bezier(.22, 1, .36, 1);
+  margin-top: 0;
+}
+.shelf-detail.open { grid-template-rows: 1fr; opacity: 1; margin-top: 20px; }
+.shelf-detail-inner {
+  overflow: hidden; min-height: 0;
+  display: flex; gap: 18px; align-items: flex-start;
+  position: relative;
+}
+.shelf-cover {
+  flex: 0 0 auto; width: 74px; height: 104px;
+  border-radius: 3px 6px 6px 3px;
+  background: linear-gradient(90deg, rgba(0, 0, 0, .30), rgba(255, 255, 255, .10) 20%, rgba(0, 0, 0, .04) 60%, rgba(0, 0, 0, .22)), var(--book-color);
+  color: #fff; padding: 12px 9px;
+  display: flex; flex-direction: column; justify-content: space-between;
+  box-shadow: -4px 8px 16px rgba(28, 29, 32, .22);
+  transform: rotateY(-11deg); transform-origin: 0 50%;
+}
+.shelf-cover-title { font-size: 13px; line-height: 1.5; font-weight: 500; letter-spacing: 1px; }
+.shelf-cover-author { font-size: 9px; opacity: .8; letter-spacing: .5px; }
+.shelf-detail-text { padding-top: 4px; min-width: 0; }
+.shelf-detail-title { margin: 0; font-size: 19px; font-weight: 500; letter-spacing: .5px; }
+.shelf-detail-author { margin: 5px 0 0; font-size: 12px; color: var(--muted); }
+.shelf-detail-note { margin: 10px 0 0; font-size: 13.5px; line-height: 1.8; color: var(--ink); }
+.shelf-close {
+  position: absolute; top: -4px; right: 0;
+  width: 30px; height: 30px; border-radius: 50%;
+  border: 1px solid var(--line); background: transparent; color: var(--muted);
+  font-size: 16px; line-height: 1; cursor: pointer;
+  transition: background .3s, color .3s;
+}
+.shelf-close:hover { background: var(--ink); color: #fff; }
+
+/* reduced-motion / JS 降级：无 3D 倾斜的平排 */
+.shelf-flat .book-item, .shelf-flat .shelf-cover { transform: none; }
+.shelf-flat .book-item:hover, .shelf-flat .book-item:focus-visible, .shelf-flat .book-item.open { transform: translateY(-4px); }
+.shelf-flat .shelf-detail { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .book-item, .shelf-detail { transition: none; }
+  .book-item { transform: none; }
+  .book-item:hover, .book-item:focus-visible, .book-item.open { transform: translateY(-4px); }
+  .shelf-cover { transform: none; }
+}
+
+@media (max-width: 600px) {
+  #bookshelf { margin-top: 34px; max-width: 100%; }
+  .shelf-books { gap: 7px; padding: 6px 6px 0; }
+  .book-item { width: calc(var(--book-w) * .84); height: calc(var(--book-h) * .84); }
+  .book-title { font-size: 12px; }
+  .shelf-cover { width: 62px; height: 88px; }
+  .shelf-detail-title { font-size: 17px; }
+}

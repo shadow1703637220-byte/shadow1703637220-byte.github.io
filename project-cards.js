@@ -1,4 +1,5 @@
 // Folder cards with original vector mascots and pointer-following project previews.
+import { setWorkView } from './ui-enhancements.js';
 const drawings = [
   '<path d="M80 78 160 48 240 78v106l-80 40-80-40Z" fill="#9fa5e8"/><path d="m80 78 80 36 80-36M160 114v110" fill="none"/><rect x="113" y="125" width="95" height="48" rx="24" fill="#fff1a9"/><circle cx="140" cy="149" r="6" fill="#24334e"/><path d="M155 149h35m-8 0v10m-13-10v10"/><path d="m103 201-14 31m127-31 14 31"/>',
   '<rect x="96" y="85" width="130" height="130" rx="24" fill="#9dcbb5"/><path d="M96 125h130M139 85V66h43v19" fill="none"/><path d="m143 156 14-23 14 23 26 6-23 15 2 27-21-18-25 8 11-23-16-17Z" fill="#fff0a2"/><path d="m80 101-18-12m177 70 21 5"/>',
@@ -18,8 +19,8 @@ export function initProjectCards(site) {
   const rows = [...list.querySelectorAll('.project-folder')];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const fine = matchMedia('(hover: hover) and (pointer: fine)');
-  // Reuse the existing switch so both controls start in the same state.
-  if (!list.classList.contains('grid')) document.querySelector('#view-toggle').click();
+  // Default to the card (grid) view through the shared view setter.
+  setWorkView(true, false);
   rows.forEach((row, index) => {
     const art = Number(site.projects[index].artwork) || 0;
     const artwork = document.createElement('span'); artwork.className = 'project-art'; artwork.setAttribute('aria-hidden', 'true');
@@ -100,7 +101,7 @@ export function initProjectCards(site) {
   ['resize', 'blur', 'page-transition-start', 'scroll'].forEach(type => addEventListener(type, hide, { passive: true }));
   document.addEventListener('keydown', event => { if (event.key === 'Escape') hide(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) hide(); });
-  document.querySelector('#view-toggle').addEventListener('click', hide);
+  document.addEventListener('work-view-change', hide);
   document.querySelector('.menu-toggle').addEventListener('click', hide);
   reduced.addEventListener('change', hide); fine.addEventListener('change', hide);
   new IntersectionObserver(entries => entries.forEach(entry => entry.target.classList.toggle('art-visible', entry.isIntersecting))).observe(list);

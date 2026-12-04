@@ -54,7 +54,6 @@ export function applyContent(site) {
   ]));
   $('.intro-aside > p').textContent = site.bio;
   $('.intro-aside > .muted').textContent = site.bioNote;
-  $('.interest-tags').replaceChildren(...site.interests.map(text => element('span', text)));
   $('.services').replaceChildren(...site.journey.map(item => {
     const article = document.createElement('article');
     article.append(element('span', item.date), element('h3', item.title), element('p', item.description)); return article;

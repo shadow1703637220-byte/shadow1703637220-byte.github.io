@@ -26,6 +26,7 @@
     <link rel="stylesheet" href="/circle-reveal.css" />
     <link rel="stylesheet" href="/cookie-consent.css" />
     <link rel="stylesheet" href="/blend-cursor.css" />
+    <link rel="stylesheet" href="/bookshelf.css" />
     <script src="/page-wipe.js"></script>
     <script type="module" src="/src.js"></script>
   </head>
@@ -59,7 +60,7 @@
     </aside>
     <main>
       <section class="intro section-width" id="about">
-        <div class="intro-main reveal"><p class="eyebrow">A LITTLE ABOUT ME / 关于我</p><h2>折腾 · 造物<br /><span class="serif">分享 · 投资</span><br />永生<span class="blue">。</span></h2><div class="interest-tags"><span>🏍️ 倒腾机车</span><span>☕ 咖啡续命</span><span>📖 写小说</span><span>🏋️ 健身</span><span>🎮 游戏</span><span>🌍 数字游民梦</span></div></div>
+        <div class="intro-main reveal"><p class="eyebrow">A LITTLE ABOUT ME / 关于我</p><h2>折腾 · 造物<br /><span class="serif">分享 · 投资</span><br />永生<span class="blue">。</span></h2><div id="bookshelf"></div></div>
         <div class="intro-aside reveal"><p>20 岁学生创作者。X 双号约 6,500 粉、累计发帖 4,400+；代码小白，靠 AI 结对编程，独立做了小程序、开源工具和这个网站。</p><p class="muted">一号综合 / AI / 轻资产创业，二号只聊财经；双号合计约 6,500 粉。</p><button class="round-button magnetic" id="about-button">More about me <span>↗</span></button></div>
         <div class="about-details" id="about-details" hidden><p class="eyebrow">MY JOURNEY / 一路走来</p><div class="services"><article><span>起步</span><h3>公众号起步</h3><p>三个月收入不到 50 元，没停更</p></article><article><span>转场</span><h3>开 X</h3><p>综合号 + 财经号双线运营</p></article><article><span>2026</span><h3>开始独立做产品</h3><p>发布开源工具「Token 管理器」；小程序「多啦百宝工具」做到 31 个工具；个人站迭代到 v48</p></article><article><span>2026.11</span><h3>毕业</h3><p>All in 个人 IP 与轻资产产品</p></article></div></div>
       </section>
@@ -99,7 +100,7 @@
       <section class="work section-width" id="work">
         <div class="section-label"><p class="eyebrow">WHAT I’M BUILDING / 作品与近况</p><div class="view-switch" role="group" aria-label="作品展示方式"><span class="view-indicator" aria-hidden="true"></span><button type="button" data-view="list" aria-pressed="true">☰ 列表</button><button type="button" data-view="grid" aria-pressed="false">▦ 卡片</button></div></div>
         <div class="work-list" id="work-list"></div>
-        <div class="work-bottom"><span class="muted">用 AI 结对编程，把想法一点点做出来。</span><button class="pill-button magnetic" id="view-toggle" aria-pressed="false">切换网格视图 <span>↗</span></button></div>
+        <div class="work-bottom"><span class="muted">用 AI 结对编程，把想法一点点做出来。</span></div>
       </section>
       <section class="footprints" id="footprints" aria-labelledby="footprints-title">
         <div class="footprints-inner section-width">

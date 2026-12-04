@@ -94,7 +94,7 @@ export function initEffects(site) {
   addEventListener('blur', hideCursor);
   addEventListener('page-transition-start', hideCursor);
   document.addEventListener('pointerleave', hideCursor);
-  $('#view-toggle').addEventListener('click', hideCursor);
+  document.addEventListener('work-view-change', hideCursor);
   $('.menu-toggle').addEventListener('click', hideCursor);
 
   // The greeting curtain and staggered entrance mirror the reference's timing.

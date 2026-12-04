@@ -7,6 +7,31 @@ const fine = matchMedia('(hover: hover) and (pointer: fine)');
 const ease = 'cubic-bezier(.22,1,.36,1)';
 let toastProgress;
 
+/* Work view state lives here since 2026-12-04: the top segmented switch is
+   the single view control (the bottom #view-toggle pill duplicated it and
+   was removed from the page). Other modules call setWorkView directly or
+   listen for the 'work-view-change' document event instead of clicking a
+   hidden button. */
+export function syncViewSwitch() {
+  const list = $('#work-list');
+  const viewSwitch = $('.view-switch');
+  if (!list || !viewSwitch) return;
+  const grid = list.classList.contains('grid');
+  viewSwitch.style.setProperty('--view', Number(grid));
+  viewSwitch.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String((button.dataset.view === 'grid') === grid)));
+}
+
+export function setWorkView(grid, animate = true) {
+  const list = $('#work-list');
+  if (!list) return;
+  const changed = list.classList.contains('grid') !== grid;
+  list.classList.toggle('grid', grid);
+  syncViewSwitch();
+  if (!changed) return;
+  if (animate && !reduced.matches) list.animate([{ opacity: 0, transform: 'translateY(22px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 650, easing: ease });
+  document.dispatchEvent(new CustomEvent('work-view-change', { detail: { grid } }));
+}
+
 export function showToast(message) {
   const toast = $('.toast');
   toastProgress?.cancel();
@@ -93,17 +118,13 @@ export function initUIEnhancements() {
   updateNav();
   }
 
-  // One sliding indicator, with the existing list toggle kept in sync.
+  // One sliding indicator; the segmented switch is the only view control
+  // since 2026-12-04 (the duplicate bottom pill button was removed).
   const viewSwitch = $('.view-switch');
-  const syncView = () => {
-    const grid = $('#work-list').classList.contains('grid');
-    viewSwitch.style.setProperty('--view', Number(grid));
-    viewSwitch.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String((button.dataset.view === 'grid') === grid)));
-  };
   viewSwitch.querySelectorAll('button').forEach(button => button.addEventListener('click', () => {
-    if ((button.dataset.view === 'grid') !== $('#work-list').classList.contains('grid')) $('#view-toggle').click();
+    setWorkView(button.dataset.view === 'grid');
   }));
-  $('#view-toggle').addEventListener('click', syncView); syncView();
+  syncViewSwitch();
 
   // Pointer light uses local coordinates; tilt is restricted to artwork cards.
   const cards = [...document.querySelectorAll('.journal-grid > a, .work-row')];

@@ -18,6 +18,14 @@
   "bio": "20 岁学生创作者。X 双号约 6,500 粉、累计发帖 4,400+；代码小白，靠 AI 结对编程，独立做了小程序、开源工具和这个网站。",
   "bioNote": "一号综合 / AI / 轻资产创业，二号只聊财经；双号合计约 6,500 粉。",
   "interests": ["🏍️ 倒腾机车", "☕ 咖啡续命", "📖 写小说", "🏋️ 健身", "🎮 游戏", "🌍 数字游民梦"],
+  "books": [
+    { "id": "thinking-fast-and-slow", "title": "思考，快与慢", "author": "丹尼尔·卡尼曼", "color": "#33546d", "note": "大脑有快慢两套系统，重要的决定要交给慢的那套。" },
+    { "id": "poor-charlies-almanack", "title": "穷查理宝典", "author": "查理·芒格", "color": "#606c38", "note": "多元思维模型，加一点逆向思考。" },
+    { "id": "sapiens", "title": "人类简史", "author": "尤瓦尔·赫拉利", "color": "#bc6c25", "note": "智人靠讲故事的能力，组织起了整个世界。" },
+    { "id": "principles", "title": "原则", "author": "瑞·达利欧", "color": "#4a4e69", "note": "把生活和工作，都写成可以迭代的原则。" },
+    { "id": "the-almanack-of-naval", "title": "纳瓦尔宝典", "author": "埃里克·乔根森", "color": "#52796f", "note": "财富不是钱，而是可以复制的杠杆。" },
+    { "id": "the-courage-to-be-disliked", "title": "被讨厌的勇气", "author": "岸见一郎 · 古贺史健", "color": "#7f5539", "note": "先分清是谁的课题，自由才开始。" }
+  ],
   "journey": [
     { "date": "起步", "title": "公众号起步", "description": "三个月收入不到 50 元，没停更" },
     { "date": "转场", "title": "开 X", "description": "综合号 + 财经号双线运营" },

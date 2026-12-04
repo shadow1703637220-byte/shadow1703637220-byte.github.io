@@ -13,6 +13,7 @@ const collections = [{
       text('heroName', '首页英文名'), text('heroChineseName', '首页中文名'), text('heroHeading', '介绍标题第一行'), text('heroHeadingSecond', '第二行前半句'), text('heroHighlight', '第二行强调文字'),
       area('heroIntro', '介绍第一段'), area('heroDescription', '介绍第二段'), text('heroCaption', '头像下方说明'),
       strings('aboutTitle', '关于我的标题（每项一行）', { min: 1, max: 4 }), area('bio', '个人简介'), area('bioNote', '简介补充'), strings('interests', '兴趣标签'),
+      list('books', '我看过的书（About 书架）', [text('id', '标识', { hint: '全站唯一，例如 sapiens。发布后尽量不要修改。', pattern: ['^[a-z0-9]+(?:-[a-z0-9]+)*$', '使用小写英文、数字和短横线'] }), text('title', '书名'), text('author', '作者'), text('color', '封面颜色', { hint: '十六进制颜色，例如 #33546d' }), area('note', '一句话简介')], { summary: '{{fields.title}}' }),
       list('journey', '个人经历', [text('date', '时间'), text('title', '标题'), area('description', '说明')], { summary: '{{fields.date}} · {{fields.title}}' }),
       text('deskTitle', '桌面标题前半句'), text('deskTitleSecond', '桌面标题后半句'), area('deskDescription', '桌面介绍'), text('noteTitle', '便签标题'), text('noteSignature', '便签签名'),
       area('contactInvitation', '联系邀请语'), text('telegramLabel', 'Telegram 按钮文字'), url('telegramUrl', 'Telegram 链接'), image('telegramQr', '联系二维码'), url('blogUrl', '全部教程链接'),

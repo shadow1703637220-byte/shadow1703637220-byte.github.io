@@ -17,6 +17,7 @@ import { initTileWall } from './tile-wall.js';
 import { initCircleReveal } from './circle-reveal.js';
 import { initCookieConsent } from './cookie-consent.js';
 import { initBlendCursor } from './blend-cursor.js';
+import { initBookshelf } from './bookshelf.js';
 
 applyContent(site);
 
@@ -96,13 +97,6 @@ document.addEventListener('keydown', event => {
 $('#about-button').addEventListener('click', () => {
   toggleAbout();
 });
-$('#view-toggle').addEventListener('click', () => {
-  const grid = $('#work-list').classList.toggle('grid');
-  $('#view-toggle').setAttribute('aria-pressed', String(grid));
-  ($('#view-toggle .button-label') || $('#view-toggle')).firstChild.textContent = grid ? '切换列表视图 ' : '切换网格视图 ';
-  if (!reducedMotion) $('#work-list').animate([{ opacity: 0, transform: 'translateY(22px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 650, easing: 'cubic-bezier(.22,1,.36,1)' });
-});
-
 function openDialog(dialog) { dialog.showModal(); document.body.classList.add('locked'); }
 document.querySelectorAll('dialog').forEach(dialog => {
   dialog.querySelector('.dialog-close').addEventListener('click', () => dialog.close());
@@ -165,6 +159,7 @@ initHeroParticles();
 initFlowingMenu();
 initPressureType();
 initFanCards();
+initBookshelf(site.books);
 initTileWall();
 initCircleReveal();
 initCookieConsent();
