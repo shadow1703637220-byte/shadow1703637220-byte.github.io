@@ -42,6 +42,8 @@ export function applyContent(site) {
   $('.hero-static-name').replaceChildren(document.createTextNode(site.heroName), element('span', site.heroChineseName));
   $('.hero-heading-line:first-child > span').textContent = site.heroHeading;
   $('.hero-heading-line:nth-child(2) > span').replaceChildren(document.createTextNode(site.heroHeadingSecond), element('strong', site.heroHighlight));
+  const heroHeadingEl = $('.hero-introduction-copy h2');
+  if (heroHeadingEl) heroHeadingEl.style.display = (site.heroHeading || site.heroHeadingSecond || site.heroHighlight) ? '' : 'none';
   $('.hero-intro-line').textContent = site.heroIntro;
   $('.hero-intro-line + .hero-intro-line').textContent = site.heroDescription;
   $('.intro-main h2').replaceChildren(...site.aboutTitle.flatMap((line, index) => [

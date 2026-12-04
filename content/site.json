@@ -242,7 +242,7 @@
     }
   ],
   "blogLoadingText": "正在加载文章…",
-  "heroHeading": "心有热爱，",
+  "heroHeading": "",
   "bio": "一名人類靈魂工程師、兼職修音響的咖啡師",
   "footprintsUi": {
     "emptyText": "选一处，看看这里会留下什么。",
@@ -398,13 +398,13 @@
   "coffeeText": "内容对你有帮助的话，可以请我喝一杯，金额随心，谢谢支持！",
   "contactInvitation": "欢迎来跟我打个招呼哦",
   "bioNote": "",
-  "heroHighlight": "回响。",
+  "heroHighlight": "",
   "formEmailPlaceholder": "you@company.com",
   "formEmailLabel": "联系邮箱",
   "terminalTitle": "aven — terminal",
   "cookieBodyStart": "我们用 Cookie 记住你的偏好，并统计访问以改进内容。点「全部同意」接受全部，或只保留必要的。详情见",
   "terminalVersion": "v.2026",
-  "heroHeadingSecond": "就有",
+  "heroHeadingSecond": "",
   "email": "shadow1703637220@outlook.com",
   "navItems": [
     {
