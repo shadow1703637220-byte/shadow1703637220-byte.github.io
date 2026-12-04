@@ -178,13 +178,28 @@ export function initPressureType() {
       });
       const u = block.def.underline;
       if (block.underlineEl && u && u.line === li) {
-        const from = lay.starts[u.from];
-        const to = lay.starts[u.to] + line.chars[u.to].gw * sxs[u.to];
         const el = block.underlineEl;
-        el.style.left = from.toFixed(1) + 'px';
-        el.style.width = (to - from).toFixed(1) + 'px';
-        el.style.height = Math.max(8, block.fs * 0.16) + 'px';
-        el.style.top = (block.fs * 1.04) + 'px';
+        /* 下划线字序（5..9）按原标题「把好奇心，留在桌面上。」定版。
+           标题现由后台数据驱动、可长可短：字序先钳到本行实际字数，
+           整行不足时隐藏下划线。绝不能在此抛错——2026-12-05 图块墙
+           黑屏真因：标题被改短到 8 字后 chars[9] 为 undefined，
+           applyBlock 抛 TypeError，initPressureType 之后 initTileWall
+           等一串初始化全部未执行，墙的 canvas 从未被绘制；且下划线
+           SVG 没等到尺寸设置、以默认 100%×100% 撑满整行画成粗带。 */
+        const last = line.chars.length - 1;
+        const fi = Math.min(u.from, last);
+        const ti = Math.min(u.to, last);
+        if (fi < 0 || ti < fi) {
+          el.style.display = 'none';
+        } else {
+          el.style.display = '';
+          const from = lay.starts[fi];
+          const to = lay.starts[ti] + line.chars[ti].gw * sxs[ti];
+          el.style.left = from.toFixed(1) + 'px';
+          el.style.width = Math.max(0, to - from).toFixed(1) + 'px';
+          el.style.height = Math.max(8, block.fs * 0.16) + 'px';
+          el.style.top = (block.fs * 1.04) + 'px';
+        }
       }
     });
   }
