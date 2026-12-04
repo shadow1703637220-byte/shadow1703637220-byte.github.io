@@ -142,24 +142,38 @@ function updateScroll() {
 }
 addEventListener('scroll', () => { if (!scheduled) { scheduled = true; requestAnimationFrame(updateScroll); } }, { passive: true });
 updateScroll();
-initHero();
-initPageTransitions(site, () => setMenu(false));
-initEffects(site);
-initFootprints(site.footprints);
-initUIEnhancements();
-initCreativeDesktop(site);
-initProjectCards(site);
-initScrollScenes();
-initSound();
+/* 初始化隔离（2026-12-05）：单个 init 抛错只死它自己，不再中断整条链。
+   2026-12-04 压感文字 init 抛 TypeError 曾连累排在其后的全部 init 未启动
+   （图块墙黑屏真因）。顺序与参数与加固前完全一致，仅外包一层 try/catch，
+   异步 init 追加 .catch 兜底 rejection。 */
+function runInit(name, init) {
+  try {
+    const result = init();
+    if (result && typeof result.catch === 'function') {
+      result.catch(error => console.error(`[init] ${name} failed:`, error));
+    }
+  } catch (error) {
+    console.error(`[init] ${name} failed:`, error);
+  }
+}
+runInit('initHero', () => initHero());
+runInit('initPageTransitions', () => initPageTransitions(site, () => setMenu(false)));
+runInit('initEffects', () => initEffects(site));
+runInit('initFootprints', () => initFootprints(site.footprints));
+runInit('initUIEnhancements', () => initUIEnhancements());
+runInit('initCreativeDesktop', () => initCreativeDesktop(site));
+runInit('initProjectCards', () => initProjectCards(site));
+runInit('initScrollScenes', () => initScrollScenes());
+runInit('initSound', () => initSound());
 /* 2026-12-03 八件动效上站（顺序与集成顺序一致；均在 applyContent 与
    initEffects 之后运行，挂载点为内容渲染后的最终 DOM） */
-initHeroParticles();
-initFlowingMenu();
-initPressureType();
-initFanCards(site);
-initBookshelf(site.books);
-initTileWall();
-initCircleReveal();
-initCookieConsent();
+runInit('initHeroParticles', () => initHeroParticles());
+runInit('initFlowingMenu', () => initFlowingMenu());
+runInit('initPressureType', () => initPressureType());
+runInit('initFanCards', () => initFanCards(site));
+runInit('initBookshelf', () => initBookshelf(site.books));
+runInit('initTileWall', () => initTileWall());
+runInit('initCircleReveal', () => initCircleReveal());
+runInit('initCookieConsent', () => initCookieConsent());
 /* 2026-12-04 第二轮反馈：反色混合光标（#1-133，仅 #about / #desk） */
-initBlendCursor();
+runInit('initBlendCursor', () => initBlendCursor());
