@@ -45,7 +45,6 @@
 .aven-info-item strong { color: #17181c; }
 .aven-wechat-id { font-size: 1.05rem; font-weight: 800; color: #455ce9;
   background: rgba(69,92,233,0.1); border-radius: 10px; padding: 44px 6px; }
-.aven-info-tip { margin: 14px 0 0; font-size: 0.78rem; color: #666; }
 /* 音乐迷你播放器 */
 .aven-mini-player { position: fixed; bottom: 104px; right: 18px; z-index: 390; width: 320px;
   max-width: calc(100vw - 36px); background: #fff; border-radius: 16px; overflow: hidden;

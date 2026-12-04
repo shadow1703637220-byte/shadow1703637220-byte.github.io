@@ -14,14 +14,13 @@ export function initPageTransitions(site, closeMenu) {
 
   const view = document.createElement('section');
   view.className = 'case-page'; view.hidden = true; view.setAttribute('aria-labelledby', 'case-title');
-  view.innerHTML = `<nav class="case-nav" aria-label="项目导航"><a href="#home" class="brand"></a><a href="#work" class="case-back">所有作品 ↗</a></nav>
-    <div class="case-content section-width"><p class="eyebrow case-enter">SELECTED PROJECT / 作品与近况</p><h1 id="case-title" class="case-enter" tabindex="-1"></h1>
+  view.innerHTML = `<nav class="case-nav" aria-label="项目导航"><a href="#work" class="case-back">所有作品 ↗</a></nav>
+    <div class="case-content section-width"><h1 id="case-title" class="case-enter" tabindex="-1"></h1>
     <div class="case-meta case-enter"><div><p class="eyebrow">ROLE / 项目</p><p id="case-service"></p></div><div><p class="eyebrow">CREATOR / 创作者</p><p id="case-creator"></p></div><div><p class="eyebrow">YEAR / 年份</p><p id="case-year"></p></div></div>
     <div class="case-cover case-enter"><img id="case-image" alt="" /><a id="case-link" class="round-button blue-button" target="_blank" rel="noopener noreferrer"><span>访问项目 ↗</span></a></div>
-    <div class="case-story case-enter"><p class="eyebrow">ABOUT THIS PROJECT / 关于项目</p><div><p id="case-description"></p><p id="case-note" class="muted"></p><p class="muted">封面使用我的名字设计稿。</p></div></div>
-    <a class="case-next" id="case-next"><span class="eyebrow">NEXT PROJECT / 下一个项目</span><span id="case-next-name"></span><span aria-hidden="true">↗</span></a></div>`;
+    <div class="case-story case-enter"><div><p id="case-description"></p><p id="case-note" class="muted"></p><p class="muted">封面使用我的名字设计稿。</p></div></div>
+    <a class="case-next" id="case-next"><span id="case-next-name"></span><span aria-hidden="true">↗</span></a></div>`;
   $('main').append(view);
-  view.querySelector('.brand').textContent = `© ${site.name}`;
   $('#case-creator').textContent = site.name;
   const positions = new Map();
   let currentHash = '', busy = false, queuedHash = null;

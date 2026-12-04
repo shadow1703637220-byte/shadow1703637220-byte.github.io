@@ -11,7 +11,6 @@
   position: absolute; left: 50%; top: 0; width: 660px; height: 340px;
   transform-origin: top center;
 }
-.bfan-hint { text-align: center; color: #9b9b9b; font-size: 15px; letter-spacing: .04em; margin: 10px 0 0; }
 .bfan-card {
   position: absolute; left: 50%; top: 50%; width: 170px; height: 218px;
   margin-left: -85px; margin-top: -109px; border-radius: 16px;

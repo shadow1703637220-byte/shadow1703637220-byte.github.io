@@ -19,10 +19,6 @@ export function initBookshelf(books) {
   const wrap = document.createElement('div');
   wrap.className = 'shelf-wrap';
 
-  const label = document.createElement('p');
-  label.className = 'shelf-label';
-  label.append(document.createTextNode("BOOKS I'VE READ "), Object.assign(document.createElement('span'), { textContent: '/ 我看过的书' }));
-
   const shelf = document.createElement('div');
   shelf.className = 'shelf';
   shelf.setAttribute('role', 'group');
@@ -109,7 +105,7 @@ export function initBookshelf(books) {
   board.className = 'shelf-board';
   board.setAttribute('aria-hidden', 'true');
   shelf.append(row, board);
-  wrap.append(label, shelf, detail);
+  wrap.append(shelf, detail);
   host.replaceChildren(wrap);
 
   let openIndex = -1;

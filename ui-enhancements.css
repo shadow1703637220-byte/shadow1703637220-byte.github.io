@@ -38,7 +38,7 @@ section[tabindex="-1"]:focus, header[tabindex="-1"]:focus, footer[tabindex="-1"]
 .toast-progress { position: absolute; bottom: 0; left: 0; right: 0; height: 3px; background: var(--ui-gold); transform-origin: left; }
 .photo-archive { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 8%; padding: 40px 0 140px; }
 .archive-copy h2 { font-size: clamp(28px, 3vw, 46px); font-weight: 400; color: var(--ui-night); }
-.archive-copy p:not(.eyebrow), .archive-copy > span { color: #777e8c; font-size: 13px; line-height: 1.9; }
+.archive-copy > p { color: #777e8c; font-size: 13px; line-height: 1.9; }
 .photo-box { position: relative; min-height: 290px; display: flex; align-items: center; justify-content: center; }
 .photo-print { position: absolute; width: 76%; padding: 12px 12px 0; border: 1px solid #dfe3eb; background: #fffef9; box-shadow: 0 12px 30px #14233f1a; border-radius: 4px; transform: translateX(var(--print-x)) rotate(var(--print-r)); transition: transform .6s var(--ease), box-shadow .4s; }
 .photo-print:nth-child(1) { --print-x: -20%; --print-r: -12deg; }

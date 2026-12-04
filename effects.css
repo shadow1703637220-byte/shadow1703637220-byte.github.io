@@ -19,9 +19,6 @@
 .menu-toggle[aria-expanded=true] > .button-label > span:last-child { transform: translateY(-4px) rotate(-45deg); }
 .menu-toggle .button-wave { width: 150%; height: 200%; background: var(--blue); }
 .menu-toggle.over-footer { box-shadow: 0 0 0 1px #ffffff35; }
-.brand .button-label { gap: 5px; }
-.brand [data-name] { transition: translate .5s var(--ease); }
-.brand:hover [data-name] { translate: -3px 0; }
 .social-links a { padding: 6px 0; }
 .social-links a::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: right; transition: transform .4s var(--ease); }
 .social-links a:hover { text-decoration: none; }

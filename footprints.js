@@ -33,7 +33,7 @@ export function initFootprints(locations = []) {
   let visible = false;
   let pendingFrame = 0;
   let cardVersion = 0;
-  const emptyMarkup = '<div class="footprints-empty"><span class="eyebrow">THE WORLD IS OPEN / 世界未完待续</span><p>选一处，看看这里会留下什么。</p></div>';
+  const emptyMarkup = '<div class="footprints-empty"><p>选一处，看看这里会留下什么。</p></div>';
 
   function resize() {
     const width = canvas.clientWidth;
@@ -78,9 +78,6 @@ export function initFootprints(locations = []) {
         }
       }
     }
-    const [lon, lat] = [wrap(-rotation[0]), -rotation[1]];
-    document.querySelector('#earth-lat').textContent = `${Math.abs(lat).toFixed(1)}° ${lat >= 0 ? 'N' : 'S'}`;
-    document.querySelector('#earth-lon').textContent = `${Math.abs(lon).toFixed(1)}° ${lon >= 0 ? 'E' : 'W'}`;
   }
 
   function showCards(feature) {
@@ -94,8 +91,7 @@ export function initFootprints(locations = []) {
     const close = document.createElement('button'); close.type = 'button'; close.className = 'footprints-close'; close.title = '关闭地区卡片'; close.setAttribute('aria-label', '关闭地区卡片'); close.textContent = '×';
     close.addEventListener('click', () => { clearSelection(); select.focus(); });
     heading.append(title, close);
-    const subtitle = document.createElement('p'); subtitle.className = 'eyebrow'; subtitle.textContent = location?.entries?.length ? `${entries.length} MOMENTS / ${entries.length} 个片段` : 'TO BE CONTINUED / 待记录';
-    detail.append(heading, subtitle);
+    detail.append(heading);
     entries.forEach((entry, index) => {
       const card = document.createElement('article'); card.className = 'footprint-card';
       const image = document.createElement('div'); image.className = 'footprint-photo';
@@ -107,10 +103,10 @@ export function initFootprints(locations = []) {
         image.classList.add('footprint-photo-empty'); image.textContent = '照片待添加';
       }
       const body = document.createElement('div'); body.className = 'footprint-card-body';
-      const date = document.createElement('span'); date.className = 'eyebrow'; date.textContent = entry?.date || (entry?.placeholder === 'message' ? '02 / MESSAGE' : '01 / PHOTO');
       const name = document.createElement('h4'); name.textContent = entry?.title || (entry?.placeholder === 'message' ? '留言待写' : '影像待记录');
       const message = document.createElement('p'); message.textContent = entry?.message || (entry?.placeholder === 'message' ? '这里会写下我在此刻想说的话。' : '以后在这里放一张照片。');
-      body.append(date, name, message); card.append(image, body); detail.append(card);
+      if (entry?.date) { const date = document.createElement('span'); date.className = 'eyebrow'; date.textContent = entry.date; body.append(date); }
+      body.append(name, message); card.append(image, body); detail.append(card);
       if (!motion.matches) card.animate([
         { opacity: 0, transform: 'translateY(42px)', clipPath: 'inset(22% 0 0 0)' },
         { opacity: 1, transform: 'translateY(0)', clipPath: 'inset(0 0 0 0)' },

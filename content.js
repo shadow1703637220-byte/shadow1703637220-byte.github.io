@@ -16,10 +16,6 @@ function renderJournal() {
   host.classList.add('journal-host');
   const fit = document.createElement('div'); fit.className = 'bfan-fit';
   const row = document.createElement('div'); row.className = 'bfan-row';
-  const HINTS = {
-    blog: '点卡片，去那个平台读',
-    tutorial: '鼠标碰到哪张，哪张弹正 · 点卡片跳转',
-  };
   [['blog', '个人博客'], ['tutorial', '教程文章']].forEach(([key, title]) => {
     const group = document.createElement('section');
     group.className = 'bfan-group'; group.dataset.fanGroup = key;
@@ -29,7 +25,6 @@ function renderJournal() {
     group.append(
       element('p', title, 'bfan-group-title'),
       stage,
-      element('p', HINTS[key], 'bfan-hint'),
     );
     row.append(group);
   });
@@ -48,7 +43,6 @@ export function applyContent(site) {
   $('.hero-heading-line:nth-child(2) > span').replaceChildren(document.createTextNode(site.heroHeadingSecond), element('strong', site.heroHighlight));
   $('.hero-intro-line').textContent = site.heroIntro;
   $('.hero-intro-line + .hero-intro-line').textContent = site.heroDescription;
-  $('.hero-photo figcaption').textContent = site.heroCaption;
   $('.intro-main h2').replaceChildren(...site.aboutTitle.flatMap((line, index) => [
     ...(index ? [document.createElement('br')] : []), element('span', line, index === 1 ? 'serif' : undefined),
   ]));
@@ -67,7 +61,7 @@ export function applyContent(site) {
   $('.note-signature').replaceChildren(document.createTextNode(site.noteSignature), element('span', `— ${site.name}`));
   $('.desk-portrait > p').textContent = site.role;
   $('.contact-invitation').textContent = site.contactInvitation;
-  $('.dialog-content > p:not(.eyebrow)').textContent = site.contactInvitation;
+  $('.dialog-content > p').textContent = site.contactInvitation;
   $('.direct-contact img').src = site.telegramQr;
   $('.direct-contact a').href = site.telegramUrl;
   $('.direct-contact a').textContent = site.telegramLabel;
@@ -76,12 +70,12 @@ export function applyContent(site) {
   journalLink.href = site.blogUrl; journalLink.textContent = '在 Blogger 看全部教程 ↗';
   renderJournal();
   $('#archive-title').textContent = site.gallery.title;
-  $('.archive-copy > p:not(.eyebrow)').textContent = site.gallery.description;
+  $('.archive-copy > p').textContent = site.gallery.description;
   $('.photo-box').replaceChildren(...site.gallery.photos.map((photo, index) => {
     const button = document.createElement('button'); button.type = 'button'; button.className = 'photo-print';
     button.setAttribute('aria-label', `放大${photo.title}`);
     const image = document.createElement('img'); image.src = photo.image; image.alt = photo.title; image.loading = 'lazy';
-    button.append(image, element('span', `${String(index + 1).padStart(2, '0')} / ${site.heroName.toUpperCase()}`));
+    button.append(image);
     button.style.setProperty('--print-x', `${(index - (site.gallery.photos.length - 1) / 2) * 20}%`);
     button.style.setProperty('--print-r', `${(index - (site.gallery.photos.length - 1) / 2) * 10 - 2}deg`);
     return button;

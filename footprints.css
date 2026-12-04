@@ -21,16 +21,12 @@
   #footprint-globe { transform-origin: center; }
   .earth-stage:hover #footprint-globe { transform: scale(1.08); }
 }
-.earth-coordinate, .earth-caption { position: absolute; z-index: 1; pointer-events: none; color: #8b8f92; font-size: 10px; line-height: 1.8; }
-.earth-coordinate { bottom: 7%; left: 0; font-variant-numeric: tabular-nums; }
-.earth-caption { bottom: 7%; right: 0; }
 .footprints-detail { min-width: 0; align-self: center; padding: 25px 0; }
 .footprints-empty { border-top: 1px solid #cdd0d1; padding: 22px 0; color: #696b70; }
 .footprints-empty p { font-size: 20px; line-height: 1.6; }
 .footprints-detail-heading { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #cdd0d1; padding-top: 15px; }
 .footprints-detail-heading h3 { font-size: clamp(28px, 3vw, 42px); font-weight: 400; margin: 0; }
 .footprints-close { background: transparent; font-size: 34px; font-weight: 300; line-height: 1; width: 42px; height: 42px; }
-.footprints-detail > .eyebrow { color: var(--muted); margin: 8px 0 24px; }
 .footprint-card { border-top: 1px solid #cdd0d1; display: grid; grid-template-columns: 38% 1fr; gap: 18px; padding: 18px 0; }
 .footprint-photo { aspect-ratio: 1; background: #e5e7e7; overflow: hidden; }
 .footprint-photo img { width: 100%; height: 100%; object-fit: cover; }
@@ -40,6 +36,6 @@
 .footprint-card-body .eyebrow { color: #818387; font-size: 9px; }
 .footprint-card h4 { font-size: clamp(18px, 2vw, 26px); font-weight: 400; margin: 16px 0 8px; overflow-wrap: anywhere; }
 .footprint-card p { color: #6e7075; font-size: 13px; line-height: 1.7; margin: 0; overflow-wrap: anywhere; }
-@media(max-width:900px) { .footprints { padding: 80px 0 90px; } .footprints-layout { gap: 3%; min-height: 0; } .earth-coordinate, .earth-caption { bottom: 3%; } }
+@media(max-width:900px) { .footprints { padding: 80px 0 90px; } .footprints-layout { gap: 3%; min-height: 0; } }
 @media(max-width:650px) { .footprints { padding: 70px 0 90px; } .footprints-heading { display: block; margin: 28px 0 0; } .footprints-heading h2 { font-size: 39px; } .footprints-controls { width: 100%; margin-top: 25px; } .footprints-layout { display: flex; flex-direction: column; align-items: stretch; gap: 12px; } .earth-stage { width: min(100%, 500px); } .footprints-detail { padding: 0; min-height: 120px; } .footprint-card { grid-template-columns: 36% 1fr; } }
 @media(prefers-reduced-motion:reduce) { #footprint-globe { scroll-behavior: auto; } }

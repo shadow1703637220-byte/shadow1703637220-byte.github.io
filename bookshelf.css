@@ -7,8 +7,6 @@
    transition（transform/width），不逐帧写样式。 */
 .bookshelf-host { min-height: 0; }
 #bookshelf { margin-top: 44px; max-width: 470px; }
-.shelf-label { color: var(--muted); font-size: 12px; letter-spacing: 2.5px; margin: 0 0 18px; }
-.shelf-label span { letter-spacing: 1px; }
 
 .shelf-books {
   display: flex; align-items: flex-end; gap: 11px;

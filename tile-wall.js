@@ -50,9 +50,7 @@ export function initTileWall() {
   const wallEl = document.getElementById('twWall');
   if (!stackEl || !wallEl) return;
   const deskMain = document.querySelector('#desk .section-width');
-  const scrollHint = document.getElementById('twScrollHint');
   const wallTitle = document.getElementById('twTitle');
-  const wallBackHint = document.getElementById('twBackHint');
   const canvas = document.getElementById('twCanvas');
   const ctx = canvas.getContext('2d');
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -278,8 +276,6 @@ export function initTileWall() {
     wallEl.style.maskImage = mask;
     if (deskMain) deskMain.style.opacity = String(1 - seg(prog, 0, 0.55));
     if (wallTitle) wallTitle.style.opacity = String(seg(prog, 0.7, 1));
-    if (wallBackHint) wallBackHint.style.opacity = String(seg(prog, 0.7, 1));
-    if (scrollHint) scrollHint.style.opacity = String(1 - seg(prog, 0, 0.2));
   }
   function trFrame(ts) {
     if (!trRunning) return;

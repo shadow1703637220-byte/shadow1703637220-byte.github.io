@@ -21,10 +21,8 @@
 .case-cover > img { width: 100%; min-height: 340px; max-height: 700px; aspect-ratio: 1.7; object-fit: contain; }
 .case-cover > .round-button { position: absolute; right: 5%; top: 0; transform: translateY(-50%); width: 170px; height: 170px; padding: 20px; text-align: center; }
 .case-story { display: grid; grid-template-columns: 1fr 2fr; gap: 50px; padding: 80px 0; }
-.case-story > .eyebrow { color: var(--muted); }
 .case-story #case-description { font-size: 24px; line-height: 1.9; margin-top: 0; }
 .case-next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 25px; border-top: 1px solid var(--line); padding-top: 40px; }
-.case-next .eyebrow { width: 100%; color: var(--muted); }
 #case-next-name { font-size: clamp(28px,4vw,60px); line-height: 1.5; }
 .case-next > span:last-child { font-size: 40px; }
 .case-next:hover { color: var(--blue); }

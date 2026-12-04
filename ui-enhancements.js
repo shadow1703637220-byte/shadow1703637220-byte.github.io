@@ -161,7 +161,7 @@ export function initUIEnhancements() {
   const prints = [...document.querySelectorAll('.photo-print')];
   const viewer = document.createElement('dialog'); viewer.className = 'photo-viewer';
   viewer.setAttribute('aria-label', '名字设计稿预览');
-  viewer.innerHTML = '<button class="dialog-close" aria-label="关闭图片预览">×</button><figure><img alt="" /><figcaption aria-live="polite"></figcaption></figure><div class="photo-controls"><button type="button" data-step="-1" aria-label="上一张">←</button><span>设计手记 / AVEN</span><button type="button" data-step="1" aria-label="下一张">→</button></div>';
+  viewer.innerHTML = '<button class="dialog-close" aria-label="关闭图片预览">×</button><figure><img alt="" /><figcaption aria-live="polite"></figcaption></figure><div class="photo-controls"><button type="button" data-step="-1" aria-label="上一张">←</button><button type="button" data-step="1" aria-label="下一张">→</button></div>';
   document.body.append(viewer);
   let index = 0, origin;
   const display = next => {
