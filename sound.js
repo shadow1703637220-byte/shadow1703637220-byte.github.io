@@ -2,13 +2,11 @@
 import './sound.css';
 
 const AudioEngine = window.AudioContext || window.webkitAudioContext;
-const preference = 'aven-sound';
-let enabled = true;
-try { enabled = localStorage.getItem(preference) !== 'off'; } catch { /* Storage may be unavailable. */ }
+// Sound is always on; there is no toggle control or persisted off state.
+const enabled = true;
 let context, master, noise, initialized = false, revision = 0;
 const active = new Set();
 const lastPlayed = new Map();
-const controls = [];
 
 function unlock() {
   if (!AudioEngine || !enabled || document.hidden) return;
@@ -130,11 +128,6 @@ export async function playSound(name, x, { pitch = 1, volume = 1, hover = false,
       ...note, from: note.from * tuning, to: (note.to ?? note.from) * tuning,
       gain: note.gain * volume,
     }));
-    controls.forEach(button => {
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        button.querySelector('.sound-bars').animate([{ opacity: .35 }, { opacity: 1 }], { duration: 220 });
-      }
-    });
   } catch { /* Unsupported or interrupted audio remains silent. */ }
 }
 
@@ -169,31 +162,9 @@ function interactionSound(target) {
   return profile('hover', 'tap');
 }
 
-function updateControls() {
-  controls.forEach(button => {
-    button.setAttribute('aria-pressed', String(enabled));
-    button.setAttribute('aria-label', enabled ? '关闭音效' : '开启音效');
-    button.title = enabled ? '关闭交互音效' : '开启交互音效';
-    button.querySelector('.sound-label').textContent = enabled ? '音效 开' : '音效 关';
-  });
-}
-
 export function initSound() {
   if (initialized || !AudioEngine) return;
   initialized = true;
-  [document.body, ...document.querySelectorAll('dialog')].forEach(parent => {
-    const button = document.createElement('button'); button.type = 'button'; button.className = 'sound-toggle';
-    button.innerHTML = '<span class="sound-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="sound-label"></span>';
-    controls.push(button); parent.append(button);
-    button.addEventListener('click', event => {
-      enabled = !enabled;
-      try { localStorage.setItem(preference, enabled ? 'on' : 'off'); } catch { /* Optional persistence. */ }
-      updateControls();
-      if (enabled) { unlock(); playSound('toggle', event.detail ? event.clientX : undefined); }
-      else { stop(); context?.suspend().catch(() => {}); }
-    });
-  });
-  updateControls();
   ['pointerdown', 'pointerup', 'keydown', 'click'].forEach(type => document.addEventListener(type, event => {
     if (event.isTrusted) unlock();
   }, { capture: true, passive: true }));
@@ -201,16 +172,11 @@ export function initSound() {
     if (document.hidden) { stop(); context?.suspend().catch(() => {}); }
   });
   addEventListener('pagehide', stop);
-  addEventListener('storage', event => {
-    if (event.key !== preference && event.key !== null) return;
-    enabled = event.newValue !== 'off'; updateControls();
-    if (!enabled) { stop(); context?.suspend().catch(() => {}); }
-  });
 
   /* .bfan-card：第五轮反馈时扇形卡里的双版本/平台卡是 div[role=button]
      （非 a/button），委托匹配不到、唯独这类卡没音效，故把 .bfan-card
      一并纳入委托；第六轮起扇形卡已全改回 <a> 平台卡，此项保留兜底。 */
-  const hoverTargets = 'a[href], button:not(.sound-toggle):not(.desk-handle), .bfan-card';
+  const hoverTargets = 'a[href], button:not(.desk-handle), .bfan-card';
   document.addEventListener('pointerover', event => {
     if (event.pointerType !== 'mouse' || !event.isTrusted) return;
     const target = event.target.closest(hoverTargets);
@@ -224,7 +190,7 @@ export function initSound() {
   document.addEventListener('click', event => {
     if (!event.isTrusted || event.button !== 0) return;
     const target = event.target.closest('a[href], button, .bfan-card');
-    if (!target || target.disabled || target.closest('[inert]') || target.matches('.sound-toggle, .desk-handle')) return;
+    if (!target || target.disabled || target.closest('[inert]') || target.matches('.desk-handle')) return;
     const profile = interactionSound(target);
     if (profile.click) playSound(profile.click, event.detail ? event.clientX : undefined, { pitch: profile.pitch });
   }, { capture: true });

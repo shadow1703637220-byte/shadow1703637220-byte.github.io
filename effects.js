@@ -20,7 +20,7 @@ export function initEffects(site) {
     state.x += state.vx * dt; state.y += state.vy * dt;
   };
   const state = () => ({ x: 0, y: 0, vx: 0, vy: 0 });
-  $$('.round-button, .pill-button, .top-nav a, .side-menu nav a, .social-links a, .menu-toggle').forEach(element => {
+  $$('.round-button, .pill-button, .side-menu nav a, .social-links a, .menu-toggle').forEach(element => {
     const isButton = element.matches('.round-button, .pill-button, .menu-toggle');
     const label = document.createElement('span');
     label.className = 'button-label';
@@ -107,7 +107,7 @@ export function initEffects(site) {
     });
     setTimeout(() => {
       loader.classList.add('departing');
-      $$('.top-nav, .location, .hero-role, .name-marquee').forEach((el, i) => {
+      $$('.location, .hero-role, .name-marquee').forEach((el, i) => {
         el.animate([{ opacity: .15, translate: '0 90px' }, { opacity: 1, translate: '0 0' }], { duration: 1250, delay: i * 45, easing: ease });
       });
     }, 1050);
@@ -162,7 +162,7 @@ export function initEffects(site) {
   const activeObserver = new IntersectionObserver(entries => {
     entries.forEach(entry => {
       if (!entry.isIntersecting) return;
-      $$('.side-menu nav a, .nav-links a').forEach(link => {
+      $$('.side-menu nav a').forEach(link => {
         if (link.hash === `#${entry.target.id}`) link.setAttribute('aria-current', 'location');
         else link.removeAttribute('aria-current');
       });

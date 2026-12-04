@@ -59,7 +59,7 @@ export function initProjectCards(site) {
     caption.textContent = `${project.name} · ${project.previewVideo ? '项目视频' : '项目封面'}`;
     const fallback = () => {
       const image = document.createElement('img'); image.src = project.image; image.alt = '';
-      image.style.cssText = 'width:100%;height:100%;object-fit:contain';
+      image.style.cssText = 'width:100%;height:100%;object-fit:cover';
       scene.replaceChildren(image); caption.textContent = `${project.name} · 项目封面`;
     };
     if (project.previewVideo) {

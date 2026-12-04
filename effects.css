@@ -23,7 +23,6 @@
 .social-links a::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: right; transition: transform .4s var(--ease); }
 .social-links a:hover { text-decoration: none; }
 .social-links a:hover::after { transform: scaleX(1); transform-origin: left; }
-.nav-links a[aria-current]::after { transform: scale(1); }
 .side-menu { overflow: visible; transition: transform .85s cubic-bezier(.76,0,.24,1); }
 .side-menu::before { content: ''; position: absolute; top: 0; bottom: 0; width: 150px; left: -149px; background: var(--ink); border-radius: 100% 0 0 100% / 50% 0 0 50%; transform-origin: right; transition: transform .85s cubic-bezier(.76,0,.24,1); pointer-events: none; }
 .side-menu { transform: translateX(calc(100% + 160px)); }
@@ -43,7 +42,7 @@
 .hover-preview { width: clamp(260px,26vw,410px); height: clamp(260px,26vw,410px); overflow: hidden; transform: translate(-50%,-50%); scale: 0; transition: opacity .3s, scale .55s var(--ease); }
 .hover-preview.active { scale: 1; }
 .preview-reel { width: 100%; transition: transform .6s cubic-bezier(.65,0,.35,1); }
-.hover-preview .preview-reel img { width: 100%; height: clamp(260px,26vw,410px); object-fit: contain; }
+.hover-preview .preview-reel img { width: 100%; height: clamp(260px,26vw,410px); object-fit: cover; }
 .project-cursor-disc, .project-cursor-text { position: fixed; left: 0; top: 0; translate: -50% -50%; width: 90px; height: 90px; border-radius: 50%; z-index: 12; pointer-events: none; scale: 0; opacity: 0; transition: scale .45s var(--ease), opacity .25s; }
 .project-cursor-disc { background: var(--blue); }
 .project-cursor-text { display: grid; place-items: center; color: white; font-size: 14px; z-index: 13; }
