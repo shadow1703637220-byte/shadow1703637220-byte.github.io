@@ -10,9 +10,9 @@ const collections = [{
     file('site', '首页与个人信息', [
       text('name', '名字'), text('role', '身份'), text('email', '联系邮箱', { pattern: ['^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$', '请输入有效邮箱'] }), text('wechat', '微信号'),
       text('timeZone', '时区', { hint: '例如 Asia/Shanghai' }), image('avatar', '头像'), image('heroImage', '首页背景'),
-      text('heroName', '首页英文名'), text('heroChineseName', '首页中文名'), text('heroHeading', '介绍标题第一行'), text('heroHeadingSecond', '第二行前半句'), text('heroHighlight', '第二行强调文字'),
+      text('heroName', '首页英文名'), text('heroChineseName', '首页中文名'), text('heroHeading', '介绍标题第一行', { required: false, hint: '首屏大标题第一行；可留空，留空后首屏没有大标题' }), text('heroHeadingSecond', '第二行前半句', { required: false }), text('heroHighlight', '第二行强调文字', { required: false }),
       area('heroIntro', '介绍第一段'), area('heroDescription', '介绍第二段'),
-      strings('aboutTitle', '关于我的标题（每项一行）', { min: 1, max: 4 }), area('bio', '个人简介'), area('bioNote', '简介补充'), strings('interests', '兴趣标签'),
+      strings('aboutTitle', '关于我的标题（每项一行）', { min: 1, max: 4 }), area('bio', '个人简介'), area('bioNote', '简介补充', { required: false, hint: '可留空，留空则不显示这一行' }), strings('interests', '兴趣标签'),
       list('books', '我看过的书（About 书架）', [text('id', '标识', { hint: '全站唯一，例如 sapiens。发布后尽量不要修改。', pattern: ['^[a-z0-9]+(?:-[a-z0-9]+)*$', '使用小写英文、数字和短横线'] }), text('title', '书名'), text('author', '作者'), text('color', '封面颜色', { hint: '十六进制颜色，例如 #33546d' }), area('note', '一句话简介'), text('noteUrl', '读书笔记链接', { required: false, hint: '填了之后，点击这本书会直接跳到你的读书笔记页（外链新标签打开，站内链接如 /blog/post-1.html 同标签打开）；留空则点击展开详情。' })], { summary: '{{fields.title}}' }),
       list('journey', '个人经历', [text('date', '时间'), text('title', '标题'), area('description', '说明')], { summary: '{{fields.date}} · {{fields.title}}' }),
       text('deskTitle', '桌面标题前半句'), text('deskTitleSecond', '桌面标题后半句'), area('deskDescription', '桌面介绍'), text('noteTitle', '便签标题'), text('noteSignature', '便签签名'),
