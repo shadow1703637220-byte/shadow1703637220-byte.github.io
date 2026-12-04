@@ -110,14 +110,34 @@ export function initFlowingMenu() {
   }
 
   let prevY = null, lastDY = 0;
+  /* 未悬停先行触发的防线：菜单打开时面板与各行是滑入静止指针下方
+     的，浏览器会因命中变化合成 pointerenter，带子便在用户没动鼠
+     标时自己出现。打开后先落闸（armed=false），菜单内出现首次真
+     实 pointermove 才放行 hover 激活，并补触发指针正落到的那一行
+     （它的 pointerenter 已被落闸吞掉，不补就得移出再移入才响）。 */
+  let armed = false;
   menu.addEventListener('pointermove', e => {
     if (prevY !== null) { const d = e.clientY - prevY; if (d !== 0) lastDY = d; }
     prevY = e.clientY;
+    if (!armed) {
+      armed = true;
+      for (const r of rows) {
+        const rect = r.el.getBoundingClientRect();
+        if (e.clientX >= rect.left && e.clientX <= rect.right &&
+            e.clientY >= rect.top && e.clientY <= rect.bottom) {
+          r.hover = true;
+          r.sm.enter(enterDir(rect.top, rect.bottom, e.clientY, prevY));
+          kick();
+          break;
+        }
+      }
+    }
   }, { passive: true });
 
   for (const r of rows) {
     r.el.addEventListener('pointerenter', e => {
       if (e.pointerType === 'touch') return;
+      if (!armed) return;
       r.hover = true;
       const rect = r.el.getBoundingClientRect();
       r.sm.enter(enterDir(rect.top, rect.bottom, e.clientY, prevY));
@@ -143,15 +163,20 @@ export function initFlowingMenu() {
     kick();
   });
 
-  /* 菜单每次打开时重排跑马灯（字体/尺寸可能已变）；关闭时复位色带 */
+  /* 菜单每次打开时重排跑马灯（字体/尺寸可能已变）并重新落闸；
+     关闭时复位色带 */
+  let wasOpen = false;
   new MutationObserver(() => {
-    if (document.body.classList.contains('menu-open')) { layoutMarquee(); kick(); }
+    const open = document.body.classList.contains('menu-open');
+    if (open) { if (!wasOpen) armed = false; layoutMarquee(); kick(); }
     else {
+      armed = false;
       for (const r of rows) {
         r.sm.pos = 1; r.sm.from = 1; r.sm.to = 1; r.sm.t = 1; r.hover = false;
         r.band.style.transform = 'translateY(100%)';
       }
     }
+    wasOpen = open;
   }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
   let rzTimer = 0;

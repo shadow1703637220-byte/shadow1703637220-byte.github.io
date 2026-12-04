@@ -6,12 +6,14 @@
    弹跳扇形卡真交互版 v4，原始配方 Motion Prompt #1-222（元素本体
    easeOutBack c1=1.7、BC_COLS 五组渐变逐字沿用）。
    教程摞（4 张）：2026-12-04 起众安开户教程的 X 版与 Blogger 版
-   合并为一张双链接卡，点卡先在原位上方弹出两张小卡供选，单链接
-   卡仍直达。
-   博客摞（2026-12-04 第三轮反馈改版）：扇内只放内容卡（平台卡
-   不再混排），指针移到内容卡上时在卡上方浮现 3 张与内容卡同款
-   的平台卡（本站博客/Substack/Medium）供点选；点按/键盘切换
-   显隐。打开期间复用 openCard 锁定（弹正置顶、余卡权重归零）。
+   合并为一张双链接卡，单链接卡仍直达。
+   选择层（2026-12-04 第四轮反馈改版，博客/教程共用）：触发后源
+   卡本身渐隐（opacity .35s），选择卡从源卡弹正后的中心位置以弹
+   簧展开成一排（同尺寸整卡、与源卡同垂直中心、原地替换），不
+   再锚定卡顶向上溢出。博客摞悬停内容卡浮现 3 张平台整卡（本站
+   博客/Substack/Medium），教程摞点按双链接卡展开 2 张版本整卡；
+   离开「源卡＋选择层」整组后收回中心淡出、源卡淡入复原。打开
+   期间复用 openCard 锁定（弹正置顶、余卡权重归零）。
    与 Demo 的差异：舞台改为按组等比缩放（组宽 <660 时整体缩小），
    组标题与提示行不参与缩放；其余动画与交互零改动。
    ================================================================ */
@@ -98,7 +100,7 @@ export function initFanCards() {
         const platCard = Array.isArray(c.platforms);
         let a;
         if (dual || platCard) {
-          /* 带浮层的卡用 div+button 语义（避免 <a> 嵌 <a>），点击只开/关浮层 */
+          /* 带选择层的卡用 div+button 语义，点击只开/关选择层 */
           a = document.createElement('div');
           a.className = 'bfan-card' + (dual ? ' bfan-card-dual' : ' bfan-card-plat');
           a.tabIndex = 0;
@@ -121,46 +123,22 @@ export function initFanCards() {
         const plt = document.createElement('span'); plt.className = 'bfan-plat'; plt.textContent = c.plat;
         body.append(ttl, plt);
         a.append(scene, body);
-        let chooseEl = null;
-        if (dual) {
-          chooseEl = document.createElement('div');
-          chooseEl.className = 'bfan-choose';
-          chooseEl.hidden = true;
-          for (const link of c.links) {
-            const opt = document.createElement('a');
-            opt.className = 'bfan-opt';
-            opt.href = link.url; opt.target = '_blank'; opt.rel = 'noopener noreferrer';
-            const b = document.createElement('b');
-            b.textContent = link.label;
-            const arr = document.createElement('span'); arr.className = 'bfan-opt-arrow'; arr.textContent = '↗'; arr.setAttribute('aria-hidden', 'true');
-            b.append(arr);
-            const sub = document.createElement('span'); sub.textContent = link.plat;
-            opt.append(b, sub);
-            opt.addEventListener('click', () => this.closeChoose());
-            chooseEl.append(opt);
-          }
-          a.append(chooseEl);
-          a.addEventListener('click', ev => {
-            if (ev.target.closest('.bfan-opt')) return;
-            ev.preventDefault();
-            this.toggleChoose(i, ev.detail === 0);
-          });
-          a.addEventListener('keydown', ev => {
-            if (ev.target !== a) return;
-            if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); this.toggleChoose(i, true); }
-          });
-        }
-        if (platCard) {
-          /* 平台层：与内容卡同款式的整卡（色面+标题+平台名），
-             指针移上内容卡浮现、移开（卡与平台层之外）收起；
-             点按/键盘走与双链接卡相同的 toggle 逻辑。 */
-          chooseEl = document.createElement('div');
-          chooseEl.className = 'bfan-platforms';
-          chooseEl.hidden = true;
-          for (const p of c.platforms) {
+        /* 选择层（博客平台卡/教程版本卡共用）：与源卡同尺寸同款式
+           的整卡（色面+标题+副标），挂在舞台内层而非卡内——源卡渐
+           隐时不连带子层；打开时各选择卡先叠在源卡中心，靠 --dx
+           槽位偏移以弹簧展开成一排，收起时回中心淡出。 */
+        let layerEl = null;
+        const makeLayer = items => {
+          const layer = document.createElement('div');
+          layer.className = 'bfan-layer';
+          layer.hidden = true;
+          const midJ = (items.length - 1) / 2;
+          items.forEach((p, j) => {
             const pc = document.createElement('a');
             pc.className = 'bfan-pcard';
             pc.href = p.url; pc.target = '_blank'; pc.rel = 'noopener noreferrer';
+            pc.style.setProperty('--dx', ((j - midJ) * (CARD_W + 12)) + 'px');
+            pc.style.transitionDelay = (Math.abs(j - midJ) * 35) + 'ms';
             const pScene = document.createElement('span');
             pScene.className = 'bfan-scene';
             const [pc1, pc2] = BC_COLS[p.col % BC_COLS.length];
@@ -172,23 +150,41 @@ export function initFanCards() {
             pBody.append(pTtl, pPlt);
             pc.append(pScene, pBody);
             pc.addEventListener('click', () => this.closeChoose());
-            chooseEl.append(pc);
-          }
-          a.append(chooseEl);
+            layer.append(pc);
+          });
+          return layer;
+        };
+        if (dual) {
+          layerEl = makeLayer(c.links.map((l, j) => ({ title: l.label, plat: l.plat, url: l.url, col: i + j })));
+          a.addEventListener('click', ev => {
+            ev.preventDefault();
+            this.toggleChoose(i, ev.detail === 0);
+          });
+          a.addEventListener('keydown', ev => {
+            if (ev.target !== a) return;
+            if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); this.toggleChoose(i, true); }
+          });
+        }
+        if (platCard) {
+          layerEl = makeLayer(c.platforms);
+          /* 过桥：源卡与选择层合为一个悬停区，指针在区内（包括跨
+             卡间 12px 缝隙的 300ms 宽限）不关闭，离开整组才收起 */
           let closeTimer = 0;
-          a.addEventListener('pointerover', ev => {
-            if (ev.pointerType !== 'mouse') return;
+          const zoneEnter = () => {
             clearTimeout(closeTimer);
             if (this.openCard !== i) this.openChoose(i, false);
-          });
-          a.addEventListener('pointerout', ev => {
-            if (ev.pointerType !== 'mouse') return;
-            if (ev.relatedTarget instanceof Node && a.contains(ev.relatedTarget)) return;
+          };
+          const zoneLeave = ev => {
+            const rt = ev.relatedTarget;
+            if (rt instanceof Node && (a.contains(rt) || layerEl.contains(rt))) return;
             clearTimeout(closeTimer);
             closeTimer = setTimeout(() => { if (this.openCard === i) this.closeChoose(); }, 300);
-          });
+          };
+          for (const zone of [a, layerEl]) {
+            zone.addEventListener('pointerover', ev => { if (ev.pointerType === 'mouse') zoneEnter(); });
+            zone.addEventListener('pointerout', ev => { if (ev.pointerType === 'mouse') zoneLeave(ev); });
+          }
           a.addEventListener('click', ev => {
-            if (ev.target.closest('.bfan-platforms a')) return;
             ev.preventDefault();
             this.toggleChoose(i, ev.detail === 0);
           });
@@ -198,7 +194,8 @@ export function initFanCards() {
           });
         }
         this.inner.appendChild(a);
-        return { el: a, chooseEl, e: 0, hv: 0, hvV: 0, hvT: 0, zCur: -1 };
+        if (layerEl) this.inner.appendChild(layerEl);
+        return { el: a, layerEl, e: 0, hv: 0, hvV: 0, hvT: 0, zCur: -1, hideTimer: 0 };
       });
       const distOrder = [...Array(this.n).keys()].sort((a, b) =>
         (Math.abs(b - this.mid) - Math.abs(a - this.mid)) || (a - b));
@@ -215,29 +212,45 @@ export function initFanCards() {
       this.pointer.x = (ev.clientX - r.left) * kx;
       this.pointer.y = (ev.clientY - r.top) * ky;
     }
-    /* ---- 浮层（教程双链接小卡 / 博客平台整卡共用）：打开期间该卡
-       被强制弹正（hvT=1）并置顶，其余卡权重归零；弹簧与层序逻辑
-       只多读一个 openCard 状态 ---- */
+    /* ---- 选择层（教程版本卡 / 博客平台卡共用）：打开期间源卡被
+       强制弹正（hvT=1）并置顶、其余卡权重归零（弹簧与层序逻辑只
+       多读一个 openCard 状态）；源卡本身渐隐，选择层以源卡弹正后
+       的中心为锚在打开瞬间定格（卡片弹簧微动不逐帧追随，防抖） ---- */
     toggleChoose(i, fromKeyboard) {
       if (this.openCard === i) this.closeChoose();
       else this.openChoose(i, fromKeyboard);
     }
     openChoose(i, fromKeyboard) {
-      this.closeChoose();
+      if (this.openCard >= 0) this.closeChoose(false, true);
       this.openCard = i;
       const c = this.cards[i];
-      if (c.chooseEl) c.chooseEl.hidden = false;
+      if (c.layerEl) {
+        clearTimeout(c.hideTimer);
+        const cx = STAGE_W / 2 + (i - this.mid) * P.GAP;
+        const cy = STAGE_H / 2 + Math.abs(i - this.mid) * P.SINK - P.LIFT;
+        for (const pc of c.layerEl.children) { pc.style.left = cx + 'px'; pc.style.top = cy + 'px'; }
+        c.layerEl.hidden = false;
+        void c.layerEl.offsetWidth;
+        c.layerEl.classList.add('on');
+      }
+      c.el.classList.add('bfan-src-off');
       c.el.setAttribute('aria-expanded', 'true');
-      if (fromKeyboard && c.chooseEl) {
-        const first = c.chooseEl.querySelector('a');
+      if (fromKeyboard && c.layerEl) {
+        const first = c.layerEl.querySelector('a');
         if (first) first.focus();
       }
       wake();
     }
-    closeChoose(restoreFocus = false) {
+    closeChoose(restoreFocus = false, instant = false) {
       if (this.openCard < 0) return;
       const c = this.cards[this.openCard];
-      if (c.chooseEl) c.chooseEl.hidden = true;
+      if (c.layerEl) {
+        c.layerEl.classList.remove('on');
+        clearTimeout(c.hideTimer);
+        if (instant || REDUCED) c.layerEl.hidden = true;
+        else c.hideTimer = setTimeout(() => { c.layerEl.hidden = true; }, 340);
+      }
+      c.el.classList.remove('bfan-src-off');
       c.el.setAttribute('aria-expanded', 'false');
       this.openCard = -1;
       if (restoreFocus) c.el.focus();
@@ -339,8 +352,11 @@ export function initFanCards() {
 
   /* 选择层关闭手势：点卡外任意处关闭；Esc 关闭并把焦点送回卡片 */
   document.addEventListener('pointerdown', ev => {
-    for (const g of groups)
-      if (g.openCard >= 0 && !g.cards[g.openCard].el.contains(ev.target)) g.closeChoose();
+    for (const g of groups) {
+      if (g.openCard < 0) continue;
+      const c = g.cards[g.openCard];
+      if (!c.el.contains(ev.target) && !(c.layerEl && c.layerEl.contains(ev.target))) g.closeChoose();
+    }
   });
   document.addEventListener('keydown', ev => {
     if (ev.key !== 'Escape') return;

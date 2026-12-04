@@ -10,6 +10,12 @@
   transform: translateY(100%);
   pointer-events: none;
 }
+/* 只修 margin 一项：style.css 里给中文小标用的 .side-menu nav a
+   span{margin-left:15px} 特异性 (0,1,3) 高于 .fm-band 的 (0,1,0)，
+   带子（同为 span）曾被它顶右 15px、窄 15px，标题首字母漏在带
+   外。此处以 (0,1,4) 单独压回 margin，使带子与行盒 inset 0 贴
+   边对齐；font-size/color 等仍按现行级联（跑马灯参数不变）。 */
+.side-menu nav a span.fm-band { margin: 0; }
 .fm-track { display: flex; align-items: center; height: 100%; width: max-content; will-change: transform; }
 .fm-unit { display: inline-flex; align-items: center; flex: none; white-space: nowrap; }
 .fm-unit .u-en { line-height: 1; }

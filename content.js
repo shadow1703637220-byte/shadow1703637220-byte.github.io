@@ -9,7 +9,8 @@ function element(tag, text, className) {
 // 取代 2026-11-06 的平台扇形卡（封面卡 + CSS 扇形展开）：滚动入场
 // 逐张弹入、悬停弹簧弹正，配方见 fan-cards.js。博客摞自 2026-12-04
 // 第三轮反馈起只放内容卡，平台（本站/Substack/Medium）改为悬停
-// 内容卡时浮现的平台整卡，不再混排进扇里。
+// 内容卡时在原位展开的平台整卡（第四轮反馈：源卡渐隐、原地替换），
+// 不再混排进扇里。
 // 卡面数据在 fan-cards.js 的 GROUPS（与定版 Demo v4 一致）。
 function renderJournal() {
   const host = $('.journal-grid');
