@@ -1,83 +1,4 @@
 {
-  "name": "Aven溺心海",
-  "role": "学生创作者 · AI 结对编程",
-  "email": "shadow1703637220@outlook.com",
-  "wechat": "Aven112233",
-  "timeZone": "Asia/Shanghai",
-  "avatar": "/uploads/aven-avatar.svg",
-  "heroImage": "/uploads/hero-starry-wide.png",
-  "heroName": "aven",
-  "heroChineseName": "溺心海",
-  "heroHeading": "心有热爱，",
-  "heroHeadingSecond": "就有",
-  "heroHighlight": "回响。",
-  "heroIntro": "我是 Aven 溺心海，一个学生创作者。",
-  "heroDescription": "用 AI 把想法做出来，把探索的过程分享出去。",
-  "aboutTitle": [
-    "折腾 · 造物",
-    "分享 · 投资",
-    "永生。"
-  ],
-  "bio": "20 岁学生创作者。X 双号约 6,500 粉、累计发帖 4,400+；代码小白，靠 AI 结对编程，独立做了小程序、开源工具和这个网站。",
-  "bioNote": "一号综合 / AI / 轻资产创业，二号只聊财经；双号合计约 6,500 粉。",
-  "interests": [
-    "🏍️ 倒腾机车",
-    "☕ 咖啡续命",
-    "📖 写小说",
-    "🏋️ 健身",
-    "🎮 游戏",
-    "🌍 数字游民梦"
-  ],
-  "books": [
-    {
-      "id": "thinking-fast-and-slow",
-      "title": "思考，快与慢",
-      "author": "丹尼尔·卡尼曼",
-      "color": "#33546d",
-      "note": "大脑有快慢两套系统，重要的决定要交给慢的那套。",
-      "noteUrl": ""
-    },
-    {
-      "id": "poor-charlies-almanack",
-      "title": "穷查理宝典",
-      "author": "查理·芒格",
-      "color": "#606c38",
-      "note": "多元思维模型，加一点逆向思考。",
-      "noteUrl": ""
-    },
-    {
-      "id": "sapiens",
-      "title": "人类简史",
-      "author": "尤瓦尔·赫拉利",
-      "color": "#bc6c25",
-      "note": "智人靠讲故事的能力，组织起了整个世界。",
-      "noteUrl": ""
-    },
-    {
-      "id": "principles",
-      "title": "原则",
-      "author": "瑞·达利欧",
-      "color": "#4a4e69",
-      "note": "把生活和工作，都写成可以迭代的原则。",
-      "noteUrl": ""
-    },
-    {
-      "id": "the-almanack-of-naval",
-      "title": "纳瓦尔宝典",
-      "author": "埃里克·乔根森",
-      "color": "#52796f",
-      "note": "财富不是钱，而是可以复制的杠杆。",
-      "noteUrl": ""
-    },
-    {
-      "id": "the-courage-to-be-disliked",
-      "title": "被讨厌的勇气",
-      "author": "岸见一郎 · 古贺史健",
-      "color": "#7f5539",
-      "note": "先分清是谁的课题，自由才开始。",
-      "noteUrl": ""
-    }
-  ],
   "journey": [
     {
       "date": "起步",
@@ -85,31 +6,144 @@
       "description": "三个月收入不到 50 元，没停更"
     },
     {
-      "date": "转场",
-      "title": "开 X",
-      "description": "综合号 + 财经号双线运营"
-    },
-    {
       "date": "2026",
-      "title": "开始独立做产品",
-      "description": "发布开源工具「Token 管理器」；小程序「多啦百宝工具」做到 31 个工具；个人站迭代到 v48"
-    },
-    {
-      "date": "2026.11",
-      "title": "毕业",
-      "description": "All in 个人 IP 与轻资产产品"
+      "title": "启航",
+      "description": "开始研究自媒体，3 个月时间 X 双号共计 10000 粉丝！\n\n深入研究 AI，并不断迭代自己和作品！\n"
     }
   ],
-  "deskTitle": "把好奇心，",
-  "deskTitleSecond": "留在桌面上。",
-  "deskDescription": "写一点代码，记一些想法，做喜欢的事。",
-  "noteTitle": "生活不止一个标签。",
-  "noteSignature": "一直探索，一直造物。",
-  "contactInvitation": "有想法、合作，或者只是想打个招呼，都欢迎。",
-  "telegramLabel": "Telegram · @seaOFheart ↗",
-  "telegramUrl": "https://t.me/seaOFheart",
+  "viewProjectText": "View ↗",
+  "heroImage": "/uploads/hero-starry-wide.png",
+  "backToTopLabel": "Back to top ↑",
+  "heroAboutLabel": "认识一下",
+  "coffeeWechatLabel": "微信支付",
   "telegramQr": "/uploads/aven-telegram.svg",
-  "blogUrl": "https://nixinhai.blogspot.com/",
+  "heroDescription": "用 AI 把想法做出来，把探索的过程分享出去。",
+  "terminalHint": "输入 help，发现这个小世界。",
+  "contactCards": [
+    {
+      "key": "telegram",
+      "title": "Telegram",
+      "sub": "@seaOFheart",
+      "url": "https://t.me/seaOFheart"
+    },
+    {
+      "key": "telegram-group",
+      "title": "Telegram 交流群",
+      "sub": "@NIxinhai",
+      "url": "https://t.me/NIxinhai"
+    },
+    {
+      "key": "x",
+      "title": "X / 推特",
+      "sub": "@NIxinhai0",
+      "url": "https://x.com/NIxinhai0"
+    },
+    {
+      "key": "email",
+      "title": "商务合作邮箱",
+      "sub": "点击发邮件",
+      "url": "mailto:shadow1703637220@outlook.com"
+    },
+    {
+      "key": "github",
+      "title": "GitHub",
+      "sub": "shadow1703637220-byte",
+      "url": "https://github.com/shadow1703637220-byte"
+    },
+    {
+      "key": "wechat",
+      "title": "合作微信",
+      "sub": "Aven112233 · 点我复制",
+      "copy": "Aven112233"
+    },
+    {
+      "key": "whatsapp",
+      "title": "WhatsApp",
+      "sub": "点击联系"
+    },
+    {
+      "key": "qq",
+      "title": "QQ 交流群",
+      "sub": "点击加群",
+      "url": "https://qm.qq.com/q/YR2vvonx6y"
+    },
+    {
+      "key": "coffee",
+      "title": "请我喝杯咖啡",
+      "sub": "喜欢我的内容可以请一杯"
+    }
+  ],
+  "deskDescription": "记录一点奇妙的想法",
+  "formNamePlaceholder": "怎么称呼你？",
+  "footprintsSelectLabel": "选择地区",
+  "blogPlatformLinks": [
+    {
+      "label": "X 长文 ↗",
+      "url": "https://x.com/NIxinhai0"
+    },
+    {
+      "label": "Blogger 教程 ↗",
+      "url": "https://nixinhai.blogspot.com/"
+    },
+    {
+      "label": "Substack ↗",
+      "url": "https://substack.com/@fugitsuscipit286398"
+    },
+    {
+      "label": "Medium ↗",
+      "url": "https://medium.com/@shadow1703637220"
+    }
+  ],
+  "contactCtaLabel": "和我聊聊",
+  "heroName": "aven",
+  "formNameLabel": "你的称呼",
+  "tiles": [
+    {
+      "name": "Token 管理器",
+      "line": "开源工具 · 已发布",
+      "target": "#project/token-manager"
+    },
+    {
+      "name": "多啦百宝工具",
+      "line": "微信小程序 · 31 个日常小工具",
+      "target": "#project/dora-tools"
+    },
+    {
+      "name": "内容工场 + X 工具站",
+      "line": "创作者自动化工具 · 内测打磨中",
+      "target": "#project/content-studio"
+    },
+    {
+      "name": "Aven 个人站",
+      "line": "个人主页 · 就是这个网站本身",
+      "target": "#project/aven"
+    },
+    {
+      "name": "Token AI",
+      "line": "四合一 AI 桌面助手",
+      "target": "#work"
+    },
+    {
+      "name": "JP 代理中枢",
+      "line": "日本链路代理面板 · 分流中枢",
+      "target": "#work"
+    },
+    {
+      "name": "备忘清单",
+      "line": "任务与订阅管理桌面应用",
+      "target": "#work"
+    },
+    {
+      "name": "小游戏系列",
+      "line": "H5 小游戏合集 · 合成与堆叠",
+      "target": "#work"
+    }
+  ],
+  "contactTitleLine1": "Let's work",
+  "privacyBackLabel": "← 回到首页",
+  "noteSignature": "一直探索，一直造物",
+  "terminalWelcome": "从一个想法，到一个作品。",
+  "noteTitle": "生活不止一个标签",
   "socials": [
     {
       "label": "X / 综合号",
@@ -148,44 +182,9 @@
       "url": "https://nixinhai.blogspot.com/"
     }
   ],
-  "loaderWords": [
-    "Hello",
-    "Bonjour",
-    "こんにちは",
-    "Ciao",
-    "你好"
-  ],
-  "viewProjectText": "View ↗",
-  "heroAboutLabel": "认识一下",
-  "aboutButtonLabel": "More about me",
-  "navItems": [
-    {
-      "href": "#home",
-      "en": "Home",
-      "zh": "首页"
-    },
-    {
-      "href": "#work",
-      "en": "Work",
-      "zh": "作品"
-    },
-    {
-      "href": "#footprints",
-      "en": "Footprints",
-      "zh": "足迹"
-    },
-    {
-      "href": "#about",
-      "en": "About",
-      "zh": "关于"
-    },
-    {
-      "href": "#contact",
-      "en": "Contact",
-      "zh": "联系"
-    }
-  ],
-  "journalAllLabel": "在 Blogger 看全部教程 ↗",
+  "wechat": "Aven112233",
+  "contactTitleLine2": "together",
+  "toastMailOpened": "已请求打开邮件应用，请在邮件应用中确认发送。",
   "fanGroups": [
     {
       "key": "blog",
@@ -242,79 +241,9 @@
       ]
     }
   ],
-  "tiles": [
-    {
-      "name": "Token 管理器",
-      "line": "开源工具 · 已发布",
-      "target": "#project/token-manager"
-    },
-    {
-      "name": "多啦百宝工具",
-      "line": "微信小程序 · 31 个日常小工具",
-      "target": "#project/dora-tools"
-    },
-    {
-      "name": "内容工场 + X 工具站",
-      "line": "创作者自动化工具 · 内测打磨中",
-      "target": "#project/content-studio"
-    },
-    {
-      "name": "Aven 个人站",
-      "line": "个人主页 · 就是这个网站本身",
-      "target": "#project/aven"
-    },
-    {
-      "name": "Token AI",
-      "line": "四合一 AI 桌面助手",
-      "target": "#work"
-    },
-    {
-      "name": "JP 代理中枢",
-      "line": "日本链路代理面板 · 分流中枢",
-      "target": "#work"
-    },
-    {
-      "name": "备忘清单",
-      "line": "任务与订阅管理桌面应用",
-      "target": "#work"
-    },
-    {
-      "name": "小游戏系列",
-      "line": "H5 小游戏合集 · 合成与堆叠",
-      "target": "#work"
-    }
-  ],
-  "tileWallTitleEn": "Work",
-  "tileWallTitleZh": "作品展示",
-  "viewSwitchListLabel": "☰ 列表",
-  "viewSwitchGridLabel": "▦ 卡片",
-  "projectCoverNote": "封面使用我的名字设计稿。",
-  "caseBackLabel": "所有作品 ↗",
-  "projectLinkDefault": "访问项目 ↗",
-  "deskOsLabel": "✳ AVEN / OS",
-  "deskResetLabel": "整理桌面 ↺",
-  "terminalTitle": "aven — terminal",
-  "terminalBrand": "AVEN / OS",
-  "terminalVersion": "v.2026",
-  "terminalWelcome": "从一个想法，到一个作品。",
-  "terminalHint": "输入 help，发现这个小世界。",
-  "terminalHelp": "whoami   认识 Aven\nwork     看看作品\nabout    关于我\nblog     读读文章\ncontact  联系我\nhome     回到星空\nnotes    打开便签\nclear    清空终端",
-  "terminalUnknown": "还不认识「{cmd}」。输入 help 查看可用命令。",
-  "terminalNotesOpened": "灵感便签已打开。",
-  "noteWindowTitle": "灵感便签.txt",
-  "portraitWindowTitle": "hello, it's me",
-  "stickerCodeText": "< build / >",
-  "stickerCoffeeText": "灵感补给",
-  "deskDockLabels": [
-    "终端",
-    "作品",
-    "文章",
-    "联系"
-  ],
-  "footprintsTitleA": "世界很大",
-  "footprintsTitleB": "慢慢留下足迹。",
-  "footprintsSelectLabel": "选择地区",
-  "footprintsPlaceholderOption": "在地球上选一处",
+  "blogLoadingText": "正在加载文章…",
+  "heroHeading": "@@待删@@",
+  "bio": "一名人類靈魂工程師、兼職修音響的咖啡師",
   "footprintsUi": {
     "emptyText": "选一处，看看这里会留下什么。",
     "photoTitle": "影像待记录",
@@ -323,137 +252,197 @@
     "messageTitle": "留言待写",
     "messageText": "这里会写下我在此刻想说的话。"
   },
-  "contactTitleLine1": "Let's work",
-  "contactTitleLine2": "together",
-  "contactCtaLabel": "和我聊聊",
-  "backToTopLabel": "Back to top ↑",
-  "cookieSettingsLabel": "Cookie 设置",
-  "dialogTitle": "从一个想法开始。",
-  "formNameLabel": "你的称呼",
-  "formNamePlaceholder": "怎么称呼你？",
-  "formEmailLabel": "联系邮箱",
-  "formEmailPlaceholder": "you@company.com",
-  "formMessageLabel": "想聊什么",
-  "formMessagePlaceholder": "合作、产品、创作，或者打个招呼……",
-  "formSubmitLabel": "用邮件发送 ↗",
-  "toastEmailCopied": "邮箱已复制，可以开始一段新对话了。",
-  "toastWechatCopied": "微信号已复制，添加请备注来意。",
-  "toastMailOpened": "已请求打开邮件应用，请在邮件应用中确认发送。",
-  "contactCards": [
+  "postEndText": "—— 全文完，感谢阅读 ——",
+  "cookieNecessaryLabel": "仅必要",
+  "tileWallTitleEn": "Work",
+  "interests": [
+    "🏍️ 机车爱好者",
+    "☕ 咖啡用来续命",
+    "📖 写写小说",
+    "🏋️ 健身（可能吧.........）",
+    "🎮 超爱游戏",
+    "🌍 一名数字游民"
+  ],
+  "readMoreLabel": "阅读全文 ↗",
+  "journalAllLabel": "在 Blogger 看全部教程 ↗",
+  "books": [
     {
-      "key": "telegram",
-      "title": "Telegram",
-      "sub": "@seaOFheart",
-      "url": "https://t.me/seaOFheart"
+      "id": "thinking-fast-and-slow",
+      "title": "思考，快与慢",
+      "author": "丹尼尔·卡尼曼",
+      "color": "#33546d",
+      "note": "大脑有快慢两套系统，重要的决定要交给慢的那套。",
+      "noteUrl": ""
     },
     {
-      "key": "telegram-group",
-      "title": "Telegram 交流群",
-      "sub": "@NIxinhai",
-      "url": "https://t.me/NIxinhai"
+      "id": "poor-charlies-almanack",
+      "title": "穷查理宝典",
+      "author": "查理·芒格",
+      "color": "#606c38",
+      "note": "多元思维模型，加一点逆向思考。",
+      "noteUrl": ""
     },
     {
-      "key": "x",
-      "title": "X / 推特",
-      "sub": "@NIxinhai0",
-      "url": "https://x.com/NIxinhai0"
+      "id": "sapiens",
+      "title": "人类简史",
+      "author": "尤瓦尔·赫拉利",
+      "color": "#bc6c25",
+      "note": "智人靠讲故事的能力，组织起了整个世界。",
+      "noteUrl": ""
     },
     {
-      "key": "email",
-      "title": "商务合作邮箱",
-      "sub": "点击发邮件",
-      "url": "mailto:shadow1703637220@outlook.com"
+      "id": "principles",
+      "title": "原则",
+      "author": "瑞·达利欧",
+      "color": "#4a4e69",
+      "note": "把生活和工作，都写成可以迭代的原则。",
+      "noteUrl": ""
     },
     {
-      "key": "github",
-      "title": "GitHub",
-      "sub": "shadow1703637220-byte",
-      "url": "https://github.com/shadow1703637220-byte"
+      "id": "the-almanack-of-naval",
+      "title": "纳瓦尔宝典",
+      "author": "埃里克·乔根森",
+      "color": "#52796f",
+      "note": "财富不是钱，而是可以复制的杠杆。",
+      "noteUrl": ""
     },
     {
-      "key": "wechat",
-      "title": "合作微信",
-      "sub": "Aven112233 · 点我复制",
-      "copy": "Aven112233"
-    },
-    {
-      "key": "whatsapp",
-      "title": "WhatsApp",
-      "sub": "点击联系"
-    },
-    {
-      "key": "qq",
-      "title": "QQ 交流群",
-      "sub": "点击加群",
-      "url": "https://qm.qq.com/q/YR2vvonx6y"
-    },
-    {
-      "key": "coffee",
-      "title": "请我喝杯咖啡",
-      "sub": "喜欢我的内容可以请一杯"
+      "id": "the-courage-to-be-disliked",
+      "title": "被讨厌的勇气",
+      "author": "岸见一郎 · 古贺史健",
+      "color": "#7f5539",
+      "note": "先分清是谁的课题，自由才开始。",
+      "noteUrl": ""
     }
   ],
-  "coffeeTitle": "请我喝杯咖啡",
-  "coffeeText": "内容对你有帮助的话，可以请我喝一杯，金额随心，谢谢支持！",
-  "coffeeWechatLabel": "微信支付",
-  "coffeeAlipayLabel": "支付宝",
-  "coffeeNote": "自愿打赏 · 无商品或服务交换 · 请勿备注个人信息",
-  "coffeeWechatQr": "/assets/pay/wechat-pay.svg",
-  "coffeeAlipayQr": "/assets/pay/alipay-pay.svg",
-  "dock": {
-    "mailTip": "📧 发邮件",
-    "musicTip": "🎵 音乐：点击播放 / 暂停",
-    "infoTip": "💬 联系方式",
-    "tutorialTip": "📚 教程文章",
-    "tutorialUrl": "https://aven.nixinhai.top/blog/post-2.html",
-    "githubTip": "GitHub",
-    "githubUrl": "https://github.com/shadow1703637220-byte",
-    "xTip": "𝕏",
-    "xUrl": "https://x.com/NIxinhai0",
-    "youtubeTip": "▶ YouTube",
-    "youtubeUrl": "http://www.youtube.com/@NiXinhai",
-    "spotifyUri": "spotify:track:3gNdY7cdQckKDto9BP2dDW",
-    "infoTitle": "💬 联系我",
-    "infoTelegramHandle": "@SEAOFHEART",
-    "infoWechatNote": "添加请备注来意",
-    "playerTitle": "🎵 播放中"
-  },
-  "cookieTitle": "本网站使用 Cookie",
-  "cookieBodyStart": "我们用 Cookie 记住你的偏好，并统计访问以改进内容。点「全部同意」接受全部，或只保留必要的。详情见",
-  "cookiePolicyLabel": "《隐私政策》",
-  "cookieBodyEnd": "。",
-  "cookieNecessaryLabel": "仅必要",
-  "cookieAllLabel": "全部同意",
-  "blogTitle": "博客",
   "blogIntro": "写在这里的文章：认知、学习，和把一件事真正做成的全过程。教程在 X 和 Blogger 更新，散文在 Substack 和 Medium 同步。",
   "blogBackLabel": "← 回到主页",
-  "blogMoreLabel": "更多内容：",
-  "blogLoadingText": "正在加载文章…",
+  "terminalBrand": "AVEN / OS",
+  "name": "Aven溺心海",
+  "aboutTitle": [
+    "关于",
+    "Aven"
+  ],
+  "deskDockLabels": [
+    "终端",
+    "作品",
+    "文章",
+    "联系"
+  ],
+  "privacyBodyTop": "本站是 Aven 的个人主页，没有广告追踪、不卖数据。这里把用到的 Cookie 和本地存储说清楚：一共就三类，都写在下面。\n\n## 用哪几类\n\n- **必要**：维持网站基本功能。比如记住你的 Cookie 选择本身（`aven-cookie-consent`）、程序坞提示是否看过。这类关掉，网站会反复问你同一件事。\n- **偏好**：记住你在这台设备上的使用习惯，让下次打开时顺手一些。目前主要是站内的界面偏好，不跨站、不跨设备。\n- **统计**：匿名的访问统计，用来知道哪篇文章有人看、网站哪里坏了。不定位到个人，不用于广告。\n\n第一次访问时，左下角的卡片会让你选：**「全部同意」**接受上面三类，**「仅必要」**就只留第一类。选择会记在这台设备的浏览器里（记录内容只有选择结果、版本号和时间）。\n\n## 如何清除与改主意\n\n改主意随时可以：点本站页脚的**「Cookie 设置」**，会清掉已保存的选择并重新弹出卡片；也可以点下面这个按钮，效果相同，清完回首页重新选。",
+  "coffeeTitle": "请我喝杯咖啡",
+  "cookieSettingsLabel": "Cookie 设置",
+  "privacyResetLabel": "清除我的选择，重新选一次",
+  "postBackLabel": "← 返回博客列表",
+  "portraitWindowTitle": "hello, it's me",
+  "blogUrl": "https://nixinhai.blogspot.com/",
+  "projectLinkDefault": "访问项目 ↗",
+  "telegramUrl": "https://t.me/seaOFheart",
+  "terminalUnknown": "还不认识「{cmd}」。输入 help 查看可用命令。",
+  "terminalNotesOpened": "灵感便签已打开。",
+  "tileWallTitleZh": "作品展示",
+  "projectCoverNote": "封面使用我的名字设计稿。",
+  "dialogTitle": "从一个想法开始。",
+  "formMessagePlaceholder": "合作、产品、创作，或者打个招呼……",
+  "privacyTitle": "这个网站怎么用 Cookie",
+  "toastWechatCopied": "微信号已复制，添加请备注来意。",
+  "formMessageLabel": "想聊什么",
+  "heroIntro": "我是 Aven——溺心海",
+  "deskTitleSecond": "留给世界",
+  "dock": {
+    "xTip": "𝕏",
+    "mailTip": "📧 发邮件",
+    "infoWechatNote": "添加请备注来意",
+    "infoTitle": "💬 联系我",
+    "githubUrl": "https://github.com/shadow1703637220-byte",
+    "youtubeUrl": "http://www.youtube.com/@NiXinhai",
+    "infoTip": "💬 联系方式",
+    "tutorialUrl": "https://aven.nixinhai.top/blog/post-2.html",
+    "spotifyUri": "spotify:track:3gNdY7cdQckKDto9BP2dDW",
+    "musicTip": "🎵 音乐：点击播放 / 暂停",
+    "xUrl": "https://x.com/NIxinhai0",
+    "infoTelegramHandle": "@SEAOFHEART",
+    "playerTitle": "🎵 播放中",
+    "githubTip": "GitHub",
+    "youtubeTip": "▶ YouTube",
+    "tutorialTip": "📚 教程文章"
+  },
+  "telegramLabel": "Telegram · @seaOFheart ↗",
+  "coffeeWechatQr": "/assets/pay/wechat-pay.svg",
+  "footprintsPlaceholderOption": "在地球上选一处",
+  "cookieTitle": "本网站使用 Cookie",
+  "privacyBodyBottom": "更彻底的做法是在浏览器设置里清除本站（aven.nixinhai.top）的站点数据，Cookie 和本地存储会一并删掉，效果一样。\n\n## 联系\n\n对这份说明有疑问，或者想问自己的数据，写邮件到 [shadow1703637220@outlook.com](mailto:shadow1703637220@outlook.com) 就行。",
+  "cookieBodyEnd": "。",
+  "viewSwitchGridLabel": "▦ 卡片",
+  "aboutButtonLabel": "More about me",
+  "stickerCoffeeText": "灵感补给",
+  "role": "学生创作者 · AI 结对编程",
+  "noteWindowTitle": "灵感便签.txt",
+  "loaderWords": [
+    "Hello",
+    "Bonjour",
+    "こんにちは",
+    "Ciao",
+    "你好"
+  ],
+  "blogTitle": "博客",
+  "cookieAllLabel": "全部同意",
+  "stickerCodeText": "< build / >",
+  "coffeeAlipayQr": "/assets/pay/alipay-pay.svg",
+  "deskOsLabel": "✳ AVEN / OS",
+  "formSubmitLabel": "用邮件发送 ↗",
   "blogEmptyText": "还没有文章，正在写第一篇。",
-  "readMoreLabel": "阅读全文 ↗",
-  "blogPlatformLinks": [
+  "timeZone": "Asia/Shanghai",
+  "toastEmailCopied": "邮箱已复制，可以开始一段新对话了。",
+  "avatar": "/uploads/aven-avatar.svg",
+  "coffeeText": "内容对你有帮助的话，可以请我喝一杯，金额随心，谢谢支持！",
+  "contactInvitation": "欢迎来跟我打个招呼哦",
+  "bioNote": "@@待删@@",
+  "heroHighlight": "@@待删@@",
+  "formEmailPlaceholder": "you@company.com",
+  "formEmailLabel": "联系邮箱",
+  "terminalTitle": "aven — terminal",
+  "cookieBodyStart": "我们用 Cookie 记住你的偏好，并统计访问以改进内容。点「全部同意」接受全部，或只保留必要的。详情见",
+  "terminalVersion": "v.2026",
+  "heroHeadingSecond": "@@待删@@",
+  "email": "shadow1703637220@outlook.com",
+  "navItems": [
     {
-      "label": "X 长文 ↗",
-      "url": "https://x.com/NIxinhai0"
+      "href": "#home",
+      "en": "Home",
+      "zh": "首页"
     },
     {
-      "label": "Blogger 教程 ↗",
-      "url": "https://nixinhai.blogspot.com/"
+      "href": "#work",
+      "en": "Work",
+      "zh": "作品"
     },
     {
-      "label": "Substack ↗",
-      "url": "https://substack.com/@fugitsuscipit286398"
+      "href": "#footprints",
+      "en": "Footprints",
+      "zh": "足迹"
     },
     {
-      "label": "Medium ↗",
-      "url": "https://medium.com/@shadow1703637220"
+      "href": "#about",
+      "en": "About",
+      "zh": "关于"
+    },
+    {
+      "href": "#contact",
+      "en": "Contact",
+      "zh": "联系"
     }
   ],
-  "postBackLabel": "← 返回博客列表",
-  "postEndText": "—— 全文完，感谢阅读 ——",
-  "privacyTitle": "这个网站怎么用 Cookie",
-  "privacyBodyTop": "本站是 Aven 的个人主页，没有广告追踪、不卖数据。这里把用到的 Cookie 和本地存储说清楚：一共就三类，都写在下面。\n\n## 用哪几类\n\n- **必要**：维持网站基本功能。比如记住你的 Cookie 选择本身（`aven-cookie-consent`）、程序坞提示是否看过。这类关掉，网站会反复问你同一件事。\n- **偏好**：记住你在这台设备上的使用习惯，让下次打开时顺手一些。目前主要是站内的界面偏好，不跨站、不跨设备。\n- **统计**：匿名的访问统计，用来知道哪篇文章有人看、网站哪里坏了。不定位到个人，不用于广告。\n\n第一次访问时，左下角的卡片会让你选：**「全部同意」**接受上面三类，**「仅必要」**就只留第一类。选择会记在这台设备的浏览器里（记录内容只有选择结果、版本号和时间）。\n\n## 如何清除与改主意\n\n改主意随时可以：点本站页脚的**「Cookie 设置」**，会清掉已保存的选择并重新弹出卡片；也可以点下面这个按钮，效果相同，清完回首页重新选。",
-  "privacyResetLabel": "清除我的选择，重新选一次",
-  "privacyBodyBottom": "更彻底的做法是在浏览器设置里清除本站（aven.nixinhai.top）的站点数据，Cookie 和本地存储会一并删掉，效果一样。\n\n## 联系\n\n对这份说明有疑问，或者想问自己的数据，写邮件到 [shadow1703637220@outlook.com](mailto:shadow1703637220@outlook.com) 就行。",
-  "privacyBackLabel": "← 回到首页"
+  "caseBackLabel": "所有作品 ↗",
+  "viewSwitchListLabel": "☰ 列表",
+  "blogMoreLabel": "更多内容：",
+  "footprintsTitleA": "世界很大",
+  "terminalHelp": "whoami   认识 Aven\nwork     看看作品\nabout    关于我\nblog     读读文章\ncontact  联系我\nhome     回到星空\nnotes    打开便签\nclear    清空终端",
+  "heroChineseName": "溺心海",
+  "coffeeNote": "自愿打赏 · 无商品或服务交换 · 请勿备注个人信息",
+  "deskResetLabel": "整理桌面 ↺",
+  "coffeeAlipayLabel": "支付宝",
+  "footprintsTitleB": "慢慢留下足迹。",
+  "cookiePolicyLabel": "《隐私政策》",
+  "deskTitle": "把好奇心"
 }
