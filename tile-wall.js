@@ -318,6 +318,20 @@ export function initTileWall() {
     onScroll();
   }
   addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(relayout, 200); }, { passive: true });
+  /* 尺寸自愈（2026-12-04 黑屏修复）：带着 #project/… 哈希加载时，
+     initPageTransitions 会先给 body 加 .project-view，main 子元素
+     （含 .tw-stack）被 display:none，本 init 量到的墙尺寸为 0、
+     画布位图被定成 0×0；退出详情视图后墙恢复尺寸，但旧代码只有
+     窗口 resize 才重新布局，于是墙永久黑屏（底色与羽化转场照常、
+     图块永不出现）。ResizeObserver 在墙尺寸变化时重新布局，
+     0→真实尺寸这一步即被接住；首报是 init 时的既有尺寸，跳过。 */
+  if ('ResizeObserver' in window) {
+    let roFirst = true;
+    new ResizeObserver(() => {
+      if (roFirst) { roFirst = false; return; }
+      relayout();
+    }).observe(wallEl);
+  }
   addEventListener('scroll', onScroll, { passive: true });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) stopLoop();
