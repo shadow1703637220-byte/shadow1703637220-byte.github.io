@@ -110,57 +110,82 @@ export function initFlowingMenu() {
   }
 
   let prevY = null, lastDY = 0;
-  /* 未悬停先行触发的防线：菜单打开时面板与各行是滑入静止指针下方
-     的，浏览器会因命中变化合成 pointerenter，带子便在用户没动鼠
-     标时自己出现。打开后先落闸（armed=false），菜单内出现首次真
-     实 pointermove 才放行 hover 激活，并补触发指针正落到的那一行
-     （它的 pointerenter 已被落闸吞掉，不补就得移出再移入才响）。 */
-  let armed = false;
+  /* 未悬停先行触发的防线（第五轮·根治）：第四轮只闸了 pointerenter
+     一条路，带子照样自播——漏掉的激活路径逐条落闸：
+     ① 自动聚焦（本轮实锤）：src.js 打开菜单时把焦点送到首行链接，
+        旧 focus 处理未设防，带子每次打开必进场。现 focus 只认键盘
+        Tab 导航（kbNav，指针按下即清零），程序性聚焦不触发。
+     ② 合成 pointermove：布局/动画变化会让浏览器以「坐标不变」补
+        发 pointermove，旧逻辑见 move 就武装并补触发指针正下方的
+        行。现武装要求相邻两次 move 坐标确有变化，且武装瞬间只记
+        基线行、绝不补触发。
+     ③ 滑入合成的 pointerenter：面板与各行打开时滑入静止指针下方，
+        浏览器会合成 pointerenter——不再用它激活，改由 pointermove
+        逐帧命中判定：指针没动就没有带位移的 move，几何自己滑过
+        来不算进入；只有武装后指针真实跨入另一行才算新鲜进入。 */
+  let armed = false;    // 本次打开内出现过坐标确有变化的 pointermove
+  let kbNav = false;    // 最近的输入方式是键盘 Tab（焦点导航）
+  let lastMX = null, lastMY = null;
+  let baseRow = -1;     // 指针当前所在行（基线，变化才触发进/出）
+  let activeRow = -1;   // 已激活带子的行
+  const rowAt = (x, y) => {
+    for (let i = 0; i < rows.length; i++) {
+      const rect = rows[i].el.getBoundingClientRect();
+      if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) return i;
+    }
+    return -1;
+  };
+  const enterRow = (i, y, fromY) => {
+    const r = rows[i], rect = r.el.getBoundingClientRect();
+    r.hover = true; activeRow = i;
+    r.sm.enter(enterDir(rect.top, rect.bottom, y, fromY));
+    kick();
+  };
+  const leaveRow = (i, y) => {
+    const r = rows[i], rect = r.el.getBoundingClientRect();
+    r.hover = false; if (activeRow === i) activeRow = -1;
+    r.sm.leave(leaveDir(rect.top, rect.bottom, y, lastDY));
+    kick();
+  };
+  document.addEventListener('keydown', e => { if (e.key === 'Tab') kbNav = true; }, true);
+  document.addEventListener('pointerdown', () => { kbNav = false; }, true);
   menu.addEventListener('pointermove', e => {
+    if (e.pointerType === 'touch') return;
+    const moved = lastMX !== null && (e.clientX !== lastMX || e.clientY !== lastMY);
+    const fromY = prevY;
     if (prevY !== null) { const d = e.clientY - prevY; if (d !== 0) lastDY = d; }
     prevY = e.clientY;
+    const idx = rowAt(e.clientX, e.clientY);
+    lastMX = e.clientX; lastMY = e.clientY;
     if (!armed) {
-      armed = true;
-      for (const r of rows) {
-        const rect = r.el.getBoundingClientRect();
-        if (e.clientX >= rect.left && e.clientX <= rect.right &&
-            e.clientY >= rect.top && e.clientY <= rect.bottom) {
-          r.hover = true;
-          r.sm.enter(enterDir(rect.top, rect.bottom, e.clientY, prevY));
-          kick();
-          break;
-        }
-      }
+      /* 未武装（含武装瞬间）：只更新基线行，指针正下方的行不补触发 */
+      baseRow = idx;
+      if (moved) armed = true;
+      return;
     }
+    if (!moved || idx === baseRow) return;
+    if (activeRow >= 0) leaveRow(activeRow, e.clientY);
+    baseRow = idx;
+    if (idx >= 0) enterRow(idx, e.clientY, fromY);
   }, { passive: true });
 
   for (const r of rows) {
-    r.el.addEventListener('pointerenter', e => {
-      if (e.pointerType === 'touch') return;
-      if (!armed) return;
-      r.hover = true;
-      const rect = r.el.getBoundingClientRect();
-      r.sm.enter(enterDir(rect.top, rect.bottom, e.clientY, prevY));
+    r.el.addEventListener('focus', () => {
+      if (!kbNav) return;
+      r.kb = true;
+      r.sm.enter(-1);
       kick();
     });
-    r.el.addEventListener('pointerleave', e => {
-      if (e.pointerType === 'touch') return;
-      r.hover = false;
-      const rect = r.el.getBoundingClientRect();
-      r.sm.leave(leaveDir(rect.top, rect.bottom, e.clientY, lastDY));
-      kick();
+    r.el.addEventListener('blur', () => {
+      if (r.kb && !r.hover) { r.sm.leave(-1); kick(); }
+      r.kb = false;
     });
-    r.el.addEventListener('focus', () => { r.sm.enter(-1); kick(); });
-    r.el.addEventListener('blur', () => { if (!r.hover) { r.sm.leave(-1); kick(); } });
   }
   menu.addEventListener('pointerleave', e => {
-    for (const r of rows) if (r.hover) {
-      r.hover = false;
-      const rect = r.el.getBoundingClientRect();
-      r.sm.leave(leaveDir(rect.top, rect.bottom, e.clientY, lastDY));
-    }
+    if (activeRow >= 0) leaveRow(activeRow, e.clientY);
+    baseRow = -1;
+    lastMX = null; lastMY = null;
     prevY = null;
-    kick();
   });
 
   /* 菜单每次打开时重排跑马灯（字体/尺寸可能已变）并重新落闸；
@@ -168,11 +193,20 @@ export function initFlowingMenu() {
   let wasOpen = false;
   new MutationObserver(() => {
     const open = document.body.classList.contains('menu-open');
-    if (open) { if (!wasOpen) armed = false; layoutMarquee(); kick(); }
+    if (open) {
+      if (!wasOpen) {
+        armed = false; kbNav = false;
+        lastMX = null; lastMY = null; prevY = null;
+        baseRow = -1; activeRow = -1;
+      }
+      layoutMarquee(); kick();
+    }
     else {
-      armed = false;
+      armed = false; kbNav = false;
+      lastMX = null; lastMY = null; prevY = null;
+      baseRow = -1; activeRow = -1;
       for (const r of rows) {
-        r.sm.pos = 1; r.sm.from = 1; r.sm.to = 1; r.sm.t = 1; r.hover = false;
+        r.sm.pos = 1; r.sm.from = 1; r.sm.to = 1; r.sm.t = 1; r.hover = false; r.kb = false;
         r.band.style.transform = 'translateY(100%)';
       }
     }

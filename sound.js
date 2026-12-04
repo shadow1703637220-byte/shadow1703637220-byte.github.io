@@ -207,7 +207,9 @@ export function initSound() {
     if (!enabled) { stop(); context?.suspend().catch(() => {}); }
   });
 
-  const hoverTargets = 'a[href], button:not(.sound-toggle):not(.desk-handle)';
+  /* .bfan-card：扇形卡里的双版本/平台卡是 div[role=button]（非 a/button），
+     不加它悬停与点击都匹配不到委托、唯独这类卡没音效（第五轮反馈）。 */
+  const hoverTargets = 'a[href], button:not(.sound-toggle):not(.desk-handle), .bfan-card';
   document.addEventListener('pointerover', event => {
     if (event.pointerType !== 'mouse' || !event.isTrusted) return;
     const target = event.target.closest(hoverTargets);
@@ -220,7 +222,7 @@ export function initSound() {
   }, { passive: true });
   document.addEventListener('click', event => {
     if (!event.isTrusted || event.button !== 0) return;
-    const target = event.target.closest('a[href], button');
+    const target = event.target.closest('a[href], button, .bfan-card');
     if (!target || target.disabled || target.closest('[inert]') || target.matches('.sound-toggle, .desk-handle')) return;
     const profile = interactionSound(target);
     if (profile.click) playSound(profile.click, event.detail ? event.clientX : undefined, { pitch: profile.pitch });
