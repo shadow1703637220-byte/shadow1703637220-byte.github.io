@@ -113,6 +113,7 @@ export function initFanCards(siteData) {
       this.baseZ = new Array(this.n);
       distOrder.forEach((idx, rank) => { this.baseZ[idx] = 10 + rank; });
       this.top = -1;
+      this.fitW = 0;
       this.stage.addEventListener('pointerenter', ev => { this.setPointer(ev); this.pointer.in = true; wake(); });
       this.stage.addEventListener('pointermove', ev => { this.setPointer(ev); this.pointer.in = true; wake(); });
       this.stage.addEventListener('pointerleave', () => { this.pointer.in = false; wake(); });
@@ -200,6 +201,7 @@ export function initFanCards(siteData) {
     fit() {
       const w = this.root.clientWidth;
       if (!w) return;
+      this.fitW = w;
       const s = Math.min(1, w / STAGE_W);
       this.inner.style.transform = `translateX(-50%) scale(${s})`;
       this.stage.style.height = (STAGE_H * s) + 'px';
@@ -228,6 +230,23 @@ export function initFanCards(siteData) {
   const fitAll = () => groups.forEach(g => g.fit());
   let rzTimer = 0;
   addEventListener('resize', () => { clearTimeout(rzTimer); rzTimer = setTimeout(fitAll, 150); });
+  /* 尺寸自愈（2026-12-04 隐患预防，与图块墙黑屏同机理）：带着
+     #project/… 哈希加载时，扇形卡所在的文章区被 .project-view 的
+     display:none 隐藏，fitAll 量到的组宽为 0、直接返回，舞台高度
+     与等比缩放永不设置；退出详情视图后舞台高度仍缺失（版式塌陷），
+     原本只有窗口 resize 与 fonts.ready 才恢复。ResizeObserver 在
+     组宽变化时重新 fit；首报是 init 时的既有宽度，跳过；宽度未
+     变或仍为 0 时不重复 fit。 */
+  if ('ResizeObserver' in window) {
+    for (const g of groups) {
+      let roFirst = true;
+      new ResizeObserver(() => {
+        if (roFirst) { roFirst = false; return; }
+        const w = g.root.clientWidth;
+        if (w && w !== g.fitW) g.fit();
+      }).observe(g.root);
+    }
+  }
   fitAll();
   if (document.fonts?.ready) document.fonts.ready.then(fitAll);
   for (const g of groups) g.render(performance.now(), 1 / 60);

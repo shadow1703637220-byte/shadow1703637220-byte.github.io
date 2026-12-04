@@ -88,7 +88,7 @@ export function initPressureType() {
       sec: h2.closest('section, footer') || h2.parentElement,
       baseRGB: PT.hexRGB(def.base), grayRGB: PT.hexRGB(def.gray),
       lines: [], present: false, hasPointer: false, px: 0, py: 0,
-      fs: 0, gap: 0, sigX: 0, sigY: 0, lineH: 0, avatarEl: null, underlineEl: null, maxQ: 0,
+      fs: 0, gap: 0, sigX: 0, sigY: 0, lineH: 0, avatarEl: null, underlineEl: null, maxQ: 0, measuredW: 0,
     };
     h2.classList.add('pressure-type');
     h2.setAttribute('aria-label', originalLabel);
@@ -146,6 +146,7 @@ export function initPressureType() {
     block.lineH = Number.isFinite(lh) ? lh : fs * 1.18;
     measureCtx.font = `${cs.fontWeight} ${fs}px ${cs.fontFamily}`;
     const W = block.h2.clientWidth;
+    block.measuredW = W;
     block.lines.forEach((line, li) => {
       line.el.style.columnGap = block.gap + 'px';
       line.chars.forEach(c => { c.gw = measureCtx.measureText(c.ch).width; });
@@ -228,4 +229,22 @@ export function initPressureType() {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(measureAll, 150);
   });
+  /* 尺寸自愈（2026-12-04 隐患预防，与图块墙黑屏同机理）：带着
+     #project/… 哈希加载时，initPageTransitions 先给 body 加
+     .project-view，main 内的标题被 display:none，measureAll 量到的
+     clientWidth 为 0，逐字中性中心按 0 宽算出并缓存；退出详情视图
+     后标题恢复宽度却无人重测，悬停权重中心永久偏移（恢复路径原本
+     只有窗口 resize 与 fonts.ready）。ResizeObserver 在标题宽度
+     变化时按新宽度重测；首报是 init 时的既有宽度，跳过；宽度未
+     变或仍为 0 时不重测。 */
+  if ('ResizeObserver' in window) {
+    for (const block of blocks) {
+      let roFirst = true;
+      new ResizeObserver(() => {
+        if (roFirst) { roFirst = false; return; }
+        const w = block.h2.clientWidth;
+        if (w && w !== block.measuredW) { measureBlock(block); applyBlock(block); }
+      }).observe(block.h2);
+    }
+  }
 }
