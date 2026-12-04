@@ -59,7 +59,6 @@ export function applyContent(site) {
     ...(index && index % 2 === 0 ? [document.createElement('br')] : []), document.createTextNode(`${text}　 `),
   ]));
   $('.note-signature').replaceChildren(document.createTextNode(site.noteSignature), element('span', `— ${site.name}`));
-  $('.desk-portrait > p').textContent = site.role;
   $('.contact-invitation').textContent = site.contactInvitation;
   $('.dialog-content > p').textContent = site.contactInvitation;
   $('.direct-contact img').src = site.telegramQr;

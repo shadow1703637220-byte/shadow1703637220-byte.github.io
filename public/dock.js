@@ -1,5 +1,5 @@
 /* macOS 程序坞 — 2026-11-06 从旧站（aven.nixinhai.top v49）平移：
-   悬停合成音效 + 点击弹跳 + 联系面板 + Spotify 迷你播放器 + 首次提示气泡。
+   悬停合成音效 + 点击弹跳 + 联系面板 + Spotify 迷你播放器。
    邻近放大 2026-12-03 换装为线性帐篷版（Motion Prompt #1-049），详见下方放大段注释。
    独立文件，类名/ID 全部 aven- 前缀，不依赖站内其他模块。 */
 (function () {
@@ -187,23 +187,4 @@
     });
   }
 
-  /* —— 首次提示气泡：延迟弹出，首次交互后消失 —— */
-  var hint = document.getElementById('avenDockHint');
-  if (hint && !sessionStorage.getItem('dockHintSeen')) {
-    var hideHint = function () {
-      hint.classList.remove('show');
-      try { sessionStorage.setItem('dockHintSeen', '1'); } catch (e) {}
-      setTimeout(function () { hint.hidden = true; }, 500);
-    };
-    setTimeout(function () {
-      hint.hidden = false;
-      requestAnimationFrame(function () { hint.classList.add('show'); });
-    }, 2500);
-    document.addEventListener('pointerdown', function (e) {
-      if (hint.classList.contains('show') && !hint.contains(e.target)) hideHint();
-    }, { passive: true });
-    var closeBtn = hint.querySelector('.aven-dock-hint-close');
-    if (closeBtn) closeBtn.addEventListener('click', function (e) { e.stopPropagation(); hideHint(); });
-    setTimeout(function () { if (hint.classList.contains('show')) hideHint(); }, 18000);
-  }
 })();

@@ -37,7 +37,6 @@
 .desk-portrait { width: 194px; left: 48%; top: 151px; z-index: 3; background: #fffdf5; }
 .desk-portrait .desk-titlebar { background: #fffdf5; }
 .desk-portrait img { width: calc(100% - 24px); height: 158px; margin: 12px; object-fit: cover; background: #e4e5e0; }
-.desk-portrait p { text-align: center; font-size: 10px; margin: 17px 0; color: #667086; }
 .desk-sticker { position: absolute; pointer-events: none; }
 .sticker-code { left: 34%; top: 4px; rotate: -9deg; padding: 9px 15px; border: 2px solid white; border-radius: 7px; background: #829cbb; color: white; font: 14px ui-monospace, monospace; box-shadow: 0 5px 12px #14233f15; }
 .sticker-coffee { left: 19%; bottom: 0; font-size: 49px; rotate: -12deg; }

@@ -14,9 +14,7 @@
 .case-content { padding-top: 85px; }
 .case-content > h1 { font-weight: 400; font-size: clamp(42px,7vw,110px); line-height: 1.25; letter-spacing: -.045em; margin: 35px 0 80px; outline: none; }
 .case-meta { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 50px; margin-bottom: 90px; }
-.case-meta .eyebrow { color: var(--muted); border-bottom: 1px solid var(--line); padding-bottom: 20px; }
 .case-meta p { font-size: 14px; line-height: 1.8; }
-.case-meta p.eyebrow { font-size: 10px; }
 .case-cover { position: relative; background: #eeeceb; }
 .case-cover > img { width: 100%; min-height: 340px; max-height: 700px; aspect-ratio: 1.7; object-fit: contain; }
 .case-cover > .round-button { position: absolute; right: 5%; top: 0; transform: translateY(-50%); width: 170px; height: 170px; padding: 20px; text-align: center; }
@@ -32,7 +30,6 @@
   .case-content > h1 { margin: 25px 0 40px; font-size: 42px; }
   .case-meta { gap: 22px; grid-template-columns: 1fr 1fr; margin-bottom: 95px; }
   .case-meta > div:first-child { grid-column: 1/-1; }
-  .case-meta .eyebrow { padding-bottom: 10px; }
   .case-meta p { font-size: 12px; }
   .case-cover > img { min-height: 220px; }
   .case-cover > .round-button { width: 120px; height: 120px; right: 4%; }

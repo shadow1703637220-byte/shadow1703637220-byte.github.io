@@ -75,7 +75,7 @@
           </article>
           <article class="desk-window desk-portrait" id="desk-portrait" aria-labelledby="portrait-title">
             <div class="desk-titlebar"><button type="button" class="desk-close" aria-label="收起头像">×</button><button type="button" class="desk-handle" id="portrait-title" aria-label="移动头像窗口，使用方向键">hello, it's me</button><span aria-hidden="true">↗</span></div>
-            <img src="/assets/aven-avatar.svg" alt="Aven 的黑白侧影头像" loading="lazy" /><p>学生创作者 / 永远好奇</p>
+            <img src="/assets/aven-avatar.svg" alt="Aven 的黑白侧影头像" loading="lazy" />
           </article>
           <span class="desk-sticker sticker-code" aria-hidden="true">&lt; build / &gt;</span><span class="desk-sticker sticker-coffee" aria-hidden="true">☕<small>灵感补给</small></span>
         </div>
@@ -86,7 +86,6 @@
           <canvas id="twCanvas" aria-hidden="true"></canvas>
           <div class="tw-title" id="twTitle">
             <h2>Work<span class="tw-zh">作品展示</span></h2>
-            <p class="tw-sub">用 AI 结对编程，把想法一点点做出来。</p>
           </div>
         </section>
         <div class="tw-runway" aria-hidden="true"></div>
@@ -94,7 +93,7 @@
       <section class="work section-width" id="work">
         <div class="section-label"><div class="view-switch" role="group" aria-label="作品展示方式"><span class="view-indicator" aria-hidden="true"></span><button type="button" data-view="list" aria-pressed="true">☰ 列表</button><button type="button" data-view="grid" aria-pressed="false">▦ 卡片</button></div></div>
         <div class="work-list" id="work-list"></div>
-        <div class="work-bottom"><span class="muted">用 AI 结对编程，把想法一点点做出来。</span></div>
+        
       </section>
       <section class="footprints" id="footprints" aria-labelledby="footprints-title">
         <div class="footprints-inner section-width">
@@ -105,7 +104,7 @@
           </div>
         </div>
       </section>
-      <section class="journal section-width" id="blog"><div class="section-label"><a class="eyebrow" href="https://nixinhai.blogspot.com/" target="_blank" rel="noopener noreferrer">全部教程 ↗</a></div><div class="journal-grid"><a href="https://aven.nixinhai.top/blog/post-1.html" target="_blank" rel="noopener noreferrer"><p class="eyebrow">2026-10-13 / 认知提升</p><h3>复利思维：普通人最被低估的成长杠杆</h3><p>我们都听过复利，却大多只把它当理财概念。其实它是一种思维方式，用在学习、写作、健康上同样有效。</p><span>阅读全文 ↗</span></a><a href="https://aven.nixinhai.top/blog/post-2.html" target="_blank" rel="noopener noreferrer"><p class="eyebrow">2026-10-13 / 科技教程</p><h3>5 分钟搭好你的第一个个人博客</h3><p>不用买服务器、不用写后端，纯静态托管就能拥有自己的博客。跟着这三步走，5 分钟上线。</p><span>阅读全文 ↗</span></a></div></section>
+      <section class="journal section-width" id="blog"><div class="section-label"><a class="eyebrow" href="https://nixinhai.blogspot.com/" target="_blank" rel="noopener noreferrer">全部教程 ↗</a></div><div class="journal-grid"><a href="https://aven.nixinhai.top/blog/post-1.html" target="_blank" rel="noopener noreferrer"><h3>复利思维：普通人最被低估的成长杠杆</h3><p>我们都听过复利，却大多只把它当理财概念。其实它是一种思维方式，用在学习、写作、健康上同样有效。</p><span>阅读全文 ↗</span></a><a href="https://aven.nixinhai.top/blog/post-2.html" target="_blank" rel="noopener noreferrer"><h3>5 分钟搭好你的第一个个人博客</h3><p>不用买服务器、不用写后端，纯静态托管就能拥有自己的博客。跟着这三步走，5 分钟上线。</p><span>阅读全文 ↗</span></a></div></section>
       <section class="photo-archive section-width" aria-labelledby="archive-title"><div class="archive-copy"><h2 id="archive-title">名字的另一种样子。</h2><p>三张设计稿，一点关于自己的想象。</p></div><div class="photo-box"><button type="button" class="photo-print" aria-label="放大名字设计稿一"><img src="/assets/aven-banner-1.webp" alt="Aven溺心海 名字设计稿一" loading="lazy" /></button><button type="button" class="photo-print" aria-label="放大名字设计稿二"><img src="/assets/aven-banner-2.webp" alt="Aven溺心海 名字设计稿二" loading="lazy" /></button><button type="button" class="photo-print" aria-label="放大名字设计稿三"><img src="/assets/aven-banner-3.webp" alt="Aven溺心海 名字设计稿三" loading="lazy" /></button></div></section>
     </main>
     <footer id="contact">
@@ -115,11 +114,7 @@
     <div class="hover-preview" aria-hidden="true"><img src="/assets/aven-banner-1.webp" alt="" /><span>了解更多 ↗</span></div>
     <dialog id="contact-dialog"><button class="dialog-close" aria-label="关闭联系窗口">×</button><div class="dialog-content"><h2>从一个想法开始。</h2><p>有想法、合作，或者只是想打个招呼，都欢迎。</p><div class="direct-contact"><img src="/assets/aven-telegram.svg" alt="Aven 的 Telegram 联系二维码" loading="lazy" /><a href="https://t.me/seaOFheart" target="_blank" rel="noopener noreferrer">Telegram · @seaOFheart ↗</a></div><form id="contact-form"><label>你的称呼<input name="name" autocomplete="name" placeholder="怎么称呼你？" required maxlength="80" /></label><label>联系邮箱<input name="email" type="email" autocomplete="email" placeholder="you@company.com" required /></label><label>想聊什么<textarea name="message" rows="4" placeholder="合作、产品、创作，或者打个招呼……" required maxlength="5000"></textarea></label><button class="pill-button" type="submit">用邮件发送 ↗</button><p class="demo-note">邮件发给 shadow1703637220@outlook.com，将打开你的邮件应用，由你确认发送。</p></form></div></dialog>
     <div class="toast" role="status"></div>
-    <!-- macOS 程序坞（2026-11-06 由旧站平移：高斯鱼眼＋悬停音效＋Spotify 迷你播放器＋联系面板＋提示气泡，见 dock.css / dock.js） -->
-    <div class="aven-dock-hint" id="avenDockHint" hidden>
-      <span>👆 试着点击一下空白处，再回来用鼠标碰我</span>
-      <button class="aven-dock-hint-close" aria-label="关闭提示">×</button>
-    </div>
+    <!-- macOS 程序坞（2026-11-06 由旧站平移：高斯鱼眼＋悬停音效＋Spotify 迷你播放器＋联系面板，见 dock.css / dock.js） -->
     <nav id="avenDock" class="aven-dock" aria-label="程序坞">
       <div class="aven-dock-inner">
         <a class="aven-dock-icon" data-tip="📧 发邮件" href="mailto:shadow1703637220@outlook.com"><img src="/assets/dock/mail.svg" alt="邮件" draggable="false" /></a>

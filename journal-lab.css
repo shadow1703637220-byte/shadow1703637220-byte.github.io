@@ -30,7 +30,6 @@
 .blog-sub { color: #5c6068; line-height: 1.7; max-width: 36rem; margin: 0 0 2.6rem; }
 .blog-list { border-top: 2px solid #17181c; }
 .blog-row { display: block; text-decoration: none; color: inherit; padding: 1.5rem 0 1.6rem; border-bottom: 1px solid rgba(23, 24, 28, .1); }
-.blog-row-meta { font-size: .78rem; letter-spacing: .16em; color: #6e7280; margin: 0 0 .6rem; }
 .blog-row h3 { font-size: 1.4rem; line-height: 1.35; margin: 0 0 .5rem; transition: color .25s ease; }
 .blog-row:hover h3 { color: #455ce9; }
 .blog-row-desc { color: #5c6068; line-height: 1.65; margin: 0 0 .9rem; max-width: 44rem; }

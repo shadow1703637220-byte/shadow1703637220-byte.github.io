@@ -23,11 +23,10 @@
       const posts = (site.posts || []).filter(post => (post.source || 'site') === 'site');
       list.replaceChildren(...posts.map(post => {
         const link = document.createElement('a'); link.href = post.url; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.className = 'blog-row';
-        const meta = document.createElement('p'); meta.className = 'blog-row-meta'; meta.textContent = `${post.date} · ${post.category}`;
         const title = document.createElement('h3'); title.textContent = post.title;
         const desc = document.createElement('p'); desc.className = 'blog-row-desc'; desc.textContent = post.description;
         const foot = document.createElement('p'); foot.className = 'blog-row-foot'; foot.textContent = '阅读全文 ↗';
-        link.append(meta, title, desc, foot);
+        link.append(title, desc, foot);
         return link;
       }));
       if (!posts.length) list.textContent = '还没有文章，正在写第一篇。';
