@@ -1,11 +1,15 @@
-// 「我看过的书」3D 书架（2026-12-04 第七轮反馈，填 #about 左列空白）。
-// 交互设计来源：EasyUI Bookshelf（Suraj Maurya / EasyUI，MIT；
-// https://easyui.site/components/bookshelf）。上游是 React + framer-motion
-// 组件，与本站（原生 JS + Vite）不兼容，未引入 React；此处按本站既有
-// 方式用原生 JS/CSS 复刻其交互模型：书脊排架、悬停微微抽出、点击/回车
-// 展开详情、左右方向键切换、Esc 收起，reduced-motion 时降级为平排。
-// 数据来自 content/site.json 的 books 段（BookItem 模型：
-// id/title/author/color，另加 note 一句话简介），可在 /admin/ 里改。
+// 「我看过的书」3D 书架（2026-12-04 第七轮反馈，填 #about 左列空白；
+// 第八轮修正悬停交互）。交互设计来源：EasyUI Bookshelf（Suraj Maurya /
+// EasyUI，MIT；https://easyui.site/components/bookshelf）。上游是 React +
+// framer-motion 组件，与本站（原生 JS + Vite）不兼容，未引入 React；
+// 此处按本站既有方式用原生 JS/CSS 复刻其交互模型。
+// 第八轮按原组件核心交互重做：每本书是真 3D 双面体——静止时书脊面朝前
+// 排在架上，封面面藏在铰链（书脊右缘）后侧；悬停/键盘聚焦/点开时槽位
+// 平滑扩宽让位、本体绕铰链旋转 -90°，封面丝滑摆正对观者；移开收回。
+// 点击/回车展开下方详情，左右方向键切换，Esc 收起；reduced-motion 时
+// 降级为封面平排、无旋转。数据来自 content/site.json 的 books 段
+// （BookItem 模型：id/title/author/color，另加 note 一句话简介），
+// 可在 /admin/ 里改。
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 export function initBookshelf(books) {
@@ -66,19 +70,37 @@ export function initBookshelf(books) {
     button.setAttribute('aria-controls', 'shelf-detail');
     button.setAttribute('aria-label', `${book.title}，${book.author}`);
     // Deterministic per-book size so the shelf looks hand-placed, not stamped.
+    const height = 150 + ((index * 37) % 26);
     button.style.setProperty('--book-color', book.color);
-    button.style.setProperty('--book-h', `${150 + ((index * 37) % 26)}px`);
+    button.style.setProperty('--book-h', `${height}px`);
     button.style.setProperty('--book-w', `${38 + ((index * 13) % 9)}px`);
-    const spine = document.createElement('span');
-    spine.className = 'book-spine';
-    const title = document.createElement('span');
-    title.className = 'book-title';
-    title.textContent = book.title;
-    const author = document.createElement('span');
-    author.className = 'book-author';
-    author.textContent = book.author;
-    spine.append(title, author);
-    button.append(spine);
+    button.style.setProperty('--cover-w', `${Math.round(height * 0.7)}px`);
+    // 真 3D 双面体：书脊面（静止朝前）＋封面面（藏在铰链后侧，
+    // 悬停/聚焦/点开时随本体旋转摆正）。两面文本对屏幕阅读器重复，
+    // 按钮已有 aria-label，两面均 aria-hidden。
+    const body = document.createElement('span');
+    body.className = 'book-body';
+    body.setAttribute('aria-hidden', 'true');
+    const spineFace = document.createElement('span');
+    spineFace.className = 'book-face book-spine-face';
+    const spineTitle = document.createElement('span');
+    spineTitle.className = 'book-title';
+    spineTitle.textContent = book.title;
+    const spineAuthor = document.createElement('span');
+    spineAuthor.className = 'book-author';
+    spineAuthor.textContent = book.author;
+    spineFace.append(spineTitle, spineAuthor);
+    const coverFace = document.createElement('span');
+    coverFace.className = 'book-face book-cover-face';
+    const faceTitle = document.createElement('span');
+    faceTitle.className = 'book-cover-title';
+    faceTitle.textContent = book.title;
+    const faceAuthor = document.createElement('span');
+    faceAuthor.className = 'book-cover-author';
+    faceAuthor.textContent = book.author;
+    coverFace.append(faceTitle, faceAuthor);
+    body.append(spineFace, coverFace);
+    button.append(body);
     row.append(button);
     return button;
   });

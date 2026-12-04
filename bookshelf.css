@@ -1,6 +1,10 @@
 /* 「我看过的书」3D 书架（2026-12-04）：交互设计参考 EasyUI Bookshelf
    （Suraj Maurya / EasyUI，MIT），原生 CSS 复刻。位于 #about 左列、
-   大标题下方，尺寸克制，不抢标题。 */
+   大标题下方，尺寸克制，不抢标题。
+   第八轮：每本书是真 3D 双面体——书脊面静止朝前排架，封面面绕铰链
+   （书脊右缘）藏于后侧；悬停/聚焦/点开时槽位平滑扩宽让位、本体绕
+   铰链旋转 -90° 把封面摆正对观者，移开旋回收回。变换全走 CSS
+   transition（transform/width），不逐帧写样式。 */
 .bookshelf-host { min-height: 0; }
 #bookshelf { margin-top: 44px; max-width: 470px; }
 .shelf-label { color: var(--muted); font-size: 12px; letter-spacing: 2.5px; margin: 0 0 18px; }
@@ -9,41 +13,50 @@
 .shelf-books {
   display: flex; align-items: flex-end; gap: 11px;
   padding: 6px 12px 0;
-  perspective: 900px;
+  perspective: 1100px;
 }
 .book-item {
+  --sw: var(--book-w);
+  --cw: var(--cover-w);
   position: relative; flex: 0 0 auto;
-  width: var(--book-w); height: var(--book-h);
-  padding: 0; border: 0; border-radius: 3px 5px 5px 3px;
-  background: var(--book-color);
+  width: var(--sw); height: var(--book-h);
+  padding: 0; border: 0; background: transparent;
+  perspective: 1100px; /* 透视给内层 .book-body 的旋转用（perspective 只作用于直接子元素） */
   cursor: pointer;
-  transform: rotateY(-17deg) translateZ(0);
-  transform-origin: 50% 100%;
-  transition: transform .45s cubic-bezier(.22, 1, .36, 1), box-shadow .45s cubic-bezier(.22, 1, .36, 1);
-  box-shadow: -3px 4px 10px rgba(28, 29, 32, .18);
+  transition: width .55s cubic-bezier(.22, 1, .36, 1);
 }
-.book-item::before { /* 书口（顶部页边） */
-  content: ''; position: absolute; left: 3px; right: 3px; top: 2px; height: 3px;
-  border-radius: 2px; background: rgba(255, 255, 255, .55);
-}
-.book-item:hover, .book-item:focus-visible {
-  transform: rotateY(-7deg) translateY(-8px) translateZ(26px);
-  box-shadow: -6px 14px 22px rgba(28, 29, 32, .22);
-  z-index: 2;
-}
-.book-item.open {
-  transform: rotateY(0deg) translateY(-10px) translateZ(40px);
-  box-shadow: -8px 18px 28px rgba(28, 29, 32, .26);
-  z-index: 3;
-}
+/* 摆正时槽位由书脊宽平滑扩到封面宽，邻书被缓缓推开让位，不跳版 */
+.book-item:hover, .book-item:focus-visible, .book-item.open { width: var(--cw); z-index: 3; }
 .book-item:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
-.book-spine {
-  position: absolute; inset: 0;
+
+.book-body {
+  position: absolute; left: 0; bottom: 0;
+  width: var(--sw); height: 100%;
+  transform-origin: 100% 50%; /* 铰链＝书脊右缘 */
+  transform: rotateY(-10deg);
+  transform-style: preserve-3d;
+  transition: transform .55s cubic-bezier(.22, 1, .36, 1);
+}
+/* 绕铰链旋转 -90° 并回退一个书脊宽：封面恰好落在原槽位上正对观者 */
+.book-item:hover .book-body, .book-item:focus-visible .book-body, .book-item.open .book-body {
+  transform: translateX(calc(-1 * var(--sw))) translateY(-8px) rotateY(-90deg);
+}
+.book-face {
+  position: absolute; top: 0; height: 100%;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  color: #fff; overflow: hidden;
+}
+.book-spine-face {
+  left: 0; width: var(--sw);
   display: flex; flex-direction: column; align-items: center; justify-content: space-between;
   padding: 14px 0 11px;
-  border-radius: inherit;
-  background: linear-gradient(90deg, rgba(0, 0, 0, .30), rgba(255, 255, 255, .13) 22%, rgba(0, 0, 0, .05) 58%, rgba(0, 0, 0, .34));
-  color: #fff;
+  border-radius: 3px 5px 5px 3px;
+  background: linear-gradient(90deg, rgba(0, 0, 0, .30), rgba(255, 255, 255, .13) 22%, rgba(0, 0, 0, .05) 58%, rgba(0, 0, 0, .34)), var(--book-color);
+  box-shadow: -3px 4px 10px rgba(28, 29, 32, .18);
+}
+.book-spine-face::before { /* 书口（顶部页边） */
+  content: ''; position: absolute; left: 3px; right: 3px; top: 2px; height: 3px;
+  border-radius: 2px; background: rgba(255, 255, 255, .55);
 }
 .book-title {
   writing-mode: vertical-rl; letter-spacing: 2px;
@@ -55,6 +68,18 @@
   writing-mode: vertical-rl; letter-spacing: 1px;
   font-size: 9px; opacity: .75; max-height: 44px; overflow: hidden;
 }
+.book-cover-face {
+  left: 100%; width: var(--cw);
+  transform-origin: 0 50%; /* 左缘与铰链重合 */
+  transform: rotateY(90deg); /* 静止时垂直于书脊、向架内延伸，封面朝右藏起 */
+  display: flex; flex-direction: column; justify-content: space-between;
+  padding: 16px 13px 13px;
+  border-radius: 2px 6px 6px 2px;
+  background: linear-gradient(90deg, rgba(0, 0, 0, .28), rgba(255, 255, 255, .10) 18%, rgba(0, 0, 0, .03) 55%, rgba(0, 0, 0, .20)), var(--book-color);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22);
+}
+.book-cover-title { font-size: 15px; line-height: 1.55; font-weight: 500; letter-spacing: 1px; text-shadow: 0 1px 3px rgba(0, 0, 0, .30); }
+.book-cover-author { font-size: 10px; opacity: .85; letter-spacing: 1px; border-top: 1px solid rgba(255, 255, 255, .35); padding-top: 8px; }
 .shelf-board {
   height: 12px; margin-top: -1px;
   border-radius: 2px;
@@ -97,21 +122,30 @@
 }
 .shelf-close:hover { background: var(--ink); color: #fff; }
 
-/* reduced-motion / JS 降级：无 3D 倾斜的平排 */
-.shelf-flat .book-item, .shelf-flat .shelf-cover { transform: none; }
-.shelf-flat .book-item:hover, .shelf-flat .book-item:focus-visible, .shelf-flat .book-item.open { transform: translateY(-4px); }
+/* reduced-motion / JS 降级：封面平排展示，无旋转、无让位动画 */
+.shelf-flat .shelf-books { flex-wrap: wrap; row-gap: 16px; }
+.shelf-flat .book-item { width: var(--cw); transition: none; }
+.shelf-flat .book-item:hover, .shelf-flat .book-item:focus-visible, .shelf-flat .book-item.open { width: var(--cw); }
+.shelf-flat .book-body { width: var(--cw); transform: none; transition: none; }
+.shelf-flat .book-item:hover .book-body, .shelf-flat .book-item:focus-visible .book-body, .shelf-flat .book-item.open .book-body { transform: none; }
+.shelf-flat .book-spine-face { display: none; }
+.shelf-flat .book-cover-face { left: 0; width: var(--cw); transform: none; }
+.shelf-flat .shelf-cover { transform: none; }
 .shelf-flat .shelf-detail { transition: none; }
 @media (prefers-reduced-motion: reduce) {
-  .book-item, .shelf-detail { transition: none; }
-  .book-item { transform: none; }
-  .book-item:hover, .book-item:focus-visible, .book-item.open { transform: translateY(-4px); }
+  .book-item, .book-body, .shelf-detail { transition: none; }
+  .shelf-books { flex-wrap: wrap; row-gap: 16px; }
+  .book-item, .book-item:hover, .book-item:focus-visible, .book-item.open { width: var(--cw); }
+  .book-body, .book-item:hover .book-body, .book-item:focus-visible .book-body, .book-item.open .book-body { width: var(--cw); transform: none; }
+  .book-spine-face { display: none; }
+  .book-cover-face { left: 0; transform: none; }
   .shelf-cover { transform: none; }
 }
 
 @media (max-width: 600px) {
   #bookshelf { margin-top: 34px; max-width: 100%; }
   .shelf-books { gap: 7px; padding: 6px 6px 0; }
-  .book-item { width: calc(var(--book-w) * .84); height: calc(var(--book-h) * .84); }
+  .book-item { --sw: calc(var(--book-w) * .84); --cw: calc(var(--cover-w) * .84); height: calc(var(--book-h) * .84); }
   .book-title { font-size: 12px; }
   .shelf-cover { width: 62px; height: 88px; }
   .shelf-detail-title { font-size: 17px; }
