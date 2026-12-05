@@ -105,13 +105,31 @@ export function initEffects(site) {
     (site.loaderWords?.length ? site.loaderWords : ['Hello', 'Bonjour', 'こんにちは', 'Ciao', '你好']).forEach((word, i) => {
       setTimeout(() => { greeting.textContent = word; }, i * 180);
     });
-    setTimeout(() => {
+    /* 退场门控（2026-12-06）：退场须同时满足「问候节奏走完（1050ms）」
+       与「粒子首帧已画出」（hero-particles.js 发 hero-particles-ready；
+       图片/采样失败发 hero-particles-unavailable，同样算 settled），
+       另设 4000ms 硬上限防永不退场。此前按固定时间退场，3.3MB 粒子图
+       未加载完时帘子先走，静态首屏（原图＋静态站名）会闪现一瞬。 */
+    let departed = false;
+    const depart = () => {
+      if (departed) return;
+      departed = true;
       loader.classList.add('departing');
       $$('.location, .hero-role, .name-marquee').forEach((el, i) => {
         el.animate([{ opacity: .15, translate: '0 90px' }, { opacity: 1, translate: '0 0' }], { duration: 1250, delay: i * 45, easing: ease });
       });
-    }, 1050);
-    setTimeout(() => { loader.hidden = true; }, 2200);
+      setTimeout(() => { loader.hidden = true; }, 1150);
+    };
+    let rhythmDone = false, particlesSettled = false;
+    const tryDepart = () => { if (rhythmDone && particlesSettled) depart(); };
+    setTimeout(() => { rhythmDone = true; tryDepart(); }, 1050);
+    if (window.__heroParticlesSettled) particlesSettled = true;
+    else {
+      addEventListener('hero-particles-ready', () => { particlesSettled = true; tryDepart(); }, { once: true });
+      addEventListener('hero-particles-unavailable', () => { particlesSettled = true; tryDepart(); }, { once: true });
+    }
+    tryDepart();
+    setTimeout(depart, 4000);
   } else loader.hidden = true;
 
   // Reveal the intro line by line without changing its words or accessibility text.

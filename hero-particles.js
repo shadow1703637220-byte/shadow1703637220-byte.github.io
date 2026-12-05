@@ -397,12 +397,21 @@ export function initHeroParticles() {
     if (heroVisible) wake();
   }, { threshold: 0.02 }).observe(canvas);
 
+  /* 首帧就绪信号（2026-12-06）：effects.js 的问候帘等此信号才退场，
+     避免帘子按固定时间先退、粒子还没画出时露出静态首屏（原图＋
+     静态站名）。成功在首帧 draw() 后发 ready；图片失败/采样失败
+     发 unavailable，同样算 settled（帘子另有硬上限兜底，不会挂死）。 */
+  function signalParticles(ready) {
+    window.__heroParticlesSettled = true;
+    dispatchEvent(new Event(ready ? 'hero-particles-ready' : 'hero-particles-unavailable'));
+  }
+
   const bootImg = new Image();
   bootImg.onload = () => {
     if (built) return;
     try {
       buildStarryCache(bootImg);
-    } catch (err) { return; } // 采样失败：保持静态图回退
+    } catch (err) { signalParticles(false); return; } // 采样失败：保持静态图回退
     built = true;
     applySize();
     computeGlyph();
@@ -411,9 +420,11 @@ export function initHeroParticles() {
     fallback.classList.add('particles-on');
     bgAwake = true;
     draw();
+    signalParticles(true);
     running = true; lastTs = 0;
     requestAnimationFrame(frame);
   };
+  bootImg.onerror = () => signalParticles(false);
   bootImg.src = starryUrl;
   applySize();
 }
