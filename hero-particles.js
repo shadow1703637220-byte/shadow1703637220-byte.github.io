@@ -1,46 +1,79 @@
 /* ================================================================
    粒子首屏（2026-12-03 上站）：星空原图逐像素采样成背景粒子层 +
-   aven 字形前景粒子层，指针靠近推开、松开弹回。
-   物理与渲染移植自粒子避让回弹真交互版 v5（用户确认保留版）：
+   aven 字形前景粒子层。
+   背景层物理与渲染移植自粒子避让回弹真交互版 v5（用户确认保留版）：
    固定步长 / 指针插值 / 分层绘制 / 静止停摆 / resize 迁移重建。
    原始配方：Motion Prompt #1-233（MIT © 2026 Lorenzo Cabra）。
-   与 Demo 的差异：画布限定在 .hero-stage 内（坐标按画布矩形换算）、
-   图源用本站 /assets/hero-starry-wide.png（与 .hero-portrait 同一张）、
-   无换形按钮（只保留 aven 字形）、hero 滚出视口时整层停摆。
-   图片加载失败或 prefers-reduced-motion 时不启用，原静态图与站名照旧。
-   2026-12-04 修复「名字看不清」：字形点改纯白、点径 2→2.6、采样
-   1150→1600 点加密，且字形包围区内的背景星点压暗到 0.40 倍，
-   字形层仍最后绘制；物理与防闪措施不变。
+   2026-12-06 字形层换 Motion Prompt #1-095「粒子聚合成字」
+   （MIT © 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/）：
+   5×7 点阵字、每字格 3×3 点、阻尼弹簧闭式解（刚度 38、阻尼 7.5）
+   聚合，指针 60px 内位置推开（最大 26px），点击给全体 ±130px/s
+   随机冲量迸散后重组，速度越快色相偏移越多、越亮，'lighter'
+   发光混合；不在字上的点停在外圈椭圆（不透明度 0.18）。
+   本站适配：字形只保留 aven（原字库无小写与 V，按同一 5×7 点阵
+   风格补 a/v/e/n 四个小写字形）；演示的定时指针路径/自动换词
+   改为真实指针与点击；字格尺寸按画布等比放大（原演示 539×208、
+   字格 12px，本站字格 = 目标字宽/23），推开半径/冲量/速度归一
+   同步按字格比例缩放；配色取本站星空蓝紫色系（色相 218–256，
+   速度使其向青偏移并提亮），字上点不透明度 0.95 保可读性。
+   画布限定在 .hero-stage 内、图源用本站 /assets/hero-starry-wide.png
+   （与 .hero-portrait 同一张）、hero 滚出视口时整层停摆。
+   图片加载失败或 prefers-reduced-motion 时不启用粒子，
+   原静态图与站名照旧。
    ================================================================ */
 import starryUrl from './assets/hero-starry-wide.png';
 
 const TAU = Math.PI * 2;
 
-/* ---- 原作物理常量（两层共用，原样保留） ---- */
+/* ---- 背景层物理常量（#1-233 原作，两层共用过，现仅背景层用） ---- */
 const FORCE = 6.6;    // 推力系数：原作 PT_FORCE=60 -> 60/100*11 = 6.6
 const SPRING = 0.05;  // 弹簧
 const DAMP = 0.84;    // 阻尼（每 1/60 秒一帧的指数衰减）
-const SHOCK_R = 200;  // 冲击波半径（两层同吃）
+const SHOCK_R = 200;  // 冲击波半径（背景层）
 const SHOCK_V = 30 * 1.12;
-const STRETCH_MAX = 2.6;
 const VMAX = 40;
-const FG_ELLIPSE_BUDGET = 400;
 
-/* ---- 两层参数 ---- */
-const FG_REACH = 80;
+/* ---- 背景层参数 ---- */
 const BG_REACH = 90;
-const FG_TARGET_N = 1600;
 const BG_MIN = 8000, BG_MAX = 12000;
 const BG_BRIGHT = 1.08;
 /* 字形包围区内的背景点压暗系数（2026-12-04 修复：名字看不清——
-   字形层改纯白高密度后，再把字底下的星点压暗，拉开对比） */
+   字形层改高密度亮点后，再把字底下的星点压暗，拉开对比） */
 const BG_DIM_IN_GLYPH = 0.40;
 const GLYPH_BOX_PAD = 16;
 
-/* ---- 静止停摆参数（v5） ---- */
+/* ---- 字形层参数（#1-095 原码，缩放项注明） ---- */
+const PW_N = 560;                       // 总点数（原码 720；aven 字格点 459，余数停外圈）
+const PW_W2 = 38, PW_C = 7.5;           // 弹簧刚度 / 阻尼（原码原值）
+const PW_AL = PW_C / 2, PW_WD = Math.sqrt(PW_W2 - PW_AL * PW_AL);
+const PW_PUSH_R = 60, PW_PUSH_MAX = 26; // 指针推开半径 / 最大位移（原码 px，按字格比例缩放）
+const PW_IMPULSE = 260;                 // 点击冲量 ±130px/s → (hash-0.5)*260（原码，按比例缩放）
+const PW_SPD_NORM = 300;                // 速度归一（原码 px/s，按比例缩放）
+
+/* 5×7 点阵字库：原码只有大写 H/E/L/O/N/I/C/U/A；aven 需要的 a/v/e/n
+   按同一 5×7 点阵风格补画（小写字形占下 5 行，与原字库行高一致）。 */
+const PW_FONT = {
+  a: ['00000', '00000', '01110', '00001', '01111', '10001', '01111'],
+  v: ['00000', '00000', '10001', '10001', '10001', '01010', '00100'],
+  e: ['00000', '00000', '01110', '10001', '11111', '10000', '01110'],
+  n: ['00000', '00000', '10110', '11001', '10001', '10001', '10001'],
+};
+const PW_WORD = 'aven';
+
+/* 与原码相同的确定性 hash（uxmotion 公共包） */
+const pwHash = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+/* 阻尼弹簧闭式解（原码 PWORD_spr 原样）：位移 d、速度 v0 经过 t 秒后的 [位移, 速度] */
+const pwSpr = (d, v0, t) => {
+  const e = Math.exp(-PW_AL * t), c = Math.cos(PW_WD * t), s = Math.sin(PW_WD * t), B = (v0 + PW_AL * d) / PW_WD;
+  return [e * (d * c + B * s), e * (-PW_AL * (d * c + B * s) + (-d * PW_WD * s + B * PW_WD * c))];
+};
+
+/* ---- 静止停摆参数（v5，背景层） ---- */
 const IDLE_MAX_DISP2 = 3 * 3;
 const IDLE_MAX_SPD2 = 0.45 * 0.45;
 const IDLE_STEPS = 90;
+/* 字形层停摆判据（闭式解直接读位移/速度） */
+const FG_IDLE_DISP = 2, FG_IDLE_SPD = 12;
 
 export function initHeroParticles() {
   const canvas = document.getElementById('heroParticles');
@@ -55,18 +88,88 @@ export function initHeroParticles() {
   const ptrT = { x: 0, y: 0 }, ptrF = { x: 0, y: 0 }, ptrC = { x: 0, y: 0 };
   let ptrOn = false;
   let bgAwake = true;
-  let breathAmp = 1;
-  let FG = null, BG = null;
-  let glyphPts = null, glyphBox = null;
-  let centerX = 0, centerY = 0;
+  let BG = null;
+  let glyphBox = null;
   let starryCache = null;
   let built = false;
   let running = false;
   let heroVisible = true;
   let idleFrames = 0;
-  const fgStats = { maxDisp2: 0, maxSpd2: 0 };
+  let fgIdleFrames = 0;
   let rect = null; // 画布在视口中的矩形，每帧刷新一次（事件回调不读布局）
 
+  /* ---------------- 字形层（#1-095）：目标点阵 ---------------- */
+  let FG = null; // { n, cell, s, dot, tx, ty, on, hue, t0, dx, dy, vx, vy }
+  let clickSeed = 0;
+
+  function buildGlyphTargets() {
+    const cols = PW_WORD.length * 6 - 1;
+    let cell = Math.min(W * 0.66, 1000) / cols;
+    cell = Math.min(cell, H * 0.52 / 7);
+    const s = cell / 12;
+    const x0 = W / 2 - cols * cell / 2, y0 = H / 2 - 7 * cell / 2;
+    const pts = [];
+    Array.from(PW_WORD).forEach((ch, li) => PW_FONT[ch].forEach((row, r) => Array.from(row).forEach((b, c) => {
+      if (b !== '1') return;
+      for (let a = 0; a < 3; a++) for (let bb = 0; bb < 3; bb++)
+        pts.push([x0 + (li * 6 + c) * cell + cell / 6 + a * cell / 3, y0 + r * cell + cell / 6 + bb * cell / 3]);
+    })));
+    /* 确定性洗牌（原码同款）：点序与字形位置脱钩，聚合时满屏交错落点 */
+    for (let i = pts.length - 1; i > 0; i--) { const j = Math.floor(pwHash(9000 + i) * (i + 1)); const t = pts[i]; pts[i] = pts[j]; pts[j] = t; }
+    const n = PW_N;
+    const tx = new Float64Array(n), ty = new Float64Array(n), on = new Uint8Array(n), hue = new Float64Array(n);
+    let gx0 = W, gy0 = H, gx1 = 0, gy1 = 0;
+    for (let i = 0; i < n; i++) {
+      if (i < pts.length) {
+        tx[i] = pts[i][0] + (pwHash(7000 + i) - 0.5) * 1.5 * s;
+        ty[i] = pts[i][1] + (pwHash(7100 + i) - 0.5) * 1.5 * s;
+        on[i] = 1;
+        if (tx[i] < gx0) gx0 = tx[i]; if (tx[i] > gx1) gx1 = tx[i];
+        if (ty[i] < gy0) gy0 = ty[i]; if (ty[i] > gy1) gy1 = ty[i];
+      } else {
+        /* 不在字上的点：外圈椭圆（原码半径 200×78 @字格12 → 按字格比例） */
+        const a = pwHash(7200 + i) * TAU, r = 1 + pwHash(7300 + i) * 0.4;
+        tx[i] = W / 2 + Math.cos(a) * (200 / 12) * cell * r;
+        ty[i] = H / 2 + Math.sin(a) * (78 / 12) * cell * r;
+      }
+      hue[i] = 218 + pwHash(i + 8000) * 38; // 本站星空蓝紫色系（原码 250–330 紫粉）
+    }
+    glyphBox = { x0: gx0, y0: gy0, x1: gx1, y1: gy1 };
+    return {
+      n, cell, s, dot: cell / 3 * 0.65,
+      tx, ty, on, hue,
+      t0: 0,
+      dx: new Float64Array(n), dy: new Float64Array(n),
+      vx: new Float64Array(n), vy: new Float64Array(n),
+    };
+  }
+  /* 开场聚合：所有点从外圈大椭圆（停靠圈的 1.8 倍）出发，带原码量级冲量 */
+  function scatterIntro(F) {
+    F.t0 = performance.now() / 1000;
+    for (let i = 0; i < F.n; i++) {
+      const a = pwHash(3200 + i) * TAU, r = 1 + pwHash(3300 + i) * 0.5;
+      const sx = W / 2 + Math.cos(a) * (200 / 12) * F.cell * 1.8 * r;
+      const sy = H / 2 + Math.sin(a) * (78 / 12) * F.cell * 1.8 * r;
+      F.dx[i] = sx - F.tx[i]; F.dy[i] = sy - F.ty[i];
+      F.vx[i] = (pwHash(3400 + i * 2) - 0.5) * PW_IMPULSE * F.s;
+      F.vy[i] = (pwHash(3400 + i * 2 + 1) - 0.5) * PW_IMPULSE * F.s;
+    }
+  }
+  /* 在当前时刻把弹簧段重基（点击迸散/尺寸变化共用）：先结算现位与现速，再叠加冲量 */
+  function rebaseFG(F, now, impulseSeed) {
+    for (let i = 0; i < F.n; i++) {
+      const t = Math.max(0, now - F.t0);
+      const [dx, vx] = pwSpr(F.dx[i], F.vx[i], t), [dy, vy] = pwSpr(F.dy[i], F.vy[i], t);
+      F.dx[i] = dx; F.dy[i] = dy; F.vx[i] = vx; F.vy[i] = vy;
+      if (impulseSeed !== null) {
+        F.vx[i] += (pwHash(impulseSeed + i * 2) - 0.5) * PW_IMPULSE * F.s;
+        F.vy[i] += (pwHash(impulseSeed + i * 2 + 1) - 0.5) * PW_IMPULSE * F.s;
+      }
+    }
+    F.t0 = now;
+  }
+
+  /* ---------------- 背景层（#1-233）：采样与物理 ---------------- */
   function makeLayer(n, reach, force, breath) {
     return {
       n, reach, force, breath,
@@ -84,73 +187,6 @@ export function initHeroParticles() {
       L.groups.get(colors[i]).push(i);
     }
   }
-
-  /* ---------------- 前景形状采样 ---------------- */
-  function hexGrid(bbox, inside, targetN) {
-    let hit = 0, tot = 0;
-    for (let y = bbox.y0; y < bbox.y1; y += 3) for (let x = bbox.x0; x < bbox.x1; x += 3) { tot++; if (inside(x, y)) hit++; }
-    const area = tot ? hit / tot * (bbox.x1 - bbox.x0) * (bbox.y1 - bbox.y0) : 0;
-    const sp = Math.sqrt(Math.max(area, 1) / targetN * (2 / Math.sqrt(3)));
-    const rowH = sp * Math.sqrt(3) / 2, pts = [];
-    for (let y = bbox.y0 + rowH / 2, row = 0; y < bbox.y1; y += rowH, row++)
-      for (let x = bbox.x0 + sp / 2 + (row % 2) * sp / 2; x < bbox.x1; x += sp)
-        if (inside(x, y)) pts.push([x, y]);
-    return pts;
-  }
-  function fitCount(pts, n) {
-    const out = new Float64Array(n * 2);
-    for (let i = 0; i < n; i++) { const q = pts[Math.floor(i * pts.length / n)]; out[i * 2] = q[0]; out[i * 2 + 1] = q[1]; }
-    return out;
-  }
-  function sampleTextHomes() {
-    const off = document.createElement('canvas'); off.width = W; off.height = H;
-    const g = off.getContext('2d', { willReadFrequently: true });
-    const word = 'aven';
-    let size = H * 0.44;
-    const setFont = s => { g.font = '900 ' + s + 'px "Arial Rounded MT Bold","Helvetica Rounded",Arial,"Liberation Sans",sans-serif'; };
-    setFont(size);
-    const targetW = Math.min(W * 0.86, 1050);
-    const w0 = g.measureText(word).width;
-    if (w0 > 0) { size *= targetW / w0; setFont(size); }
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillStyle = '#fff';
-    g.fillText(word, W / 2, H / 2);
-    const img = g.getImageData(0, 0, W, H).data;
-    const inside = (x, y) => img[(Math.floor(y) * W + Math.floor(x)) * 4 + 3] > 128;
-    let x0 = W, y0 = H, x1 = 0, y1 = 0;
-    for (let y = 0; y < H; y += 4) for (let x = 0; x < W; x += 4)
-      if (img[(y * W + x) * 4 + 3] > 128) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-    if (x1 <= x0) { x0 = W * 0.2; x1 = W * 0.8; y0 = H * 0.3; y1 = H * 0.7; }
-    glyphBox = { x0, y0, x1, y1 };
-    return hexGrid({ x0, y0, x1, y1 }, inside, FG_TARGET_N);
-  }
-  /* 字形采样只做一次：前景取点、背景层取包围盒压暗，共用同一份结果 */
-  function computeGlyph() {
-    glyphPts = sampleTextHomes();
-  }
-
-  /* 字形点一律纯白（2026-12-04 修复：旧版混金/蓝调色板，蓝点落在蓝色
-     星空上直接融掉，名字读不出来）；仅留极轻的近白层次防死板。 */
-  const FG_PALETTE = ['#FFFFFF', '#FFFFFF', '#FFFFFF', '#F6F9FF', '#EDF3FF'];
-  function buildForeground() {
-    const textPts = glyphPts || sampleTextHomes();
-    const n = textPts.length;
-    const homes = fitCount(textPts, n);
-    const L = makeLayer(n, FG_REACH, FORCE, 1.1);
-    const r = Math.min(W, H) < 500 ? 2.0 : 2.6;
-    const colors = new Array(n);
-    for (let i = 0; i < n; i++) {
-      L.hx[i] = homes[i * 2]; L.hy[i] = homes[i * 2 + 1];
-      L.px[i] = L.hx[i]; L.py[i] = L.hy[i];
-      L.rad[i] = r;
-      const jitter = ((i * 2654435761) >>> 0) % 100 / 100;
-      colors[i] = FG_PALETTE[Math.floor(jitter * FG_PALETTE.length)];
-    }
-    groupLayer(L, colors);
-    return L;
-  }
-
-  /* ---------------- 背景层：原图逐像素采样（只解码一次） ---------------- */
   function buildStarryCache(img) {
     const iw = img.naturalWidth, ih = img.naturalHeight;
     const off = document.createElement('canvas'); off.width = iw; off.height = ih;
@@ -192,12 +228,8 @@ export function initHeroParticles() {
     groupLayer(L, colorsArr);
     return L;
   }
-
-  /* ---------------- 物理（固定步长） ---------------- */
   function stepLayer(L, simT, stats) {
     const R = L.reach, F = L.force, R2 = R * R;
-    const bAmp = L.breath * breathAmp;
-    const doBreath = bAmp > 0.01;
     let active = false;
     for (let i = 0; i < L.n; i++) {
       let vxi = L.vx[i], vyi = L.vy[i];
@@ -209,11 +241,7 @@ export function initHeroParticles() {
           active = true;
         }
       }
-      let tx = L.hx[i], ty = L.hy[i];
-      if (doBreath) {
-        tx += Math.sin(simT * 0.9 + i * 0.37) * bAmp;
-        ty += Math.cos(simT * 0.7 + i * 0.53) * bAmp;
-      }
+      const tx = L.hx[i], ty = L.hy[i];
       vxi = (vxi + (tx - L.px[i]) * SPRING) * DAMP;
       vyi = (vyi + (ty - L.py[i]) * SPRING) * DAMP;
       const sp2 = vxi * vxi + vyi * vyi;
@@ -222,12 +250,6 @@ export function initHeroParticles() {
       if (Math.abs(tx - x) < 0.05 && Math.abs(ty - y) < 0.05 && Math.abs(vxi) < 0.02 && Math.abs(vyi) < 0.02) { x = tx; y = ty; vxi = vyi = 0; }
       else active = true;
       L.px[i] = x; L.py[i] = y; L.vx[i] = vxi; L.vy[i] = vyi;
-      if (stats) {
-        const dxh = x - L.hx[i], dyh = y - L.hy[i], d2h = dxh * dxh + dyh * dyh;
-        if (d2h > stats.maxDisp2) stats.maxDisp2 = d2h;
-        const sv2 = vxi * vxi + vyi * vyi;
-        if (sv2 > stats.maxSpd2) stats.maxSpd2 = sv2;
-      }
     }
     return active;
   }
@@ -255,32 +277,39 @@ export function initHeroParticles() {
       ctx.fill();
     }
   }
-  function drawFG(L) {
-    let budget = FG_ELLIPSE_BUDGET;
-    for (const [color, idxs] of L.groups) {
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      for (let k = 0; k < idxs.length; k++) {
-        const i = idxs[k], x = L.px[i], y = L.py[i], r = L.rad[i];
-        const sp = Math.hypot(L.vx[i], L.vy[i]);
-        if (sp >= 0.3 && budget > 0) {
-          budget--;
-          const sc = Math.min(STRETCH_MAX, 1 + sp * 0.12), rot = Math.atan2(L.vy[i], L.vx[i]);
-          ctx.moveTo(x + Math.cos(rot) * r * sc, y + Math.sin(rot) * r * sc);
-          ctx.ellipse(x, y, r * sc, r / Math.sqrt(sc), rot, 0, TAU);
-        } else { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU); }
+  /* 字形层绘制（#1-095）：位置 = 目标 + 弹簧闭式解位移，再叠指针位置推开；
+     顺带统计本帧最大位移/速度供停摆判据。返回是否已静止。 */
+  function drawFG(F, now) {
+    const t = Math.max(0, now - F.t0);
+    const R = PW_PUSH_R * F.s, R2 = R * R, pushMax = PW_PUSH_MAX * F.s;
+    const hp = ptrOn ? ptrC : null;
+    let maxDisp = 0, maxSpd = 0;
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < F.n; i++) {
+      const [dx, vx] = pwSpr(F.dx[i], F.vx[i], t), [dy, vy] = pwSpr(F.dy[i], F.vy[i], t);
+      let x = F.tx[i] + dx, y = F.ty[i] + dy;
+      const ad = Math.abs(dx) + Math.abs(dy); if (ad > maxDisp) maxDisp = ad;
+      const spd = Math.hypot(vx, vy); if (spd > maxSpd) maxSpd = spd;
+      if (hp) {
+        const pdx = x - hp.x, pdy = y - hp.y, d2 = pdx * pdx + pdy * pdy;
+        if (d2 < R2) { const d = Math.sqrt(d2) + 0.01, f = (1 - d2 / R2) * pushMax; x += pdx / d * f; y += pdy / d * f; }
       }
-      ctx.fill();
+      const sp = Math.min(1, spd / (PW_SPD_NORM * F.s));
+      ctx.fillStyle = 'hsla(' + (F.hue[i] - sp * 55).toFixed(0) + ',92%,' + (84 + sp * 14).toFixed(0) + '%,' + (F.on[i] ? 0.95 : 0.18) + ')';
+      ctx.fillRect(x - F.dot / 2, y - F.dot / 2, F.dot, F.dot);
     }
+    ctx.globalCompositeOperation = 'source-over';
+    return maxDisp < FG_IDLE_DISP && maxSpd < FG_IDLE_SPD;
   }
+  let fgCalm = false;
   function draw() {
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.fillStyle = '#0B0A33'; ctx.fillRect(0, 0, W, H);
     if (BG) drawDots(BG);
-    if (FG) drawFG(FG);
+    if (FG) fgCalm = drawFG(FG, performance.now() / 1000);
   }
 
-  /* ---------------- 主循环（固定步长累加器 + 静止停摆） ---------------- */
+  /* ---------------- 主循环（背景固定步长 + 静止停摆） ---------------- */
   const STEP_MS = 1000 / 60;
   let lastTs = 0, simT = 0, acc = 0;
   function toLocal(cx, cy) {
@@ -289,7 +318,6 @@ export function initHeroParticles() {
     return (x >= -20 && y >= -20 && x <= W + 20 && y <= H + 20) ? { x, y } : null;
   }
   function runSteps(k) {
-    fgStats.maxDisp2 = 0; fgStats.maxSpd2 = 0;
     for (let j = 0; j < k; j++) {
       if (ptrOn) {
         const a = (j + 1) / k;
@@ -297,9 +325,7 @@ export function initHeroParticles() {
         ptrC.y = ptrF.y + (ptrT.y - ptrF.y) * a;
         hand = ptrC;
       } else hand = null;
-      breathAmp += ((ptrOn ? 0 : 1) - breathAmp) * 0.04;
       if (BG && (bgAwake || hand)) bgAwake = stepLayer(BG, simT);
-      if (FG) stepLayer(FG, simT, fgStats);
       simT += 1 / 60;
     }
     if (ptrOn) { ptrF.x = ptrT.x; ptrF.y = ptrT.y; }
@@ -311,17 +337,17 @@ export function initHeroParticles() {
     acc += ts - lastTs; lastTs = ts;
     let k = Math.floor(acc / STEP_MS);
     if (k > 3) { k = 3; acc = 0; } else acc -= k * STEP_MS;
-    if (k > 0) {
-      runSteps(k); draw();
-      const calm = !ptrOn && BG && !bgAwake && fgStats.maxDisp2 < IDLE_MAX_DISP2 && fgStats.maxSpd2 < IDLE_MAX_SPD2;
-      idleFrames = calm ? idleFrames + k : 0;
-      if (idleFrames >= IDLE_STEPS) { running = false; return; }
-    }
+    if (k > 0) runSteps(k);
+    draw();
+    const calm = !ptrOn && BG && !bgAwake && fgCalm;
+    idleFrames = calm ? idleFrames + 1 : 0;
+    fgIdleFrames = fgCalm && !ptrOn ? fgIdleFrames + 1 : 0;
+    if (idleFrames >= IDLE_STEPS && fgIdleFrames >= IDLE_STEPS) { running = false; return; }
     requestAnimationFrame(frame);
   }
   function wake() {
     if (running || !built || reducedQuery.matches || !heroVisible) return;
-    running = true; lastTs = 0; acc = 0; idleFrames = 0;
+    running = true; lastTs = 0; acc = 0; idleFrames = 0; fgIdleFrames = 0;
     requestAnimationFrame(frame);
   }
 
@@ -344,7 +370,8 @@ export function initHeroParticles() {
     ptrF.x = ptrT.x = p.x; ptrF.y = ptrT.y = p.y;
     bgAwake = true;
     if (BG) shockLayer(BG, p.x, p.y);
-    if (FG) shockLayer(FG, p.x, p.y);
+    /* 字形层点击迸散（#1-095 签名交互）：全体叠加 ±130px/s 随机冲量后重组 */
+    if (FG) { clickSeed += 5000; rebaseFG(FG, performance.now() / 1000, clickSeed); }
     wake();
   });
   document.addEventListener('pointerleave', () => { ptrOn = false; });
@@ -359,9 +386,8 @@ export function initHeroParticles() {
     W = canvas.clientWidth || innerWidth;
     H = canvas.clientHeight || innerHeight;
     canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
-    centerX = W / 2; centerY = H / 2;
   }
-  function migrateInto(NL, OL, sx, sy) {
+  function migrateBG(NL, OL, sx, sy) {
     if (!OL) return;
     for (let j = 0; j < NL.n; j++) {
       const i = Math.min(OL.n - 1, Math.floor(j * OL.n / NL.n));
@@ -371,22 +397,28 @@ export function initHeroParticles() {
       NL.vy[j] = OL.vy[i] * sy;
     }
   }
-  function rebuildAll(oldBG, oldFG, oldW, oldH) {
-    const sx = oldW ? W / oldW : 1, sy = oldH ? H / oldH : 1;
-    computeGlyph();
-    BG = buildBackgroundLayer();
-    FG = buildForeground();
-    migrateInto(BG, oldBG, sx, sy);
-    migrateInto(FG, oldFG, sx, sy);
-    bgAwake = true; idleFrames = 0;
-  }
   function handleResize() {
     const nw = canvas.clientWidth || innerWidth, nh = canvas.clientHeight || innerHeight;
     if (built && Math.abs(nw - W) <= 4 && Math.abs(nh - H) <= 4) return;
     const oldW = W, oldH = H, oldBG = BG, oldFG = FG;
     applySize();
     if (!built) return;
-    rebuildAll(oldBG, oldFG, oldW, oldH);
+    const now = performance.now() / 1000;
+    FG = buildGlyphTargets();
+    if (oldFG) {
+      /* 旧段位移/速度按新旧字格比迁移到新段，保持运动连续 */
+      const ratio = FG.s / oldFG.s;
+      for (let i = 0; i < FG.n; i++) {
+        const [dx, vx] = pwSpr(oldFG.dx[i], oldFG.vx[i], Math.max(0, now - oldFG.t0));
+        const [dy, vy] = pwSpr(oldFG.dy[i], oldFG.vy[i], Math.max(0, now - oldFG.t0));
+        FG.dx[i] = dx * ratio; FG.dy[i] = dy * ratio;
+        FG.vx[i] = vx * ratio; FG.vy[i] = vy * ratio;
+      }
+      FG.t0 = now;
+    } else scatterIntro(FG);
+    BG = buildBackgroundLayer();
+    migrateBG(BG, oldBG, oldW ? W / oldW : 1, oldH ? H / oldH : 1);
+    bgAwake = true; idleFrames = 0; fgIdleFrames = 0;
     draw();
     wake();
   }
@@ -414,9 +446,9 @@ export function initHeroParticles() {
     } catch (err) { signalParticles(false); return; } // 采样失败：保持静态图回退
     built = true;
     applySize();
-    computeGlyph();
+    FG = buildGlyphTargets();
+    scatterIntro(FG);
     BG = buildBackgroundLayer();
-    FG = buildForeground();
     fallback.classList.add('particles-on');
     bgAwake = true;
     draw();
