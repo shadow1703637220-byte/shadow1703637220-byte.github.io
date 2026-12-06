@@ -1,147 +1,172 @@
-// Aven's small Web Audio sound palette. Reference analysis: docs/sound-design.md.
+// ================================================================
+// 合成界面音效（2026-12-07 重写）：WebAudio 全合成、零音频文件。
+// 语义分工——hover=tick（极轻）、click=release、返回=droplet、
+// 开关=toggle、按下=press（极轻触感）；站点各组件另有专属音色
+// （纸/木/快门/终端/拨弦等），触发覆盖与旧版逐项对齐、只增不减。
+// 声音常开：第 11 轮已删除开关按钮，本模块不提供任何界面开关，
+// 仅保留内部 setSoundEnabled() 供调试，不接界面。
+// 全局捕获监听：作用于链接/按钮/选择/开关/角色按钮等可交互元素；
+// 悬停 150ms 全局节流且同一元素重复进入不重发；拖拽超过 6px 视
+// 为拖拽不发 click 声；键盘触发的 click（detail=0）不发声；元素
+// 可用 data-ui-sound="<音色名>" 指定 click 音、="none" 禁声。
+// ================================================================
 import './sound.css';
 
-const AudioEngine = window.AudioContext || window.webkitAudioContext;
-// Sound is always on; there is no toggle control or persisted off state.
-const enabled = true;
-let context, master, noise, initialized = false, revision = 0;
-const active = new Set();
-const lastPlayed = new Map();
+const AC = window.AudioContext || window.webkitAudioContext;
+let ctx = null, master = null, noiseBuf = null;
+let enabled = true;
+let booted = false;
+let rev = 0;
+const live = new Set();
+const lastAt = new Map();
 
-function unlock() {
-  if (!AudioEngine || !enabled || document.hidden) return;
+export function setSoundEnabled(value) { enabled = !!value; if (!enabled) hush(); }
+
+function openAudio() {
+  if (!AC || !enabled || document.hidden) return;
   try {
-    if (!context) {
-      context = new AudioEngine({ latencyHint: 'interactive' });
-      master = context.createGain(); master.gain.value = .45;
-      const compressor = context.createDynamicsCompressor();
-      compressor.threshold.value = -20; compressor.knee.value = 12;
-      compressor.ratio.value = 5; compressor.attack.value = .003; compressor.release.value = .18;
-      master.connect(compressor).connect(context.destination);
-      noise = context.createBuffer(1, context.sampleRate, context.sampleRate);
-      const samples = noise.getChannelData(0);
-      for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+    if (!ctx) {
+      ctx = new AC({ latencyHint: 'interactive' });
+      master = ctx.createGain(); master.gain.value = .4;
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -18; comp.knee.value = 14;
+      comp.ratio.value = 6; comp.attack.value = .003; comp.release.value = .16;
+      master.connect(comp).connect(ctx.destination);
+      noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+      const data = noiseBuf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
     }
-    if (context.state !== 'running') context.resume().catch(() => {});
-  } catch { /* Audio must never interrupt navigation. */ }
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  } catch { /* 音频不可用时静默，绝不打断页面 */ }
 }
 
-function stop() {
-  revision++;
-  active.forEach(source => { try { source.stop(); } catch { /* Already ended. */ } });
+function hush() {
+  rev++;
+  live.forEach(src => { try { src.stop(); } catch { /* 已结束 */ } });
 }
 
-function voice(time, pan, { from = 700, to = from, duration = .07, gain = .1, delay = 0, texture = false, type = 'sine', attack = .003, filterType = 'bandpass', q = 1.5 } = {}) {
-  const start = time + delay;
-  const source = texture ? context.createBufferSource() : context.createOscillator();
-  const envelope = context.createGain();
-  const nodes = [source, envelope];
-  if (texture) {
-    source.buffer = noise;
-    const filter = context.createBiquadFilter();
-    filter.type = filterType; filter.Q.value = q;
-    filter.frequency.setValueAtTime(from, start);
-    filter.frequency.exponentialRampToValueAtTime(to, start + duration);
-    source.connect(filter).connect(envelope); nodes.push(filter);
+/* ---- 声部：k='t' 正弦/三角/方波音高层，k='n' 滤波噪声层 ----
+   f 起始频率，f2 滑音终点，d 时长，g 峰值，at 延迟，q 滤波 Q，
+   lp=true 时噪声走低通（默认带通），a 包络爬升时间。 */
+function layer(spec, when, pan, tuning, vol) {
+  const start = when + (spec.at || 0);
+  const dur = spec.d;
+  const out = ctx.createGain();
+  out.gain.setValueAtTime(.0001, start);
+  out.gain.exponentialRampToValueAtTime(Math.max(.0002, spec.g * vol), start + (spec.a || .002));
+  out.gain.exponentialRampToValueAtTime(.0001, start + dur);
+  let head;
+  if (spec.k === 'n') {
+    head = ctx.createBufferSource(); head.buffer = noiseBuf; head.loop = true;
+    const filter = ctx.createBiquadFilter();
+    filter.type = spec.lp ? 'lowpass' : 'bandpass';
+    filter.Q.value = spec.q ?? 1.2;
+    filter.frequency.setValueAtTime(spec.f * tuning, start);
+    if (spec.f2) filter.frequency.exponentialRampToValueAtTime(spec.f2 * tuning, start + dur);
+    head.connect(filter).connect(out);
   } else {
-    source.type = type;
-    source.frequency.setValueAtTime(from, start);
-    source.frequency.exponentialRampToValueAtTime(to, start + duration);
-    source.connect(envelope);
+    head = ctx.createOscillator(); head.type = spec.type || 'sine';
+    head.frequency.setValueAtTime(spec.f * tuning, start);
+    if (spec.f2) head.frequency.exponentialRampToValueAtTime(spec.f2 * tuning, start + dur);
+    head.connect(out);
   }
-  envelope.gain.setValueAtTime(.0001, start);
-  envelope.gain.exponentialRampToValueAtTime(gain, start + attack);
-  envelope.gain.exponentialRampToValueAtTime(.0001, start + duration);
-  if (context.createStereoPanner) {
-    const panner = context.createStereoPanner(); panner.pan.value = pan;
-    envelope.connect(panner).connect(master); nodes.push(panner);
-  } else envelope.connect(master);
-  active.add(source);
-  source.onended = () => { active.delete(source); nodes.forEach(node => node.disconnect()); };
-  if (texture) source.start(start, Math.random() * .5);
-  else source.start(start);
-  source.stop(start + duration + .015);
+  if (ctx.createStereoPanner) {
+    const panner = ctx.createStereoPanner(); panner.pan.value = pan;
+    out.connect(panner).connect(master);
+  } else out.connect(master);
+  live.add(head);
+  head.onended = () => { live.delete(head); try { out.disconnect(); } catch { /* 已断开 */ } };
+  if (spec.k === 'n') head.start(start, Math.random() * .4); else head.start(start);
+  head.stop(start + dur + .02);
 }
 
-// Distinct materials and envelopes, with harmonic pitches shared across the site.
-const pluck = (frequency, gain = .085, delay = 0) => [
-  { from: frequency, type: 'triangle', duration: .2, gain, delay },
-  { from: frequency * 2, duration: .075, gain: gain * .2, delay },
+const pluck = (f, g = .08, at = 0) => [
+  { k: 't', type: 'triangle', f, d: .2, g, at },
+  { k: 't', f: f * 2, d: .075, g: g * .2, at },
 ];
-const glass = (frequency, gain = .075) => [
-  { from: frequency, duration: .36, gain },
-  { from: frequency * 2.76, duration: .15, gain: gain * .22 },
-  { from: frequency * 4.07, duration: .07, gain: gain * .1 },
+const glass = (f, g = .07) => [
+  { k: 't', f, d: .36, g },
+  { k: 't', f: f * 2.76, d: .15, g: g * .22 },
+  { k: 't', f: f * 4.07, d: .07, g: g * .1 },
 ];
-const palette = {
-  hover: [{ texture: true, from: 5600, duration: .012, gain: .045 }],
-  tap: [{ from: 710, to: 470, duration: .065, gain: .14 }, { texture: true, from: 1800, duration: .014, gain: .055 }],
-  open: [{ from: 520, to: 880, duration: .11, gain: .14 }, { texture: true, from: 3000, to: 6200, duration: .085, gain: .035 }],
-  close: [{ from: 780, to: 430, duration: .11, gain: .13 }],
-  flip: [{ texture: true, from: 2600, to: 5400, duration: .065, gain: .13 }, { texture: true, from: 4200, to: 2400, duration: .045, delay: .035, gain: .07 }],
-  toggle: [{ from: 660, to: 990, duration: .07, gain: .13 }, { texture: true, from: 4200, duration: .012, gain: .08 }],
-  key: [{ texture: true, from: 3200, duration: .012, gain: .085 }, { from: 1650, duration: .01, gain: .018 }],
-  drop: [{ from: 460, to: 340, duration: .065, gain: .13 }, { texture: true, from: 1400, duration: .035, gain: .1 }],
-  success: [{ from: 659.25, duration: .32, gain: .1 }, { from: 987.77, delay: .085, duration: .38, gain: .09 }],
-  reset: [{ from: 440, to: 880, type: 'triangle', duration: .13, gain: .07 }, { from: 1318.51, delay: .12, duration: .22, gain: .065 }],
-  'nav-hover': pluck(392, .065),
-  navigate: [...pluck(392), ...pluck(587.33, .065, .065)],
-  'project-hover': glass(659.25, .055),
-  project: [...glass(659.25), ...pluck(987.77, .07, .085)],
-  'paper-hover': [{ texture: true, from: 1700, to: 3300, duration: .08, attack: .015, gain: .075, q: .6 }],
-  paper: [{ texture: true, from: 900, to: 3400, duration: .16, attack: .025, gain: .14, q: .5 }, { texture: true, from: 2800, to: 1200, duration: .1, delay: .065, gain: .08, q: .7 }],
-  'wood-hover': [{ from: 370, to: 290, duration: .045, gain: .1 }, { texture: true, from: 1100, duration: .025, gain: .07, q: 4 }],
-  wood: [{ from: 310, to: 170, duration: .09, gain: .16 }, { texture: true, from: 880, duration: .045, gain: .12, q: 3 }],
-  'camera-hover': [{ texture: true, from: 2400, duration: .018, gain: .1 }, { texture: true, from: 1600, duration: .025, delay: .04, gain: .06 }],
-  shutter: [{ texture: true, from: 3200, duration: .025, gain: .18, q: 2 }, { texture: true, from: 1400, duration: .045, delay: .065, gain: .15 }, { from: 180, duration: .03, delay: .065, gain: .07 }],
-  'terminal-hover': [{ from: 880, type: 'square', duration: .026, gain: .022 }],
-  boot: [{ from: 440, type: 'square', duration: .055, gain: .03 }, { from: 880, type: 'square', duration: .07, delay: .075, gain: .025 }],
-  enter: [{ texture: true, from: 1500, duration: .025, gain: .12 }, { from: 523.25, type: 'square', duration: .045, delay: .04, gain: .025 }],
-  erase: [{ texture: true, from: 1800, to: 850, duration: .04, gain: .1 }],
-  error: [{ from: 220, type: 'triangle', duration: .08, gain: .1 }, { from: 164.81, type: 'triangle', duration: .12, delay: .09, gain: .08 }],
-  'menu-open': [{ texture: true, from: 450, to: 2400, duration: .23, attack: .055, gain: .12, q: .6 }, { from: 196, to: 293.66, duration: .15, gain: .09 }],
-  'menu-close': [{ texture: true, from: 2400, to: 450, duration: .18, attack: .025, gain: .11, q: .6 }],
-  'switch-hover': [{ texture: true, from: 4200, duration: .008, gain: .09, q: 3 }],
-  'switch-grid': [{ texture: true, from: 3300, duration: .015, gain: .15, q: 3 }, { texture: true, from: 4800, duration: .012, delay: .045, gain: .1, q: 3 }],
-  'switch-list': [{ texture: true, from: 2200, duration: .018, gain: .14, q: 3 }, { from: 260, duration: .025, gain: .09 }],
-  'contact-hover': [{ from: 740, to: 1110, duration: .065, gain: .065 }],
-  contact: [...pluck(523.25), ...pluck(659.25, .075, .075), ...pluck(783.99, .065, .15)],
-  send: [{ texture: true, from: 900, to: 4800, duration: .16, attack: .025, gain: .09 }, { from: 600, to: 1200, duration: .13, gain: .075 }],
-  locate: [{ from: 880, duration: .2, attack: .008, gain: .1 }, { from: 1760, duration: .26, delay: .07, gain: .035 }],
-  'soft-close': [{ texture: true, filterType: 'lowpass', from: 650, to: 300, duration: .13, attack: .012, gain: .16 }],
+
+/* 音色表：语义核心（tick/press/release/droplet/toggle/page/
+   success/error）＋站点专属音色（与旧版触发覆盖逐项对齐）。 */
+const PALETTE = {
+  tick: [{ k: 'n', f: 5400, q: 1.8, d: .018, g: .05 }],
+  press: [{ k: 'n', f: 1700, q: 1.4, d: .02, g: .055 }],
+  release: [{ k: 'n', f: 4600, q: 1.8, d: .016, g: .06 }, { k: 't', f: 3200, d: .05, g: .012, at: .006 }],
+  droplet: [{ k: 't', f: 1150, f2: 540, d: .16, g: .07 }],
+  toggle: [{ k: 'n', f: 2300, q: 1.6, d: .016, g: .055 }, { k: 'n', f: 3900, q: 1.6, d: .02, g: .045, at: .024 }],
+  page: [{ k: 'n', lp: true, f: 1800, d: .08, g: .09 }, { k: 't', f: 2350, d: .045, g: .015, at: .07 }],
+  success: [{ k: 't', f: 880, d: .09, g: .05 }, { k: 't', f: 1108.73, d: .1, g: .05, at: .06 }, { k: 't', f: 1318.51, d: .18, g: .06, at: .12 }],
+  error: [{ k: 't', type: 'triangle', f: 330, d: .09, g: .05 }, { k: 't', type: 'triangle', f: 261.63, d: .14, g: .045, at: .085 }],
+  hover: [{ k: 'n', f: 5600, d: .012, g: .04 }],
+  tap: [{ k: 't', f: 700, f2: 460, d: .06, g: .1 }, { k: 'n', f: 1800, d: .014, g: .04 }],
+  open: [{ k: 't', f: 520, f2: 880, d: .11, g: .11 }, { k: 'n', f: 3000, f2: 6200, d: .085, g: .03 }],
+  close: [{ k: 't', f: 780, f2: 430, d: .11, g: .1 }],
+  flip: [{ k: 'n', f: 2600, f2: 5400, d: .065, g: .1 }, { k: 'n', f: 4200, f2: 2400, d: .045, g: .055, at: .035 }],
+  key: [{ k: 'n', f: 3200, d: .012, g: .07 }, { k: 't', f: 1650, d: .01, g: .015 }],
+  erase: [{ k: 'n', f: 1800, f2: 850, d: .04, g: .08 }],
+  drop: [{ k: 't', f: 460, f2: 340, d: .065, g: .11 }, { k: 'n', f: 1400, d: .035, g: .08 }],
+  reset: [{ k: 't', type: 'triangle', f: 440, f2: 880, d: .13, g: .06 }, { k: 't', f: 1318.51, d: .22, g: .05, at: .12 }],
+  'nav-hover': pluck(392, .06),
+  navigate: [...pluck(392), ...pluck(587.33, .06, .065)],
+  'project-hover': glass(659.25, .05),
+  project: [...glass(659.25), ...pluck(987.77, .065, .085)],
+  'paper-hover': [{ k: 'n', f: 1700, f2: 3300, d: .08, g: .06, q: .6, a: .015 }],
+  paper: [{ k: 'n', f: 900, f2: 3400, d: .16, g: .12, q: .5, a: .025 }, { k: 'n', f: 2800, f2: 1200, d: .1, g: .07, q: .7, at: .065 }],
+  'wood-hover': [{ k: 't', f: 370, f2: 290, d: .045, g: .09 }, { k: 'n', f: 1100, d: .025, g: .06, q: 4 }],
+  wood: [{ k: 't', f: 310, f2: 170, d: .09, g: .14 }, { k: 'n', f: 880, d: .045, g: .1, q: 3 }],
+  'camera-hover': [{ k: 'n', f: 2400, d: .018, g: .085 }, { k: 'n', f: 1600, d: .025, g: .05, at: .04 }],
+  shutter: [{ k: 'n', f: 3200, d: .025, g: .15, q: 2 }, { k: 'n', f: 1400, d: .045, g: .12, at: .065 }, { k: 't', f: 180, d: .03, g: .06, at: .065 }],
+  'terminal-hover': [{ k: 't', type: 'square', f: 880, d: .026, g: .02 }],
+  boot: [{ k: 't', type: 'square', f: 440, d: .055, g: .027 }, { k: 't', type: 'square', f: 880, d: .07, g: .022, at: .075 }],
+  enter: [{ k: 'n', f: 1500, d: .025, g: .1 }, { k: 't', type: 'square', f: 523.25, d: .045, g: .022, at: .04 }],
+  'menu-open': [{ k: 'n', f: 450, f2: 2400, d: .23, g: .1, q: .6, a: .055 }, { k: 't', f: 196, f2: 293.66, d: .15, g: .08 }],
+  'menu-close': [{ k: 'n', f: 2400, f2: 450, d: .18, g: .095, q: .6, a: .025 }],
+  'switch-hover': [{ k: 'n', f: 4200, d: .008, g: .075, q: 3 }],
+  'switch-grid': [{ k: 'n', f: 3300, d: .015, g: .12, q: 3 }, { k: 'n', f: 4800, d: .012, g: .085, q: 3, at: .045 }],
+  'switch-list': [{ k: 'n', f: 2200, d: .018, g: .11, q: 3 }, { k: 't', f: 260, d: .025, g: .075 }],
+  'contact-hover': [{ k: 't', f: 740, f2: 1110, d: .065, g: .055 }],
+  contact: [...pluck(523.25), ...pluck(659.25, .07, .075), ...pluck(783.99, .06, .15)],
+  send: [{ k: 'n', f: 900, f2: 4800, d: .16, g: .075, a: .025 }, { k: 't', f: 600, f2: 1200, d: .13, g: .06 }],
+  locate: [{ k: 't', f: 880, d: .2, g: .085, a: .008 }, { k: 't', f: 1760, d: .26, g: .03, at: .07 }],
+  'soft-close': [{ k: 'n', lp: true, f: 650, f2: 300, d: .13, g: .13, a: .012 }],
 };
 
 export async function playSound(name, x, { pitch = 1, volume = 1, hover = false, variation = false } = {}) {
-  if (!enabled || !context || document.hidden || !palette[name]) return;
+  if (!enabled || !ctx || document.hidden || !PALETTE[name]) return;
   const now = performance.now();
   const channel = hover ? 'hover' : name;
-  if (now - (lastPlayed.get(channel) ?? -Infinity) < (hover ? 110 : 45)) return;
-  lastPlayed.set(channel, now);
-  const token = revision;
+  /* 悬停全局 150ms 节流；其余同名音 45ms 防连发 */
+  if (now - (lastAt.get(channel) ?? -Infinity) < (hover ? 150 : 45)) return;
+  lastAt.set(channel, now);
+  const token = rev;
   try {
-    if (context.state !== 'running') await context.resume();
-    if (!enabled || document.hidden || token !== revision || context.state !== 'running') return;
+    if (ctx.state !== 'running') await ctx.resume();
+    if (!enabled || document.hidden || token !== rev || ctx.state !== 'running') return;
     const pan = Number.isFinite(x) ? Math.max(-.55, Math.min(.55, (x / innerWidth * 2 - 1) * .55)) : 0;
-    const time = context.currentTime + .005;
     const tuning = pitch * (variation ? .96 + Math.random() * .08 : 1);
-    palette[name].forEach(note => voice(time, pan, {
-      ...note, from: note.from * tuning, to: (note.to ?? note.from) * tuning,
-      gain: note.gain * volume,
-    }));
-  } catch { /* Unsupported or interrupted audio remains silent. */ }
+    const when = ctx.currentTime + .004;
+    PALETTE[name].forEach(spec => layer(spec, when, pan, tuning, volume));
+  } catch { /* 音频异常保持静默 */ }
 }
 
-function interactionSound(target) {
+/* ---- 触发路由：与旧版 interactionSound 逐项对齐，通用兜底换成
+   新语义（hover=tick / click=release），新增返回 droplet 与开关
+   toggle 两条分流。 ---- */
+function profileFor(target) {
   const profile = (hover, click, pitch = 1) => ({ hover, click, pitch });
+  if (target.closest('[data-sound="back"]') || target.matches('.back-link')) return profile('tick', 'droplet');
+  if (target.matches('input[type="checkbox"], input[type="radio"], [role="switch"]')) return profile('tick', 'toggle');
   if (target.matches('.project-folder, .case-next')) {
     const cards = [...document.querySelectorAll('.project-folder')];
     const index = target.matches('.case-next') ? cards.findIndex(card => card.hash === target.hash) : cards.indexOf(target);
     return profile('project-hover', 'project', [1, 1.1892, 1.4983, 1.7818][Math.max(0, index)] ?? 1);
   }
   if (target.matches('.menu-toggle')) return profile('wood-hover', target.getAttribute('aria-expanded') === 'true' ? 'menu-close' : 'menu-open');
-  if (target.matches('[data-view]')) {
-    return profile('switch-hover', target.dataset.view === 'grid' ? 'switch-grid' : 'switch-list');
-  }
+  if (target.matches('[data-view]')) return profile('switch-hover', target.dataset.view === 'grid' ? 'switch-grid' : 'switch-list');
   if (target.matches('.book-item')) return profile('paper-hover', 'paper');
   if (target.matches('.photo-print, [data-window="desk-portrait"]')) return profile('camera-hover', 'shutter');
   if (target.matches('.photo-controls button, [data-window="desk-note"]') || target.closest('.journal')) return profile('paper-hover', 'paper');
@@ -159,43 +184,71 @@ function interactionSound(target) {
     const section = ['#home', '#about', '#desk', '#work', '#footprints', '#blog', '#contact'].indexOf(target.hash);
     return profile('nav-hover', 'navigate', [1, 1.1225, 1.2599, 1.4983, 1.6818, 2, 2.245][Math.max(0, section)]);
   }
-  return profile('hover', 'tap');
+  return profile('tick', 'release');
+}
+
+const UI_SEL = 'a[href], button, select, input[type="checkbox"], input[type="radio"], [role="button"], [role="menuitem"], [role="switch"], [role="tab"], [data-ui-sound], .bfan-card';
+
+function resolveTarget(event) {
+  const el = event.target && event.target.closest ? event.target.closest(UI_SEL) : null;
+  if (!el || el.disabled || el.matches('.desk-handle') || el.closest('[inert]')) return null;
+  return el;
+}
+function soundDirective(el) {
+  const holder = el.closest('[data-ui-sound]');
+  return holder ? holder.getAttribute('data-ui-sound') : null;
 }
 
 export function initSound() {
-  if (initialized || !AudioEngine) return;
-  initialized = true;
-  ['pointerdown', 'pointerup', 'keydown', 'click'].forEach(type => document.addEventListener(type, event => {
-    if (event.isTrusted) unlock();
+  if (booted || !AC) return;
+  booted = true;
+  ['pointerdown', 'keydown', 'click'].forEach(type => document.addEventListener(type, event => {
+    if (event.isTrusted) openAudio();
   }, { capture: true, passive: true }));
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { stop(); context?.suspend().catch(() => {}); }
+    if (document.hidden) { hush(); ctx?.suspend().catch(() => {}); }
   });
-  addEventListener('pagehide', stop);
+  addEventListener('pagehide', hush);
 
-  /* .bfan-card：第五轮反馈时扇形卡里的双版本/平台卡是 div[role=button]
-     （非 a/button），委托匹配不到、唯独这类卡没音效，故把 .bfan-card
-     一并纳入委托；第六轮起扇形卡已全改回 <a> 平台卡，此项保留兜底。 */
-  const hoverTargets = 'a[href], button:not(.desk-handle), .bfan-card';
   document.addEventListener('pointerover', event => {
     if (event.pointerType !== 'mouse' || !event.isTrusted) return;
-    const target = event.target.closest(hoverTargets);
-    if (!target || target.disabled || target.contains(event.relatedTarget) || target.closest('[inert]')) return;
-    // Only hover after a gesture has unlocked audio; never queue hover sounds.
-    if (context?.state === 'running') {
-      const profile = interactionSound(target);
-      playSound(profile.hover, event.clientX, { pitch: profile.pitch, hover: true });
+    const target = resolveTarget(event);
+    if (!target || target.contains(event.relatedTarget)) return;
+    if (soundDirective(target) === 'none') return;
+    /* 仅在已有手势解锁音频后才发悬停声，从不排队补发 */
+    if (ctx?.state === 'running') {
+      const profile = profileFor(target);
+      if (profile.hover) playSound(profile.hover, event.clientX, { pitch: profile.pitch, hover: true });
     }
   }, { passive: true });
+
+  let downAt = null;
+  document.addEventListener('pointerdown', event => {
+    if (!event.isTrusted || event.pointerType !== 'mouse') return;
+    downAt = { x: event.clientX, y: event.clientY };
+    const target = resolveTarget(event);
+    if (target && soundDirective(target) !== 'none' && ctx?.state === 'running') {
+      playSound('press', event.clientX, { volume: .7 });
+    }
+  }, { capture: true, passive: true });
+
   document.addEventListener('click', event => {
     if (!event.isTrusted || event.button !== 0) return;
-    const target = event.target.closest('a[href], button, .bfan-card');
-    if (!target || target.disabled || target.closest('[inert]') || target.matches('.desk-handle')) return;
-    const profile = interactionSound(target);
-    if (profile.click) playSound(profile.click, event.detail ? event.clientX : undefined, { pitch: profile.pitch });
+    if (event.detail === 0) return; /* 键盘触发的 click 不发声 */
+    if (downAt && Math.hypot(event.clientX - downAt.x, event.clientY - downAt.y) > 6) { downAt = null; return; }
+    downAt = null;
+    const target = resolveTarget(event);
+    if (!target) return;
+    const directive = soundDirective(target);
+    if (directive === 'none') return;
+    if (directive && PALETTE[directive]) { playSound(directive, event.clientX); return; }
+    const profile = profileFor(target);
+    if (profile.click) playSound(profile.click, event.clientX, { pitch: profile.pitch });
   }, { capture: true });
+
   document.querySelectorAll('dialog').forEach(dialog => dialog.addEventListener('close', () => playSound(dialog.matches('.photo-viewer') ? 'paper' : 'soft-close')));
-  document.querySelector('#desk-command').addEventListener('keydown', event => {
+  const deskCommand = document.querySelector('#desk-command');
+  if (deskCommand) deskCommand.addEventListener('keydown', event => {
     if (!event.isTrusted || event.repeat || event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.key.length === 1) playSound('key', undefined, { variation: true });
     else if (event.key === 'Backspace') playSound('erase', undefined, { variation: true });

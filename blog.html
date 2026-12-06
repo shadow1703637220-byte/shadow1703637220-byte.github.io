@@ -7,6 +7,24 @@
     <meta name="description" content="Aven溺心海的本站博客：认知、学习，和把一件事真正做成的全过程。" />
     <link rel="stylesheet" href="/style.css" />
     <link rel="stylesheet" href="/journal-lab.css" />
+    <style>
+      /* 博客共享元素转场（2026-12-07）：与文章页 post.html 跨文档
+         View Transitions——被点卡片的标题/封面与文章页同名元素由
+         浏览器自动补间位置与尺寸。全组 .52s cubic-bezier(.22,1,.36,1)；
+         标题单独接力淡变（旧 .16s 淡出、新延迟 .16s 后 .24s 淡入）；
+         reduced-motion 时全部压到 1ms。不支持的浏览器即普通跳转。 */
+      @view-transition { navigation: auto; }
+      ::view-transition-group(*) { animation-duration: .52s; animation-timing-function: cubic-bezier(.22, 1, .36, 1); }
+      ::view-transition-old(aven-post-title) { animation: aven-title-out .16s ease-out both; }
+      ::view-transition-new(aven-post-title) { animation: aven-title-in .24s ease-out .16s both; }
+      @keyframes aven-title-out { to { opacity: 0; } }
+      @keyframes aven-title-in { from { opacity: 0; } }
+      @media (prefers-reduced-motion: reduce) {
+        ::view-transition-group(*),
+        ::view-transition-old(aven-post-title),
+        ::view-transition-new(aven-post-title) { animation-duration: 1ms; animation-delay: 0s; }
+      }
+    </style>
     <script src="/page-wipe.js"></script>
   </head>
   <body class="blog-page">
@@ -43,15 +61,49 @@
       list.replaceChildren(...posts.map(post => {
         /* 本站文章按 slug 指向通用文章页（2026-12-07）：/admin/ 新建
            文章发布即成页；无 slug 的老条目退回 url 字段。外链条目
-           （blogger/x）已被上面的过滤排除，其 url 不在此处使用。 */
-        const link = document.createElement('a'); link.href = post.slug ? `/blog/post.html?slug=${encodeURIComponent(post.slug)}` : post.url; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.className = 'blog-row';
+           （blogger/x）已被上面的过滤排除，其 url 不在此处使用。
+           共享转场（同日续）：slug 链接改同标签打开并挂 data-no-wipe
+           ——跨文档 View Transitions 只在同标签导航时发生，page-wipe
+           见 data-no-wipe 放行，这类导航只走共享转场；无 slug 退回
+           url 的老条目维持新标签打开、行为不变。 */
+        const link = document.createElement('a');
         const title = document.createElement('h3'); title.textContent = post.title;
         const desc = document.createElement('p'); desc.className = 'blog-row-desc'; desc.textContent = post.description;
         const foot = document.createElement('p'); foot.className = 'blog-row-foot'; foot.textContent = site.readMoreLabel || '阅读全文 ↗';
-        link.append(title, desc, foot);
+        if (post.slug) {
+          link.href = `/blog/post.html?slug=${encodeURIComponent(post.slug)}`;
+          link.setAttribute('data-no-wipe', '');
+        } else {
+          link.href = post.url; link.target = '_blank'; link.rel = 'noopener noreferrer';
+        }
+        /* 封面（2026-12-07）：条目带 cover 时行右列加封面图；无 cover
+           的条目 DOM 与此前逐字一致（纯文字行）。 */
+        if (post.cover) {
+          link.className = 'blog-row has-cover';
+          const textCol = document.createElement('div'); textCol.className = 'blog-row-text';
+          textCol.append(title, desc, foot);
+          const coverBox = document.createElement('span'); coverBox.className = 'blog-row-cover';
+          const img = document.createElement('img'); img.src = post.cover; img.alt = ''; img.loading = 'lazy';
+          coverBox.append(img);
+          link.append(textCol, coverBox);
+        } else {
+          link.className = 'blog-row';
+          link.append(title, desc, foot);
+        }
         return link;
       }));
       if (!posts.length) list.textContent = site.blogEmptyText || '还没有文章，正在写第一篇。';
+      /* 转场命名（捕获阶段、导航发生前）：只给被点中的这一张卡的
+         标题/封面赋 view-transition-name，与文章页同名元素配对；
+         其余卡片不带名，避免重名。 */
+      list.addEventListener('click', event => {
+        const row = event.target.closest ? event.target.closest('.blog-row') : null;
+        if (!row) return;
+        const title = row.querySelector('h3');
+        if (title) title.style.viewTransitionName = 'aven-post-title';
+        const cover = row.querySelector('.blog-row-cover img');
+        if (cover) cover.style.viewTransitionName = 'aven-post-cover';
+      }, true);
     </script>
   </body>
 </html>
