@@ -10,12 +10,19 @@
    聚合，指针 60px 内位置推开（最大 26px），点击给全体 ±130px/s
    随机冲量迸散后重组，速度越快色相偏移越多、越亮，'lighter'
    发光混合；不在字上的点停在外圈椭圆（不透明度 0.18）。
-   本站适配：字形只保留 aven（原字库无小写与 V，按同一 5×7 点阵
+   本站适配：aven 用点阵字库（原字库无小写与 V，按同一 5×7 点阵
    风格补 a/v/e/n 四个小写字形）；演示的定时指针路径/自动换词
    改为真实指针与点击；字格尺寸按画布等比放大（原演示 539×208、
    字格 12px，本站字格 = 目标字宽/23），推开半径/冲量/速度归一
    同步按字格比例缩放；配色取本站星空蓝紫色系（色相 218–256，
    速度使其向青偏移并提亮），字上点不透明度 0.95 保可读性。
+   2026-12-06 补点击换词（原效本有换词，本站词表 aven ⇄ 溺心海）：
+   点击先结算现位现速、换目标点、再叠冲量迸散，弹簧聚成新词；
+   溺心海是汉字、5×7 点阵塞不下笔画，改用真实字体渲染采样
+   （离屏 canvas 画字→按 alpha 采样）生成目标点，点距/点径与
+   aven 点阵同量级、总宽相当；两词点数不等时多余点停外圈、
+   缺的从停靠圈补进，总点数守恒；0.4 秒内连点只换词不叠冲量。
+   背景压暗区随当前词的包围盒走（换词时按新盒重算背景颜色分组）。
    画布限定在 .hero-stage 内、图源用本站 /assets/hero-starry-wide.png
    （与 .hero-portrait 同一张）、hero 滚出视口时整层停摆。
    图片加载失败或 prefers-reduced-motion 时不启用粒子，
@@ -58,7 +65,10 @@ const PW_FONT = {
   e: ['00000', '00000', '01110', '10001', '11111', '10000', '01110'],
   n: ['00000', '00000', '10110', '11001', '10001', '10001', '10001'],
 };
-const PW_WORD = 'aven';
+/* 词表：点击在 aven ⇄ 溺心海 间切换，起始aven（下标 0） */
+const PW_WORDS = ['aven', '溺心海'];
+/* 采样词（溺心海）的目标点数区间：与 aven 的 459 同量级 */
+const PW_TXT_MIN = 340, PW_TXT_MAX = 540;
 
 /* 与原码相同的确定性 hash（uxmotion 公共包） */
 const pwHash = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
@@ -101,19 +111,80 @@ export function initHeroParticles() {
   /* ---------------- 字形层（#1-095）：目标点阵 ---------------- */
   let FG = null; // { n, cell, s, dot, tx, ty, on, hue, t0, dx, dy, vx, vy }
   let clickSeed = 0;
+  let wordIdx = 0;        // 当前词在 PW_WORDS 中的下标
+  let lastSwitchAt = -1;  // 上次换词时刻（秒），连点防叠冲量用
 
-  function buildGlyphTargets() {
-    const cols = PW_WORD.length * 6 - 1;
-    let cell = Math.min(W * 0.66, 1000) / cols;
-    cell = Math.min(cell, H * 0.52 / 7);
-    const s = cell / 12;
+  /* aven：5×7 点阵字库拼字（每字格像素 3×3 点），返回目标点集 */
+  function dotMatrixPoints(cell) {
+    const word = PW_WORDS[0];
+    const cols = word.length * 6 - 1;
     const x0 = W / 2 - cols * cell / 2, y0 = H / 2 - 7 * cell / 2;
     const pts = [];
-    Array.from(PW_WORD).forEach((ch, li) => PW_FONT[ch].forEach((row, r) => Array.from(row).forEach((b, c) => {
+    Array.from(word).forEach((ch, li) => PW_FONT[ch].forEach((row, r) => Array.from(row).forEach((b, c) => {
       if (b !== '1') return;
       for (let a = 0; a < 3; a++) for (let bb = 0; bb < 3; bb++)
         pts.push([x0 + (li * 6 + c) * cell + cell / 6 + a * cell / 3, y0 + r * cell + cell / 6 + bb * cell / 3]);
     })));
+    return pts;
+  }
+  /* 溺心海：真实字体渲染采样——离屏 canvas 画字后按 alpha 网格采样，
+     点距与 aven 点阵同量级（目标空间 ≈ cell/3），墨迹盒等比映射到
+     与 aven 相当的总宽（23 字格）、高不超过 7 字格，居中排布。
+     采样失败（字体不可用等）返回 null，调用方回退点阵词，不许糊字。 */
+  function sampleTextPoints(word, cell) {
+    try {
+      const fs = 320;
+      const off = document.createElement('canvas');
+      let g = off.getContext('2d', { willReadFrequently: true });
+      if (!g) return null;
+      const font = '700 ' + fs + 'px "PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","Noto Sans CJK SC",sans-serif';
+      g.font = font;
+      const tw = Math.max(1, Math.ceil(g.measureText(word).width));
+      off.width = tw + 48; off.height = Math.round(fs * 1.5);
+      g = off.getContext('2d', { willReadFrequently: true });
+      if (!g) return null;
+      g.font = font; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#ffffff';
+      g.fillText(word, 24, off.height / 2);
+      const iw = off.width, ih = off.height;
+      const data = g.getImageData(0, 0, iw, ih).data;
+      let bx0 = iw, by0 = ih, bx1 = -1, by1 = -1;
+      for (let y = 0; y < ih; y++) for (let x = 0; x < iw; x++) {
+        if (data[(y * iw + x) * 4 + 3] > 128) {
+          if (x < bx0) bx0 = x; if (x > bx1) bx1 = x;
+          if (y < by0) by0 = y; if (y > by1) by1 = y;
+        }
+      }
+      if (bx1 < 0) return null;
+      const inkW = bx1 - bx0 + 1, inkH = by1 - by0 + 1;
+      const scale = Math.min(23 * cell / inkW, 7 * cell / inkH);
+      const icx = (bx0 + bx1) / 2, icy = (by0 + by1) / 2;
+      /* 步长自适应：先按点距 cell/3 采样，点数越界就按 sqrt 比修正重采 */
+      let step = Math.max(2, cell / 3 / scale);
+      let pts = null;
+      for (let attempt = 0; attempt < 4; attempt++) {
+        pts = [];
+        for (let y = by0 + step / 2; y <= by1; y += step)
+          for (let x = bx0 + step / 2; x <= bx1; x += step) {
+            const xi = Math.round(x), yi = Math.round(y);
+            if (data[(yi * iw + xi) * 4 + 3] > 128)
+              pts.push([W / 2 + (x - icx) * scale, H / 2 + (y - icy) * scale]);
+          }
+        if (attempt < 3 && (pts.length > PW_TXT_MAX || pts.length < PW_TXT_MIN)) {
+          step = Math.max(2, step * Math.sqrt(Math.max(1, pts.length) / 470));
+          continue;
+        }
+        break;
+      }
+      return pts && pts.length >= 60 ? pts : null;
+    } catch (err) { return null; }
+  }
+
+  function buildGlyphTargets() {
+    let cell = Math.min(W * 0.66, 1000) / 23;
+    cell = Math.min(cell, H * 0.52 / 7);
+    const s = cell / 12;
+    let pts = wordIdx === 0 ? dotMatrixPoints(cell) : sampleTextPoints(PW_WORDS[wordIdx], cell);
+    if (!pts || !pts.length) pts = dotMatrixPoints(cell);
     /* 确定性洗牌（原码同款）：点序与字形位置脱钩，聚合时满屏交错落点 */
     for (let i = pts.length - 1; i > 0; i--) { const j = Math.floor(pwHash(9000 + i) * (i + 1)); const t = pts[i]; pts[i] = pts[j]; pts[j] = t; }
     const n = PW_N;
@@ -155,18 +226,38 @@ export function initHeroParticles() {
       F.vy[i] = (pwHash(3400 + i * 2 + 1) - 0.5) * PW_IMPULSE * F.s;
     }
   }
-  /* 在当前时刻把弹簧段重基（点击迸散/尺寸变化共用）：先结算现位与现速，再叠加冲量 */
-  function rebaseFG(F, now, impulseSeed) {
-    for (let i = 0; i < F.n; i++) {
-      const t = Math.max(0, now - F.t0);
-      const [dx, vx] = pwSpr(F.dx[i], F.vx[i], t), [dy, vy] = pwSpr(F.dy[i], F.vy[i], t);
-      F.dx[i] = dx; F.dy[i] = dy; F.vx[i] = vx; F.vy[i] = vy;
-      if (impulseSeed !== null) {
-        F.vx[i] += (pwHash(impulseSeed + i * 2) - 0.5) * PW_IMPULSE * F.s;
-        F.vy[i] += (pwHash(impulseSeed + i * 2 + 1) - 0.5) * PW_IMPULSE * F.s;
+  /* 点击换词（#1-095 原效的换词冲量路径）：先用闭式解把当前段结算成
+     绝对位置/速度，再把目标点换成新词的点集（位移相对新目标重算、
+     速度保留），最后叠加 ±130px/s 随机冲量——点先迸散、再聚成新词。
+     两词点数不等时按下标分配：新词点数内的点上字，其余停外圈，
+     总数守恒、不增删点。0.4 秒内连点只换词不叠冲量，防点被打飞；
+     聚合途中再点同样干净（每次都先结算现位现速再换目标）。 */
+  function switchWord(now) {
+    const old = FG;
+    const t = Math.max(0, now - old.t0);
+    const px = new Float64Array(old.n), py = new Float64Array(old.n);
+    const svx = new Float64Array(old.n), svy = new Float64Array(old.n);
+    for (let i = 0; i < old.n; i++) {
+      const [dx, vx] = pwSpr(old.dx[i], old.vx[i], t);
+      const [dy, vy] = pwSpr(old.dy[i], old.vy[i], t);
+      px[i] = old.tx[i] + dx; py[i] = old.ty[i] + dy;
+      svx[i] = vx; svy[i] = vy;
+    }
+    wordIdx = (wordIdx + 1) % PW_WORDS.length;
+    FG = buildGlyphTargets(); // 内部同步更新 glyphBox 为新词包围盒
+    const doImpulse = now - lastSwitchAt > 0.4;
+    if (doImpulse) { clickSeed += 5000; lastSwitchAt = now; }
+    for (let i = 0; i < FG.n; i++) {
+      FG.dx[i] = px[i] - FG.tx[i]; FG.dy[i] = py[i] - FG.ty[i];
+      FG.vx[i] = svx[i]; FG.vy[i] = svy[i];
+      if (doImpulse) {
+        FG.vx[i] += (pwHash(clickSeed + i * 2) - 0.5) * PW_IMPULSE * FG.s;
+        FG.vy[i] += (pwHash(clickSeed + i * 2 + 1) - 0.5) * PW_IMPULSE * FG.s;
       }
     }
-    F.t0 = now;
+    FG.t0 = now;
+    recolorBG(); // 背景压暗区跟新词包围盒走
+    fgIdleFrames = 0;
   }
 
   /* ---------------- 背景层（#1-233）：采样与物理 ---------------- */
@@ -194,6 +285,21 @@ export function initHeroParticles() {
     g.drawImage(img, 0, 0);
     starryCache = { data: g.getImageData(0, 0, iw, ih).data, w: iw, h: ih };
   }
+  /* 背景颜色量化（提亮＋7 级量化）；压暗系数 m 由当前词包围盒决定 */
+  const q = (v, m) => Math.round(Math.round(Math.min(255, v * BG_BRIGHT * m) / 255 * 7) / 7 * 255);
+  const inGlyphBox = (x, y) => glyphBox &&
+    x >= glyphBox.x0 - GLYPH_BOX_PAD && x <= glyphBox.x1 + GLYPH_BOX_PAD &&
+    y >= glyphBox.y0 - GLYPH_BOX_PAD && y <= glyphBox.y1 + GLYPH_BOX_PAD;
+  /* 按当前 glyphBox 从原始采样值重算每点颜色（换词时压暗区随之迁移） */
+  function computeBGColors(L) {
+    const out = new Array(L.n);
+    for (let i = 0; i < L.n; i++) {
+      const m = inGlyphBox(L.hx[i], L.hy[i]) ? BG_DIM_IN_GLYPH : 1;
+      out[i] = 'rgb(' + q(L.raw[i * 3], m) + ',' + q(L.raw[i * 3 + 1], m) + ',' + q(L.raw[i * 3 + 2], m) + ')';
+    }
+    return out;
+  }
+  function recolorBG() { if (BG) groupLayer(BG, computeBGColors(BG)); }
   function buildBackgroundLayer() {
     const iw = starryCache.w, ih = starryCache.h, data = starryCache.data;
     const scale = Math.max(W / iw, H / ih);
@@ -201,31 +307,26 @@ export function initHeroParticles() {
     const target = Math.max(BG_MIN, Math.min(BG_MAX, Math.round(W * H / 170)));
     const sp = Math.sqrt(W * H / target);
     const rad = sp * 0.45;
-    const q = (v, m) => Math.round(Math.round(Math.min(255, v * BG_BRIGHT * m) / 255 * 7) / 7 * 255);
-    const gb = glyphBox;
-    const inGlyph = (x, y) => gb &&
-      x >= gb.x0 - GLYPH_BOX_PAD && x <= gb.x1 + GLYPH_BOX_PAD &&
-      y >= gb.y0 - GLYPH_BOX_PAD && y <= gb.y1 + GLYPH_BOX_PAD;
-    const homes = [], colorsArr = [];
+    const homes = [], rawArr = [];
     for (let y = sp / 2; y < H; y += sp) {
       for (let x = sp / 2; x < W; x += sp) {
         let sx = Math.floor((x - ox) / scale), sy = Math.floor((y - oy) / scale);
         if (sx < 0) sx = 0; else if (sx >= iw) sx = iw - 1;
         if (sy < 0) sy = 0; else if (sy >= ih) sy = ih - 1;
         const idx = (sy * iw + sx) * 4;
-        const m = inGlyph(x, y) ? BG_DIM_IN_GLYPH : 1;
         homes.push(x, y);
-        colorsArr.push('rgb(' + q(data[idx], m) + ',' + q(data[idx + 1], m) + ',' + q(data[idx + 2], m) + ')');
+        rawArr.push(data[idx], data[idx + 1], data[idx + 2]);
       }
     }
     const n = homes.length / 2;
     const L = makeLayer(n, BG_REACH, FORCE, 0);
+    L.raw = new Uint8Array(rawArr);
     for (let i = 0; i < n; i++) {
       L.hx[i] = homes[i * 2]; L.hy[i] = homes[i * 2 + 1];
       L.px[i] = L.hx[i]; L.py[i] = L.hy[i];
       L.rad[i] = rad;
     }
-    groupLayer(L, colorsArr);
+    groupLayer(L, computeBGColors(L));
     return L;
   }
   function stepLayer(L, simT, stats) {
@@ -370,8 +471,8 @@ export function initHeroParticles() {
     ptrF.x = ptrT.x = p.x; ptrF.y = ptrT.y = p.y;
     bgAwake = true;
     if (BG) shockLayer(BG, p.x, p.y);
-    /* 字形层点击迸散（#1-095 签名交互）：全体叠加 ±130px/s 随机冲量后重组 */
-    if (FG) { clickSeed += 5000; rebaseFG(FG, performance.now() / 1000, clickSeed); }
+    /* 字形层点击换词（#1-095 原效）：迸散后聚成新词（aven ⇄ 溺心海） */
+    if (FG) switchWord(performance.now() / 1000);
     wake();
   });
   document.addEventListener('pointerleave', () => { ptrOn = false; });
