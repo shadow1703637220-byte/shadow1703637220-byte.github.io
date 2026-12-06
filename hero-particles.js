@@ -105,6 +105,19 @@ export function initHeroParticles() {
   const reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
   if (reducedQuery.matches) return;
   const ctx = canvas.getContext('2d');
+  /* 字形层段时钟（2026-12-06 故障修复）：闭式解弹簧的位置只由 performance.now
+     决定，旧码不设防——个别浏览器/隐私模式下该时钟给出非有限读数（如 NaN）时，
+     t 变 NaN → pwSpr 输出 NaN → fillRect 对 NaN 坐标静默不画（字形整体消失、
+     无报错），且停摆判据里 NaN 比较恒为 false 被误读成「已静止」，主循环随即
+     睡死、resize/点击都救不回来。nowSec 统一取时：读数有限才用并记住；非有限
+     时以约一帧步长自走，保证段龄始终有限、弹簧照常聚合。 */
+  let lastGoodNow = 0;
+  function nowSec() {
+    const t = performance.now() / 1000;
+    if (Number.isFinite(t)) { lastGoodNow = t; return t; }
+    lastGoodNow += 1 / 60;
+    return lastGoodNow;
+  }
 
   let W = 0, H = 0, DPR = 1;
   let hand = null;
@@ -233,7 +246,7 @@ export function initHeroParticles() {
   }
   /* 开场聚合：所有点从外圈大椭圆（停靠圈的 1.8 倍）出发，带原码量级冲量 */
   function scatterIntro(F) {
-    F.t0 = performance.now() / 1000;
+    F.t0 = nowSec();
     for (let i = 0; i < F.n; i++) {
       const a = pwHash(3200 + i) * TAU, r = 1 + pwHash(3300 + i) * 0.5;
       const sx = W / 2 + Math.cos(a) * (200 / 12) * F.cell * 1.8 * r;
@@ -401,18 +414,22 @@ export function initHeroParticles() {
     const t = Math.max(0, now - F.t0);
     const R = PW_PUSH_R * F.s, R2 = R * R, pushMax = PW_PUSH_MAX * F.s;
     const hp = ptrOn ? ptrC : null;
-    let maxDisp = 0, maxSpd = 0;
+    let maxDisp = 0, maxSpd = 0, bad = false;
     ctx.globalCompositeOperation = 'lighter';
     for (let i = 0; i < F.n; i++) {
       const [dx, vx] = pwSpr(F.dx[i], F.vx[i], t), [dy, vy] = pwSpr(F.dy[i], F.vy[i], t);
       let x = F.tx[i] + dx, y = F.ty[i] + dy;
-      const ad = Math.abs(dx) + Math.abs(dy); if (ad > maxDisp) maxDisp = ad;
-      const spd = Math.hypot(vx, vy); if (spd > maxSpd) maxSpd = spd;
+      const ad = Math.abs(dx) + Math.abs(dy); if (Number.isFinite(ad) && ad > maxDisp) maxDisp = ad;
+      const spd = Math.hypot(vx, vy); if (Number.isFinite(spd) && spd > maxSpd) maxSpd = spd;
       if (hp) {
         const pdx = x - hp.x, pdy = y - hp.y, d2 = pdx * pdx + pdy * pdy;
         if (d2 < R2) { const d = Math.sqrt(d2) + 0.01, f = (1 - d2 / R2) * pushMax; x += pdx / d * f; y += pdy / d * f; }
       }
-      const sp = Math.min(1, spd / (PW_SPD_NORM * F.s));
+      /* 非有限坐标兜底（同 nowSec 的故障防线）：canvas 对 NaN 坐标静默不画，
+         任一坏点都不许整字消失——坏点直接落回目标位，并标记本帧异常，
+         停摆判据不得据此宣布静止。 */
+      if (!Number.isFinite(x) || !Number.isFinite(y)) { bad = true; x = F.tx[i]; y = F.ty[i]; }
+      const sp = Number.isFinite(spd) ? Math.min(1, spd / (PW_SPD_NORM * F.s)) : 0;
       const alpha = F.on[i] ? 0.95 : 0.18;
       /* 暖点：色相锁定暖金带，只随速度提亮，不被冷点的偏青冲掉 */
       ctx.fillStyle = F.warm[i]
@@ -421,14 +438,14 @@ export function initHeroParticles() {
       ctx.fillRect(x - F.dot / 2, y - F.dot / 2, F.dot, F.dot);
     }
     ctx.globalCompositeOperation = 'source-over';
-    return maxDisp < FG_IDLE_DISP && maxSpd < FG_IDLE_SPD;
+    return !bad && maxDisp < FG_IDLE_DISP && maxSpd < FG_IDLE_SPD;
   }
   let fgCalm = false;
   function draw() {
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.fillStyle = '#0B0A33'; ctx.fillRect(0, 0, W, H);
     if (BG) drawDots(BG);
-    if (FG) fgCalm = drawFG(FG, performance.now() / 1000);
+    if (FG) fgCalm = drawFG(FG, nowSec());
   }
 
   /* ---------------- 主循环（背景固定步长 + 静止停摆） ---------------- */
@@ -493,7 +510,7 @@ export function initHeroParticles() {
     bgAwake = true;
     if (BG) shockLayer(BG, p.x, p.y);
     /* 字形层点击换词（#1-095 原效）：迸散后聚成新词（AVEN ⇄ 溺心海） */
-    if (FG) switchWord(performance.now() / 1000);
+    if (FG) switchWord(nowSec());
     wake();
   });
   document.addEventListener('pointerleave', () => { ptrOn = false; });
@@ -525,7 +542,7 @@ export function initHeroParticles() {
     const oldW = W, oldH = H, oldBG = BG, oldFG = FG;
     applySize();
     if (!built) return;
-    const now = performance.now() / 1000;
+    const now = nowSec();
     FG = buildGlyphTargets();
     if (oldFG) {
       /* 旧段位移/速度按新旧字格比迁移到新段，保持运动连续 */
