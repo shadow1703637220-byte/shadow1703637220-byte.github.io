@@ -2,11 +2,20 @@
    星空跃迁加载屏（2026-12-06 上站）：主页加载期间的全屏加载层，
    取代旧问候帘 .loader 的视觉角色。静态兜底首屏在任何一帧都不许
    露出：本层由 index.html 内联关键 CSS 随 HTML 立即上屏（深空底
-   色、不透明），JS 只负责动画与放行。
-   放行只认 hero-particles.js 的就绪信号：hero-particles-ready
-   到达（且最短停留 1050ms 满）才退场；hero-particles-unavailable
-   （粒子确定失败）同样放行，不把用户关死在加载屏；另设 12000ms
-   硬上限兜底（信号永不到达——如主 bundle 加载失败——也放行）。
+   色、不透明），JS 只负责动画与进站门控。
+   进站规矩（2026-12-06 晚用户改定）：不再自动放行——用户可以在
+   本屏一直停留、按住任意处飞行玩；想进站只能亲手按住下方
+   「按住跃迁」按钮满 500ms，且必须先收到 hero-particles.js 的
+   就绪信号（hero-particles-ready，或 __heroParticlesSettled 预
+   检）才算数；hero-particles-unavailable（粒子确定失败）同样视
+   为「加载已结束」、允许按钮进站（进去是静态版，状态文案如实提
+   示）。唯一的绕门例外是逃生口：两个信号 20 秒都没来（主包加载
+   链断裂），状态行下方出现「加载似乎卡住了 · 直接进入」小字，
+   点击直接撤层。
+   reduced-motion 例外：hero-particles 在该模式下根本不启动、永
+   不发信号（其 init 提前返回），静态首屏就是这类用户的最终画
+   面而非待替换的兜底，故本层在该模式下以 window load 作为就绪
+   判定，按钮改为普通点击进入（仍等 load，不抢跑）。
    动效本体移植自 Motion Prompt #1-092「星空跃迁 / Warp starfield」
    （MIT © 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/，
    依赖 uxmotion kit 同为 MIT）：280 颗星、焦距 150、巡航速度 0.22、
@@ -18,9 +27,6 @@
    坐标按原演示 539×208 的比例映射到全屏（星位 x 占屏宽 ±39%、
    y 占屏高 ±57.7%，与原作构图一致），线宽/光晕/航向偏移按屏高
    比例缩放并封顶，避免大屏上过粗。
-   prefers-reduced-motion：不跑动画，绘一帧静态巡航画面后立即
-   放行（与旧帘子在 reduced-motion 下直接隐藏的行为一致；该模式
-   下 hero-particles 本就不启动、也不会发信号，无信号可等）。
    ================================================================ */
 (function () {
   'use strict';
@@ -37,38 +43,81 @@
   try {
     var canvas = document.getElementById('warpCanvas');
     var button = document.getElementById('warpButton');
+    var hintEl = document.getElementById('warpHint');
+    var escapeBtn = document.getElementById('warpEscape');
     var modeEl = document.getElementById('warpMode');
     var speedEl = document.getElementById('warpSpeed');
     var ctx = canvas.getContext('2d');
     var reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
+    var reduced = reducedQuery.matches;
 
-    /* ---------------- 放行门控 ---------------- */
-    var MIN_STAY = 1050;      /* 最短停留：沿用旧问候节奏，防闪退 */
-    var HARD_CAP = 12000;     /* 硬上限：信号永不到达也放行 */
+    /* ---------------- 进站门控（不自动放行） ---------------- */
+    var HOLD_MS = 500;        /* 按钮按住满此时长才算进站意图（防误触） */
+    var ESCAPE_MS = 20000;    /* 双信号全静默此时长 → 亮逃生口 */
     var DEPART_MS = 950;      /* 退场淡出时长（CSS .9s）+ 余量 */
-    var t0 = performance.now();
-    var settled = !!window.__heroParticlesSettled;
+    var readyKind = '';       /* '' 未就绪 | 'ready' | 'failed' */
     var state = 'loading';    /* loading | departing | done */
     var raf = 0;
     var checkTimer = 0;
+    var btnHeld = false;
+    var escapeShown = false;
 
-    function onReady() { settled = true; }
-    if (!settled) {
-      addEventListener('hero-particles-ready', onReady, { once: true });
-      addEventListener('hero-particles-unavailable', onReady, { once: true });
+    /* 累计式防故障时钟：performance.now 个别环境会给出非有限/倒退
+       读数（同 hero-particles 字形层 2026-12-06 的坑），故不直接比
+       时间戳，改按相邻两次判定的墙钟增量累计（异常增量按一帧步长
+       兜底、超大增量封顶），rAF 与定时器共用同一累计轴、增量互不
+       重叠。elapsed=进屏总时长，holdElapsed=按钮当前连续按住时长。 */
+    var lastNow = NaN, elapsed = 0, holdElapsed = 0;
+    function tick(now) {
+      var d = now - lastNow;
+      lastNow = now;
+      if (!(d >= 0)) d = 16;
+      else if (d > 300) d = 300;
+      elapsed += d;
+      if (btnHeld) holdElapsed += d; else holdElapsed = 0;
+    }
+
+    function setReady(kind) {
+      if (readyKind || state !== 'loading') return;
+      readyKind = kind;
+      if (hintEl) {
+        hintEl.textContent = kind === 'ready'
+          ? (reduced ? '已加载完成 · 点击按钮进入' : '已加载完成 · 按住跃迁进入')
+          : '加载未完全成功 · 可按住跃迁进入查看';
+      }
+      if (button) button.classList.add('is-ready');
+      if (escapeShown) { escapeShown = false; if (escapeBtn) escapeBtn.hidden = true; }
+    }
+    function onReadyEvt() { setReady('ready'); }
+    function onFailEvt() { setReady('failed'); }
+    if (window.__heroParticlesSettled) setReady('ready');
+    else {
+      addEventListener('hero-particles-ready', onReadyEvt, { once: true });
+      addEventListener('hero-particles-unavailable', onFailEvt, { once: true });
+    }
+    if (reduced) {
+      /* 该模式下粒子永不发信号（见文件头注），以整页 load 为就绪。 */
+      if (document.readyState === 'complete') setReady('ready');
+      else addEventListener('load', function () { setReady('ready'); });
     }
 
     document.body.classList.add('locked');
 
-    function releaseCheck(now) {
+    function showEscape() {
+      escapeShown = true;
+      if (escapeBtn) escapeBtn.hidden = false;
+    }
+    if (escapeBtn) escapeBtn.addEventListener('click', function () { depart(); });
+
+    function gateCheck() {
       if (state !== 'loading') return;
-      if ((settled && now - t0 >= MIN_STAY) || now - t0 >= HARD_CAP) depart();
+      if (readyKind && holdElapsed >= HOLD_MS) { depart(); return; }
+      if (!readyKind && !escapeShown && elapsed >= ESCAPE_MS) showEscape();
     }
 
     function depart() {
       if (state !== 'loading') return;
       state = 'departing';
-      pressed = false;
       layer.classList.add('departing');
       /* 与旧帘子退场一致的首屏元素入场动画（现行 DOM 无这些元素时为空操作）。 */
       var ease = 'cubic-bezier(.22,1,.36,1)';
@@ -86,14 +135,14 @@
       state = 'done';
       cancelAnimationFrame(raf);
       clearInterval(checkTimer);
-      removeEventListener('hero-particles-ready', onReady);
-      removeEventListener('hero-particles-unavailable', onReady);
+      removeEventListener('hero-particles-ready', onReadyEvt);
+      removeEventListener('hero-particles-unavailable', onFailEvt);
       layer.remove();
       document.body.classList.remove('locked');
     }
 
-    /* rAF 被节流（后台标签页）时，放行判定由定时器兜底推进。 */
-    checkTimer = setInterval(function () { releaseCheck(performance.now()); }, 250);
+    /* rAF 被节流（后台标签页）时，门控判定由定时器兜底推进。 */
+    checkTimer = setInterval(function () { tick(performance.now()); gateCheck(); }, 250);
 
     /* ---------------- 跃迁星空（#1-092 真码移植） ---------------- */
     var WARP_N = 280;
@@ -194,18 +243,23 @@
       var now = performance.now();
       var dt = lastTs ? Math.min((ts - lastTs) / 1000, 0.05) : 0.016;
       lastTs = ts;
-      var target = (pressed && state === 'loading') ? WARP_V : CRUISE;
-      v += (target - v) * (1 - Math.pow(pressed && state === 'loading' ? 0.25 : 0.12, dt));
+      /* 退场途中不再回落巡航：速度冻结在触发瞬间的档位，跃迁着淡出。 */
+      if (state !== 'departing') {
+        var warping = pressed && state === 'loading';
+        var target = warping ? WARP_V : CRUISE;
+        v += (target - v) * (1 - Math.pow(warping ? 0.25 : 0.12, dt));
+      }
       var ax = ptrSeen ? (ptrX - 0.5) * 2 : 0;
       var ay = ptrSeen ? (ptrY - 0.5) * 2 : 0;
       steerX += (ax - steerX) * (1 - Math.pow(0.05, dt));
       steerY += (ay - steerY) * (1 - Math.pow(0.05, dt));
       dist += v * dt;
       drawFrame();
-      releaseCheck(now);
+      tick(now);
+      gateCheck();
     }
 
-    /* ---------------- 输入：整层按压即跃迁 ---------------- */
+    /* ---------------- 输入：整层按压只飞行，进站只认按钮 ---------------- */
     function onDown(e) {
       if (state !== 'loading') return;
       pressed = true;
@@ -214,12 +268,23 @@
     function onMove(e) {
       if (e.clientX != null && W) { ptrX = e.clientX / W; ptrY = e.clientY / H; ptrSeen = true; }
     }
-    function onUp() { pressed = false; }
+    function onUp() { pressed = false; btnHeld = false; }
     layer.addEventListener('pointerdown', onDown);
     layer.addEventListener('pointermove', onMove, { passive: true });
     addEventListener('pointerup', onUp);
     addEventListener('pointercancel', onUp);
     layer.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+    if (button) {
+      /* 按钮按住单独计时（事件继续冒泡到层上，飞行同步加速）。 */
+      button.addEventListener('pointerdown', function () { btnHeld = true; });
+      button.addEventListener('click', function (e) {
+        if (state !== 'loading' || !readyKind) return;
+        /* reduced-motion 改普通点击；detail===0 是键盘触发的 click，
+           键盘用户无法「按住」，同样按一次点击放行（仍受就绪门约束）。 */
+        if (reduced || e.detail === 0) depart();
+      });
+    }
 
     var resizeTimer = 0;
     addEventListener('resize', function () {
@@ -229,10 +294,9 @@
 
     /* ---------------- 启动 ---------------- */
     applySize();
-    if (reducedQuery.matches) {
-      /* reduced-motion：静态一帧 + 立即放行（旧帘子同口径）。 */
+    if (reduced) {
+      /* reduced-motion：静态一帧，不跑动画；进入靠按钮点击（见门控）。 */
       drawFrame();
-      depart();
       return;
     }
     raf = requestAnimationFrame(frame);

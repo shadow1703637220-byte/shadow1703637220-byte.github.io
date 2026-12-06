@@ -58,7 +58,8 @@
   color: #fff;
 }
 /* 「按住跃迁」按钮：原码为画布内按钮，此处为真 DOM 按钮（可聚焦、
-   触摸可按）；整层按压都生效，按钮只是视觉与无障碍入口。 */
+   触摸可按）。整层按压只加速飞行，进站只认此按钮按住满 500ms
+   且已就绪（2026-12-06 晚改定，不再自动放行）。 */
 .warp-button {
   position: absolute;
   left: 50%;
@@ -79,6 +80,29 @@
 .warp-button.warping {
   background: rgba(77, 171, 247, .35);
   transform: translateX(-50%) scale(.96);
+}
+/* 就绪后：描边与辉光升一档，示意「可以进了」 */
+.warp-button.is-ready {
+  border-color: rgba(140, 200, 255, .85);
+  box-shadow: 0 0 18px rgba(77, 171, 247, .45), inset 0 0 12px rgba(77, 171, 247, .18);
+}
+/* 逃生口：双信号 20 秒全静默才出现的小字链接（JS 控 hidden） */
+.warp-escape {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(9% - 38px);
+  padding: 4px 8px;
+  background: none;
+  border: 0;
+  color: rgba(255, 255, 255, .38);
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.warp-escape[hidden] {
+  display: none;
 }
 .warp-hint {
   position: absolute;

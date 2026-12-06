@@ -39,12 +39,13 @@
   </head>
   <body>
     <a class="skip-link" href="#about">跳到主要内容</a>
-    <!-- 星空跃迁加载屏（#1-092）：放行只认 hero-particles-ready 信号，见 public/warp-loader.js -->
+    <!-- 星空跃迁加载屏（#1-092）：不自动放行，就绪后按住按钮才进站，见 public/warp-loader.js -->
     <div class="warp-loader" id="warpLoader" role="status" aria-label="页面加载中">
       <canvas class="warp-canvas" id="warpCanvas" aria-hidden="true"></canvas>
       <div class="warp-hud" aria-hidden="true"><span class="warp-mode" id="warpMode">巡航</span><span class="warp-speed" id="warpSpeed">×1.0</span></div>
-      <p class="warp-hint">正在加载 · 按住任意处即可跃迁</p>
+      <p class="warp-hint" id="warpHint">正在加载 · 就绪后按住按钮跃迁进入</p>
       <button type="button" class="warp-button" id="warpButton">按住跃迁</button>
+      <button type="button" class="warp-escape" id="warpEscape" hidden>加载似乎卡住了 · 直接进入</button>
     </div>
     <script src="/warp-loader.js"></script>
     <header class="hero" id="home">
