@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>文章 · Aven溺心海</title>
+<meta name="description" content="Aven溺心海的本站文章。">
+<link rel="stylesheet" href="../css/style.css?v=5">
+<script src="/page-wipe.js"></script>
+</head>
+<body>
+
+
+<div class="article-wrap">
+  <a class="back-link" href="../index.html#blog">← 返回博客列表</a>
+
+  <div class="article-head">
+    <h1>正在加载…</h1>
+  </div>
+
+  <div class="article-body">
+    <p>正在加载文章…</p>
+  </div>
+
+  <p class="article-end">—— 全文完，感谢阅读 ——</p>
+</div>
+
+
+<script src="/js/markdown.js"></script>
+<script>
+/* 通用文章页（2026-12-07）：按 ?slug= 从 content/journal.json 取
+   source=site 的条目渲染标题与正文（正文为 /admin/ 里可编辑的
+   Markdown），/admin/ 新建本站文章发布即成页，不再需要每篇一个
+   模板文件。渲染管线与原 post-1/post-2 模板一致：同一 AvenMarkdown
+   渲染器、同样的返回/结尾文案注入。slug 缺失、查无条目或条目无
+   正文时显示「文章不存在或尚未发布」，不白屏、不中断页面脚本。 */
+(function () {
+  var slug = new URLSearchParams(window.location.search).get('slug');
+  function getJson(url) { return fetch(url).then(function (r) { if (!r.ok) throw new Error(url); return r.json(); }); }
+  function showMissing() {
+    document.querySelector('.article-head h1').textContent = '文章不存在或尚未发布';
+    document.querySelector('.article-body').innerHTML = '<p>这篇文章可能还没有发布，或者链接有误。可以<a href="../blog.html">返回博客列表</a>看看其他文章。</p>';
+    document.querySelector('.article-end').style.display = 'none';
+  }
+  Promise.all([
+    getJson('/content/journal.json').catch(function () { return null; }),
+    getJson('/content/site.json').catch(function () { return null; })
+  ]).then(function (results) {
+    var journal = results[0], settings = results[1] || {};
+    if (settings.postBackLabel) document.querySelector('.back-link').textContent = settings.postBackLabel;
+    if (settings.postEndText) document.querySelector('.article-end').textContent = settings.postEndText;
+    var post = null;
+    if (journal && slug) {
+      post = (journal.posts || []).filter(function (p) { return p.slug === slug && (p.source || 'site') === 'site'; })[0] || null;
+    }
+    if (!post || !post.body || !window.AvenMarkdown) { showMissing(); return; }
+    document.title = post.title + ' · ' + (settings.name || 'Aven溺心海');
+    document.querySelector('.article-head h1').textContent = post.title;
+    document.querySelector('.article-body').innerHTML = window.AvenMarkdown.render(post.body);
+  }).catch(function () { showMissing(); });
+})();
+</script>
+</body>
+</html>

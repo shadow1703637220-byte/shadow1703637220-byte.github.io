@@ -41,7 +41,10 @@
       const list = document.getElementById('blog-list');
       const posts = (site.posts || []).filter(post => (post.source || 'site') === 'site');
       list.replaceChildren(...posts.map(post => {
-        const link = document.createElement('a'); link.href = post.url; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.className = 'blog-row';
+        /* 本站文章按 slug 指向通用文章页（2026-12-07）：/admin/ 新建
+           文章发布即成页；无 slug 的老条目退回 url 字段。外链条目
+           （blogger/x）已被上面的过滤排除，其 url 不在此处使用。 */
+        const link = document.createElement('a'); link.href = post.slug ? `/blog/post.html?slug=${encodeURIComponent(post.slug)}` : post.url; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.className = 'blog-row';
         const title = document.createElement('h3'); title.textContent = post.title;
         const desc = document.createElement('p'); desc.className = 'blog-row-desc'; desc.textContent = post.description;
         const foot = document.createElement('p'); foot.className = 'blog-row-foot'; foot.textContent = site.readMoreLabel || '阅读全文 ↗';
