@@ -58,12 +58,6 @@
 .effect-visible .line-content { transform: translateY(0); }
 .work-row.effect-reveal, .journal-grid > .effect-reveal { opacity: 0; translate: 0 25px; transition: opacity .8s, translate .9s var(--ease); }
 .work-row.effect-visible, .journal-grid > .effect-visible { opacity: 1; translate: 0 0; }
-.greeting-loader { animation: none; overflow: visible; transition: transform .9s cubic-bezier(.76,0,.24,1); }
-.greeting-loader::after { content: ''; position: absolute; top: calc(100% - 1px); left: -10%; width: 120%; height: 18vh; background: var(--ink); border-radius: 0 0 50% 50%; transition: height .9s cubic-bezier(.76,0,.24,1); }
-.greeting-loader.departing { transform: translateY(-120%); }
-.greeting-loader.departing::after { height: 0; }
-.greeting-loader span { transition: opacity .2s; }
-.greeting-loader.departing span { opacity: 0; }
 .globe { animation: none; transform: rotate(-20deg); }
 .globe::before, .globe::after { display: none; }
 .globe-axis { position: absolute; inset: -1px; transform-style: preserve-3d; }

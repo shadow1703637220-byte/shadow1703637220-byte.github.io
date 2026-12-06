@@ -97,40 +97,11 @@ export function initEffects(site) {
   document.addEventListener('work-view-change', hideCursor);
   $('.menu-toggle').addEventListener('click', hideCursor);
 
-  // The greeting curtain and staggered entrance mirror the reference's timing.
-  const loader = $('.loader');
-  const greeting = loader.querySelector('span');
-  if (motion()) {
-    loader.classList.add('greeting-loader');
-    (site.loaderWords?.length ? site.loaderWords : ['Hello', 'Bonjour', 'こんにちは', 'Ciao', '你好']).forEach((word, i) => {
-      setTimeout(() => { greeting.textContent = word; }, i * 180);
-    });
-    /* 退场门控（2026-12-06）：退场须同时满足「问候节奏走完（1050ms）」
-       与「粒子首帧已画出」（hero-particles.js 发 hero-particles-ready；
-       图片/采样失败发 hero-particles-unavailable，同样算 settled），
-       另设 4000ms 硬上限防永不退场。此前按固定时间退场，3.3MB 粒子图
-       未加载完时帘子先走，静态首屏（原图＋静态站名）会闪现一瞬。 */
-    let departed = false;
-    const depart = () => {
-      if (departed) return;
-      departed = true;
-      loader.classList.add('departing');
-      $$('.location, .hero-role, .name-marquee').forEach((el, i) => {
-        el.animate([{ opacity: .15, translate: '0 90px' }, { opacity: 1, translate: '0 0' }], { duration: 1250, delay: i * 45, easing: ease });
-      });
-      setTimeout(() => { loader.hidden = true; }, 1150);
-    };
-    let rhythmDone = false, particlesSettled = false;
-    const tryDepart = () => { if (rhythmDone && particlesSettled) depart(); };
-    setTimeout(() => { rhythmDone = true; tryDepart(); }, 1050);
-    if (window.__heroParticlesSettled) particlesSettled = true;
-    else {
-      addEventListener('hero-particles-ready', () => { particlesSettled = true; tryDepart(); }, { once: true });
-      addEventListener('hero-particles-unavailable', () => { particlesSettled = true; tryDepart(); }, { once: true });
-    }
-    tryDepart();
-    setTimeout(depart, 4000);
-  } else loader.hidden = true;
+  /* 加载层已于 2026-12-06 换成星空跃迁加载屏（#1-092）：放行门控
+     （hero-particles-ready 信号 ∧ 最短停留 1050ms、unavailable 同样
+     放行、12000ms 硬上限）与退场时的首屏元素入场动画都移入
+     public/warp-loader.js，本文件不再管加载层。旧问候帘 .loader
+     及其 4000ms 门控就此退役。 */
 
   // Reveal the intro line by line without changing its words or accessibility text.
   const heading = $('.intro-main h2');
@@ -198,7 +169,7 @@ export function initEffects(site) {
   function resetMotion() {
     scrollDirty = true; hideCursor();
     magnets.forEach(item => { item.tx = 0; item.ty = 0; item.body = state(); item.text = state(); item.element.style.translate = ''; item.label.style.translate = ''; });
-    if (!motion()) { loader.hidden = true; if (track) track.style.transform = ''; }
+    if (!motion()) { if (track) track.style.transform = ''; }
     lastY = scrollY;
     requestFrame();
   }

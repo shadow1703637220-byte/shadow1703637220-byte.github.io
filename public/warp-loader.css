@@ -1,0 +1,97 @@
+/* 星空跃迁加载屏（#1-092 加载层）完整样式。
+   关键覆盖规则另有内联副本在 index.html <head>，保证 CSS 文件
+   到达前加载层已不透明盖住全屏，静态兜底首屏任何一帧不露出。 */
+.warp-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: #02030A;
+  color: #fff;
+  overflow: hidden;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity .9s cubic-bezier(.22, 1, .36, 1);
+}
+.warp-loader.departing {
+  opacity: 0;
+  pointer-events: none;
+}
+.warp-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+/* HUD：左上模式标签 + 倍速（原码 HUD 的 DOM 版） */
+.warp-hud {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+.warp-mode {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .12);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+.warp-loader.is-warping .warp-mode {
+  background: #4DABF7;
+  color: #03122B;
+}
+.warp-speed {
+  font-family: 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+}
+/* 「按住跃迁」按钮：原码为画布内按钮，此处为真 DOM 按钮（可聚焦、
+   触摸可按）；整层按压都生效，按钮只是视觉与无障碍入口。 */
+.warp-button {
+  position: absolute;
+  left: 50%;
+  bottom: 9%;
+  transform: translateX(-50%);
+  height: 46px;
+  padding: 0 34px;
+  border-radius: 23px;
+  border: 1px solid rgba(255, 255, 255, .25);
+  background: rgba(255, 255, 255, .1);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  cursor: pointer;
+  transition: transform .15s ease, background .15s ease;
+}
+.warp-button.warping {
+  background: rgba(77, 171, 247, .35);
+  transform: translateX(-50%) scale(.96);
+}
+.warp-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(9% + 58px);
+  margin: 0;
+  text-align: center;
+  font-size: 12px;
+  letter-spacing: 1.6px;
+  color: rgba(255, 255, 255, .45);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .warp-loader { transition: none; }
+}

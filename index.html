@@ -27,12 +27,26 @@
     <link rel="stylesheet" href="/cookie-consent.css" />
     <link rel="stylesheet" href="/blend-cursor.css" />
     <link rel="stylesheet" href="/bookshelf.css" />
+    <link rel="stylesheet" href="/warp-loader.css" />
+    <style>
+      /* 星空跃迁加载层关键覆盖（内联，保证 CSS/JS 到达前已全屏不透明，
+         静态兜底首屏任何一帧不露出；完整样式见 /warp-loader.css） */
+      .warp-loader{position:fixed;inset:0;z-index:200;background:#02030A;color:#fff;overflow:hidden}
+      .warp-loader .warp-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+    </style>
     <script src="/page-wipe.js"></script>
     <script type="module" src="/src.js"></script>
   </head>
   <body>
     <a class="skip-link" href="#about">跳到主要内容</a>
-    <div class="loader" aria-hidden="true"><span>你好</span><span class="loader-dot"></span></div>
+    <!-- 星空跃迁加载屏（#1-092）：放行只认 hero-particles-ready 信号，见 public/warp-loader.js -->
+    <div class="warp-loader" id="warpLoader" role="status" aria-label="页面加载中">
+      <canvas class="warp-canvas" id="warpCanvas" aria-hidden="true"></canvas>
+      <div class="warp-hud" aria-hidden="true"><span class="warp-mode" id="warpMode">巡航</span><span class="warp-speed" id="warpSpeed">×1.0</span></div>
+      <p class="warp-hint">正在加载 · 按住任意处即可跃迁</p>
+      <button type="button" class="warp-button" id="warpButton">按住跃迁</button>
+    </div>
+    <script src="/warp-loader.js"></script>
     <header class="hero" id="home">
       <div class="hero-stage">
       <div class="hero-night" aria-hidden="true"></div>
