@@ -453,12 +453,16 @@ export function initHeroParticles() {
      唯独 FG 整层不显示，指针/点击换词都救不回、唯窗口 resize 能修——
      病灶在浏览器画布表面/启动状态一侧，代码层无从定位。故加运行时
      看门狗：boot 后每 1500ms 从画布备份像素采样 FG 目标点，判定字
-     没画上就走 resize 同款重建（applySize 换新表面＋重建 FG/BG＋
-     draw＋wake）。判定原理：字框内 BG 已压暗到 ≤~110，字点亮度
-     84%+（备份像素 max(r,g,b) ≥170），阈值干净不误判。健康即停表
-     （零常驻开销）；每页自愈上限 3 次，用完仍不健康就放弃，不循环。
+     没画上就走 resize 同款重建（换表面＋重建 FG/BG＋draw＋wake）。
+     判定原理：字框内 BG 已压暗到 ≤~110，字点亮度 84%+（备份像素
+     max(r,g,b) ≥170），阈值干净不误判。健康即停表（零常驻开销）；
+     每轮自愈上限 3 次，用完仍不健康就放弃，不循环。
+     v2（同日真机复验）：v1 的自愈只调 applySize 把宽高赋回同值，该
+     浏览器把同尺寸赋值当无操作、坏表面不刷新（等 6 秒不愈、手动真
+     resize 立刻好）——自愈改走真尺寸切换（异值→真值，见 wdHeal）。
      跃迁门退出后（#warpLoader 被移除）400ms 重武装再查一轮——真机
-     故障正是进站后才暴露；自愈预算不随重武装重置。 */
+     故障正是进站后才暴露；重武装时自愈预算重置（boot 轮次的花费是
+     在门后旧状态下花的，进门面对新状态，给满新的一轮 3 次）。 */
   const WD_INTERVAL = 1500, WD_MAX_HEAL = 3;
   const WD_SAMPLE_MAX = 12, WD_HIT_MIN = 4, WD_BLOCK = 31;
   let wdTimer = 0, wdHeals = 0, wdHealthy = false;
@@ -488,7 +492,15 @@ export function initHeroParticles() {
   }
   function wdHeal() {
     wdHeals++;
-    applySize(); // 重置 canvas 宽高＝换新表面（resize 能修好的关键动作）
+    /* 真尺寸切换（v2）：先把备份宽高改成异值（各 +2 备份像素）、读一次
+       clientWidth 强制布局钉死，再 applySize 回真尺寸——同尺寸赋值会被
+       浏览器优化成无操作，只有真变过尺寸才逼它重建整块画布表面（真机
+       实证 resize 有效的原理）。只动 backing store、不动 CSS 尺寸，
+       同步执行不留中间帧，页面无可见跳动。 */
+    canvas.width = Math.max(1, canvas.width + 2);
+    canvas.height = Math.max(1, canvas.height + 2);
+    void canvas.clientWidth; // 强制布局，钉死异值赋值
+    applySize(); // 回到真实尺寸（内部按 clientWidth/DPR 重算备份宽高）
     FG = buildGlyphTargets(); // dx/dy 全 0、t0 在下方重置：字直接成形，不重播开场聚合
     FG.t0 = nowSec();
     BG = buildBackgroundLayer();
@@ -512,15 +524,18 @@ export function initHeroParticles() {
     wdTimer = setInterval(wdTick, WD_INTERVAL);
   }
   /* 跃迁门退出重武装：观察 #warpLoader 从 DOM 消失，400ms 后清健康
-     标志重启自检（预算不重置）；页面没有跃迁门时不注册、无害空转。 */
+     标志、重置自愈预算并重启自检；页面没有跃迁门时不注册、无害空转。 */
   const warpEl = document.getElementById('warpLoader');
   if (warpEl && typeof MutationObserver === 'function' && document.body) {
     const wdObs = new MutationObserver(() => {
       if (document.getElementById('warpLoader')) return;
       wdObs.disconnect();
       setTimeout(() => {
+        /* 预算重置：boot 轮次的自愈次数是在跃迁门后的旧状态下花掉的，
+           进门是新状态——给满新的一轮 3 次（每轮仍封顶，不无限愈）。 */
         wdHealthy = false;
-        if (wdHeals < WD_MAX_HEAL) wdStart();
+        wdHeals = 0;
+        wdStart();
       }, 400);
     });
     wdObs.observe(document.body, { childList: true });
@@ -585,10 +600,17 @@ export function initHeroParticles() {
     if (!p) return;
     ptrOn = true;
     ptrF.x = ptrT.x = p.x; ptrF.y = ptrT.y = p.y;
-    bgAwake = true;
-    if (BG) shockLayer(BG, p.x, p.y);
-    /* 字形层点击换词（#1-095 原效）：迸散后聚成新词（AVEN ⇄ 溺心海） */
-    if (FG) switchWord(nowSec());
+    /* 跃迁门内的 pointerdown 不是对画布的点击：按「按住跃迁」那一下，
+       事件目标在 #warpLoader 内、坐标却仍落在画布矩形里，若不拦，冲击波
+       事小、词被悄悄从 AVEN 换成溺心海事大（真机实证）。只跳过下面的
+       shock/switchWord 触发段，坐标判断与指针追踪保持原样。 */
+    const inWarp = !!(e.target && typeof e.target.closest === 'function' && e.target.closest('#warpLoader'));
+    if (!inWarp) {
+      bgAwake = true;
+      if (BG) shockLayer(BG, p.x, p.y);
+      /* 字形层点击换词（#1-095 原效）：迸散后聚成新词（AVEN ⇄ 溺心海） */
+      if (FG) switchWord(nowSec());
+    }
     wake();
   });
   document.addEventListener('pointerleave', () => { ptrOn = false; });
