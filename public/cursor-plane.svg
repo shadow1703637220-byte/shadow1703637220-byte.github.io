@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <!-- Telegram 风格纸飞机光标：机头朝右上，亮蓝上翼 + 深蓝折面下翼，
+       两色交界即折痕。热点 = 机头尖端 (29.3, 2.7)，CSS 里以 29 3 引用。 -->
+  <path d="M29.3 2.7 L20 29.3 L14.7 17.3 L2.7 12 Z" fill="#2AABEE"/>
+  <path d="M29.3 2.7 L20 29.3 L14.7 17.3 Z" fill="#1B7FB8"/>
+</svg>

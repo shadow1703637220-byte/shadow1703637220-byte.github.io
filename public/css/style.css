@@ -1107,3 +1107,9 @@ footer { padding-bottom: 120px; }
 @media (prefers-reduced-motion: reduce) {
   .sky-night::after { animation: none; }
 }
+
+/* 纸飞机光标（2026-12-07）：反色混合光标（#1-133 黑球）下线——真机反馈延迟＋卡顿。
+   改原生图片光标（Telegram 风格纸飞机，/cursor-plane.svg），浏览器原生渲染，
+   零延迟零帧开销；热点 29 3 = 机头尖端。文本输入处保留 I-beam。 */
+html, body, a, button, [role="button"], .bfan-card { cursor: url('/cursor-plane.svg') 29 3, auto; }
+input, textarea, [contenteditable] { cursor: text; }

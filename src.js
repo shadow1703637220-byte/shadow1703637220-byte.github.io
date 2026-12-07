@@ -16,7 +16,6 @@ import { initFanCards } from './fan-cards.js';
 import { initTileWall } from './tile-wall.js';
 import { initCircleReveal } from './circle-reveal.js';
 import { initCookieConsent } from './cookie-consent.js';
-import { initBlendCursor } from './blend-cursor.js';
 import { initBookshelf } from './bookshelf.js';
 
 applyContent(site);
@@ -175,5 +174,3 @@ runInit('initBookshelf', () => initBookshelf(site.books));
 runInit('initTileWall', () => initTileWall());
 runInit('initCircleReveal', () => initCircleReveal());
 runInit('initCookieConsent', () => initCookieConsent());
-/* 2026-12-04 第二轮反馈：反色混合光标（#1-133，仅 #about / #desk） */
-runInit('initBlendCursor', () => initBlendCursor());
