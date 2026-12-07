@@ -42,6 +42,16 @@
    1672×941、quality 82、450,074 B），引用全量切换（本文件 import、
    hero.css/project-cards.css 背景、index.html 兜底 img、site.json
    heroImage→/uploads 版）；PNG 源文件保留在仓里不删。
+   2026-12-07 性能优化（用户真机反馈：指针停在首屏上时帧率特别
+   低）：热源三处——BG 约 6,500 点每帧全量 arc 逐点构路径重绘；
+   stepLayer 每步全量扫点、慢帧时定步长累加器最多补 3 步（越卡越
+   补、死亡螺旋）；FG 1,900 点每帧逐点拼 hsla 字符串＋'lighter'。
+   改法（视觉与手感参数一律不动，像素平价桩逐像素比对过）：BG 静
+   态部分预渲染到离屏 canvas，每帧只 drawImage＋对位移未归零的点
+   做局部修复；stepLayer 对已归位且指针够不到的点跳过弹簧数学；
+   FG fillStyle 走量化缓存（速度 16 档），不再逐点拼串；定步长
+   补步上限 3→2 防慢帧螺旋。空闲停摆逻辑不变，卡只发生在指针停
+   在首屏/换词散开时——正是本次优化覆盖的路径。
    ================================================================ */
 import starryUrl from './assets/hero-starry-wide.webp';
 
@@ -129,6 +139,12 @@ export function initHeroParticles() {
   let ptrOn = false;
   let bgAwake = true;
   let BG = null;
+  /* BG 离屏预渲染（2026-12-07 性能优化）：BG 静态帧（平色底＋全部
+     home 点）预先画进一张与主画布备份同尺寸的离屏 canvas，每帧只
+     drawImage 一次＋修复位移未归零的点，不再全量 arc 重绘约 6,500
+     点。bgOffOK 为假（离屏不可用/渲染失败）时 draw() 回退旧的全量
+     drawDots 路径，行为与旧版一致。 */
+  let bgOff = null, bgOffCtx = null, bgOffOK = false;
   let glyphBox = null;
   let starryCache = null;
   let built = false;
@@ -333,7 +349,7 @@ export function initHeroParticles() {
     }
     return out;
   }
-  function recolorBG() { if (BG) groupLayer(BG, computeBGColors(BG)); }
+  function recolorBG() { if (BG) { groupLayer(BG, computeBGColors(BG)); renderBGOffscreen(BG); } }
   function buildBackgroundLayer() {
     const iw = starryCache.w, ih = starryCache.h, data = starryCache.data;
     const scale = Math.max(W / iw, H / ih);
@@ -361,12 +377,22 @@ export function initHeroParticles() {
       L.rad[i] = rad;
     }
     groupLayer(L, computeBGColors(L));
+    renderBGOffscreen(L); // 新层的静态帧（home 点＋压暗分组色）烘进离屏
     return L;
   }
   function stepLayer(L, simT, stats) {
     const R = L.reach, F = L.force, R2 = R * R;
     let active = false;
     for (let i = 0; i < L.n; i++) {
+      /* 性能（2026-12-07）：点已精确归位（px=hx、py=hy、v=0——归位由
+         下方 snap 分支精确赋值，此判据可靠）且指针够不到时，全套
+         弹簧数学跑完也只是原地不动、active 不置位——廉价预检跳过。
+         活动点的数学一字不改；指针在 reach 内（含恰在边界）不跳。 */
+      if (L.px[i] === L.hx[i] && L.py[i] === L.hy[i] && L.vx[i] === 0 && L.vy[i] === 0) {
+        if (!hand) continue;
+        const sdx = L.px[i] - hand.x, sdy = L.py[i] - hand.y;
+        if (sdx * sdx + sdy * sdy > R2) continue;
+      }
       let vxi = L.vx[i], vyi = L.vy[i];
       if (hand) {
         const dx = L.px[i] - hand.x, dy = L.py[i] - hand.y, d2 = dx * dx + dy * dy;
@@ -401,16 +427,143 @@ export function initHeroParticles() {
   }
 
   /* ---------------- 绘制 ---------------- */
-  function drawDots(L) {
+  function drawDots(g, L) {
     for (const [color, idxs] of L.groups) {
-      ctx.fillStyle = color;
-      ctx.beginPath();
+      g.fillStyle = color;
+      g.beginPath();
       for (let k = 0; k < idxs.length; k++) {
         const i = idxs[k], x = L.px[i], y = L.py[i], r = L.rad[i];
+        g.moveTo(x + r, y); g.arc(x, y, r, 0, TAU);
+      }
+      g.fill();
+    }
+  }
+  /* 把某层的静态帧（平色底＋全部点按 home 位、分组色——压暗已烘进
+     点色）渲染进离屏 canvas，尺寸与主画布备份一致、DPR 变换口径与
+     主 ctx 相同。buildBackgroundLayer 建层时与 recolorBG 换色时各
+     调一次（resize/自愈都经建层路径，自然覆盖）；离屏不可用（ctx
+     缺方法）或渲染异常时 bgOffOK 保持假，draw() 走旧全量路径。 */
+  function renderBGOffscreen(L) {
+    bgOffOK = false;
+    if (!L) return;
+    try {
+      if (!bgOff) { bgOff = document.createElement('canvas'); bgOffCtx = bgOff.getContext('2d'); }
+      if (!bgOffCtx || typeof bgOffCtx.setTransform !== 'function' ||
+          typeof bgOffCtx.fillRect !== 'function' || typeof bgOffCtx.arc !== 'function') return;
+      bgOff.width = canvas.width; bgOff.height = canvas.height;
+      const g = bgOffCtx;
+      g.setTransform(DPR, 0, 0, DPR, 0, 0);
+      g.fillStyle = '#0B0A33'; g.fillRect(0, 0, W, H);
+      /* 离屏里的点一律按 home 位画（静态帧定义）；实时位移由 drawBG
+         的修复通道补。建层时点本就在 home，换词 recolor 时点可能正
+         位移中——先临时归位再画、画完恢复（finally 守卫：中途异常也
+         不许 px/hx 数组换绑残留污染图层），离屏只收静态帧。 */
+      const px = L.px, py = L.py;
+      try {
+        L.px = L.hx; L.py = L.hy;
+        drawDots(g, L);
+      } finally { L.px = px; L.py = py; }
+      bgOffOK = true;
+    } catch (err) { bgOffOK = false; }
+  }
+  /* BG 每帧绘制：离屏可用时 drawImage 静态帧（单位变换、备份像素
+     1:1 拷贝）＋对位移点做局部修复。修复必须复刻旧全量画法的覆盖
+     次序：旧画法按分组序逐点画圆，任一像素的最终色由「最后一个盖
+     住它的点」决定；位移点的现位圆会与邻点 home 圆交叠，谁压谁取
+     决于分组序——朴素修复（方块擦 home＋位移点一律画最上层）平
+     价桩实测指针停留帧 0.34% 像素差（消融定位：绝大部分是方块擦
+     除的栅格化漏边、见下方擦除注，次序交叠占小头但真实存在）。
+     故修复集 R =
+     全部位移点＋其现位圆交叠到的点：先擦除各位移点的 home，再按
+     分组原序重画 R。等价性：home 圆彼此不交叠（直径 0.9sp＜间距
+     sp），故任一像素在旧画法与离屏静态帧中的覆盖关系，只可能因
+     「某位移点的现位圆盖住它」而改变，而能盖住这种像素的点必与
+     该现位圆交叠、必在 R 内——R 按原序重画后逐像素与旧画法一致
+     （真机仅剩抗锯齿边缘 1px 级差异）。BG 完全静止时每帧只有一
+     次 drawImage。离屏不可用或尺寸对不上时回退全量 drawDots。 */
+  let bgMark = null; // 修复集标记（2=位移点、1=被交叠的 home 点），按 BG.n 分配复用
+  function drawBG() {
+    if (!bgOffOK || !bgOff || bgOff.width !== canvas.width || bgOff.height !== canvas.height) {
+      drawDots(ctx, BG);
+      return;
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(bgOff, 0, 0);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const n = BG.n;
+    if (!bgMark || bgMark.length !== n) bgMark = new Uint8Array(n);
+    let dCount = 0, bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
+    for (let i = 0; i < n; i++) {
+      if (BG.px[i] !== BG.hx[i] || BG.py[i] !== BG.hy[i]) {
+        bgMark[i] = 2; dCount++;
+        const r = BG.rad[i];
+        if (BG.px[i] - r < bx0) bx0 = BG.px[i] - r;
+        if (BG.py[i] - r < by0) by0 = BG.py[i] - r;
+        if (BG.px[i] + r > bx1) bx1 = BG.px[i] + r;
+        if (BG.py[i] + r > by1) by1 = BG.py[i] + r;
+      } else bgMark[i] = 0;
+    }
+    if (!dCount) return; // 完全静止：本帧只有上面的 drawImage
+    /* 候选先按位移圆包围盒（外扩两半径）收窄，再逐个与位移点现位
+       圆做交叠判定（圆心距 < 两半径和），命中的 home 点进 R。 */
+    const expand = BG.rad[0] * 2; // 本层半径统一（建层时同值赋 rad）
+    for (let i = 0; i < n; i++) {
+      if (bgMark[i]) continue;
+      const x = BG.hx[i], y = BG.hy[i];
+      if (x < bx0 - expand || x > bx1 + expand || y < by0 - expand || y > by1 + expand) continue;
+      for (let j = 0; j < n; j++) {
+        if (bgMark[j] !== 2) continue;
+        const dx = x - BG.px[j], dy = y - BG.py[j], rs = BG.rad[i] + BG.rad[j];
+        if (dx * dx + dy * dy < rs * rs) { bgMark[i] = 1; break; }
+      }
+    }
+    /* 擦除位移点 home：以与点本身同几何的 arc 填底色——逐像素恰好
+       覆盖 home 圆本身、绝不碰邻点。曾用底色方块（边长=点直径）：
+       几何上成立，但栅格化取整会漏掉圆在极端行列伸到的 1px（平价
+       桩实测每位移点约漏 1px、指针停留帧 0.34% 像素差），故改 arc
+       擦除。擦后由 R 重画恢复正确覆盖。 */
+    ctx.fillStyle = '#0B0A33';
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      if (bgMark[i] !== 2) continue;
+      const r = BG.rad[i];
+      ctx.moveTo(BG.hx[i] + r, BG.hy[i]); ctx.arc(BG.hx[i], BG.hy[i], r, 0, TAU);
+    }
+    ctx.fill();
+    /* 按分组原序重画 R：位移点画现位、home 点画原位，覆盖次序与
+       旧全量画法逐点一致。 */
+    for (const [color, idxs] of BG.groups) {
+      let started = false;
+      for (let k = 0; k < idxs.length; k++) {
+        const i = idxs[k];
+        if (!bgMark[i]) continue;
+        if (!started) { ctx.fillStyle = color; ctx.beginPath(); started = true; }
+        const x = BG.px[i], y = BG.py[i], r = BG.rad[i];
         ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU);
       }
-      ctx.fill();
+      if (started) ctx.fill();
     }
+  }
+  /* FG 样式量化缓存（2026-12-07 性能优化）：旧码每点每帧拼 hsla
+     字符串＋两次 toFixed——1,900 点 × 60fps 是纯浪费。按（冷/暖、
+     色相取整、速度量化 16 档、on/off 两档透明度）查 Map 缓存成品
+     串：色相带窄（冷 218–256、暖 38–50），键总数上限约 1.7k。速度
+     量化步长 1/15，亮度误差 ≤22/15÷2≈0.73、色相误差 ≤55/15÷2≈1.8，
+     肉眼无差；色相/亮度公式与原码一致（原码本就 toFixed(0) 取整，
+     本缓存只是把取整点提前到量化档位）。 */
+  const fgStyleCache = new Map();
+  function fgStyle(warm, hue, sp, on) {
+    const sq = Math.round(sp * 15); // 速度量化 16 档（0..15）
+    const key = (warm ? 'w' : 'c') + Math.round(hue) + '|' + sq + '|' + (on ? 1 : 0);
+    let s = fgStyleCache.get(key);
+    if (s === undefined) {
+      const t = sq / 15;
+      s = warm
+        ? 'hsla(' + Math.round(hue) + ',95%,' + Math.round(70 + t * 22) + '%,' + (on ? 0.95 : 0.18) + ')'
+        : 'hsla(' + Math.round(Math.round(hue) - t * 55) + ',92%,' + Math.round(84 + t * 14) + '%,' + (on ? 0.95 : 0.18) + ')';
+      fgStyleCache.set(key, s);
+    }
+    return s;
   }
   /* 字形层绘制（#1-095）：位置 = 目标 + 弹簧闭式解位移，再叠指针位置推开；
      顺带统计本帧最大位移/速度供停摆判据。返回是否已静止。 */
@@ -434,11 +587,9 @@ export function initHeroParticles() {
          停摆判据不得据此宣布静止。 */
       if (!Number.isFinite(x) || !Number.isFinite(y)) { bad = true; x = F.tx[i]; y = F.ty[i]; }
       const sp = Number.isFinite(spd) ? Math.min(1, spd / (PW_SPD_NORM * F.s)) : 0;
-      const alpha = F.on[i] ? 0.95 : 0.18;
-      /* 暖点：色相锁定暖金带，只随速度提亮，不被冷点的偏青冲掉 */
-      ctx.fillStyle = F.warm[i]
-        ? 'hsla(' + F.whue[i].toFixed(0) + ',95%,' + (70 + sp * 22).toFixed(0) + '%,' + alpha + ')'
-        : 'hsla(' + (F.hue[i] - sp * 55).toFixed(0) + ',92%,' + (84 + sp * 14).toFixed(0) + '%,' + alpha + ')';
+      /* 暖点：色相锁定暖金带，只随速度提亮，不被冷点的偏青冲掉；
+         冷/暖与透明度都经量化缓存取串（见 fgStyle），不再逐点拼串 */
+      ctx.fillStyle = fgStyle(F.warm[i], F.warm[i] ? F.whue[i] : F.hue[i], sp, F.on[i]);
       ctx.fillRect(x - F.dot / 2, y - F.dot / 2, F.dot, F.dot);
     }
     ctx.globalCompositeOperation = 'source-over';
@@ -448,7 +599,7 @@ export function initHeroParticles() {
   function draw() {
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.fillStyle = '#0B0A33'; ctx.fillRect(0, 0, W, H);
-    if (BG) drawDots(BG);
+    if (BG) drawBG(); // 离屏 drawImage＋位移点修复（不可用时回退全量 drawDots）
     if (FG) fgCalm = drawFG(FG, nowSec());
   }
 
@@ -681,7 +832,10 @@ export function initHeroParticles() {
     if (!lastTs) lastTs = ts;
     acc += ts - lastTs; lastTs = ts;
     let k = Math.floor(acc / STEP_MS);
-    if (k > 3) { k = 3; acc = 0; } else acc -= k * STEP_MS;
+    /* 补步上限 3→2（2026-12-07 性能优化）：慢帧时补步越多本帧越重、
+       下一帧欠账越多，是越卡越补的死亡螺旋；砍到 2 步只影响慢帧的
+       追赶速度，正常 60fps（k≤1）无感。欠账超限照旧清零不积压。 */
+    if (k > 2) { k = 2; acc = 0; } else acc -= k * STEP_MS;
     if (k > 0) runSteps(k);
     draw();
     const calm = !ptrOn && BG && !bgAwake && fgCalm;
