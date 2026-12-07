@@ -46,3 +46,33 @@
 .blog-loading { color: #6e7280; padding: 1.6rem 0; }
 .blog-more { margin-top: 2.4rem; color: #6e7280; font-size: .92rem; line-height: 2; }
 .blog-more a { color: #455ce9; text-decoration: none; white-space: nowrap; }
+/* 博客原地展开（2026-12-07）：点本站文章不再跳页——列表视图淡出、
+   标题 FLIP 平移到文章标题位、正文原地浮现。文章视图样式镜像
+   文章页 post.html 的 .article-* 规则（那页走 public/css/style.css、
+   此页不加载它，故在此按同值复刻，作用域收在 .blog-article 内
+   不外溢；变量取那页 :root 的实际值：--accent #0ea5e9、
+   --text #17181c、--border rgba(23,24,28,.09)、--muted #68707d）。 */
+#blog-list-view { transition: opacity .3s ease; }
+#blog-list-view.is-leaving { opacity: 0; }
+.blog-article { max-width: 760px; margin: 0 auto; padding-bottom: 90px; transition: opacity .26s ease; }
+.blog-article.is-leaving { opacity: 0; }
+.blog-article .back-link { display: inline-block; margin-bottom: 30px; color: #0ea5e9; font-weight: 700; text-decoration: none; }
+.blog-article .back-link:hover { text-decoration: underline; }
+.blog-article .article-head h1 { font-size: clamp(1.7rem, 5vw, 2.5rem); line-height: 1.45; margin: .6rem 0 14px; }
+.blog-article .article-cover { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 14px; margin: 10px 0 34px; background: rgba(15, 20, 32, .05); }
+.blog-article .article-body { font-size: 1.02rem; }
+.blog-article .article-body p { margin-bottom: 1.4em; color: #2f333b; }
+.blog-article .article-body h2 { font-size: 1.32rem; margin: 2em 0 .8em; }
+.blog-article .article-body ul, .blog-article .article-body ol { margin: 0 0 1.4em 1.4em; color: #2f333b; }
+.blog-article .article-body li { margin-bottom: .5em; }
+.blog-article .article-body strong { color: #17181c; }
+.blog-article .article-body pre { background: #0f1420; color: #e8edf7; padding: 18px 20px; border-radius: 12px; overflow-x: auto; margin-bottom: 1.6em; font-size: .88rem; line-height: 1.7; }
+.blog-article .article-body p code { background: rgba(14, 165, 233, .12); padding: 2px 7px; border-radius: 6px; font-size: .9em; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.blog-article .article-end { margin-top: 48px; padding-top: 24px; border-top: 1px solid rgba(23, 24, 28, .09); color: #68707d; font-size: .9rem; text-align: center; }
+/* 正文入场（与 post.html 同语汇）：自下方 16px 淡入上浮。 */
+.aven-in { animation: aven-body-in .52s cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes aven-body-in { from { opacity: 0; transform: translateY(16px); } }
+@media (prefers-reduced-motion: reduce) {
+  #blog-list-view, .blog-article { transition-duration: .01s; }
+  .aven-in { animation-duration: 1ms; animation-delay: 0s; }
+}

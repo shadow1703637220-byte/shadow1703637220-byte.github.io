@@ -7,34 +7,30 @@
     <meta name="description" content="Aven溺心海的本站博客：认知、学习，和把一件事真正做成的全过程。" />
     <link rel="stylesheet" href="/style.css" />
     <link rel="stylesheet" href="/journal-lab.css" />
-    <style>
-      /* 博客共享元素转场（2026-12-07）：与文章页 post.html 跨文档
-         View Transitions——被点卡片的标题/封面与文章页同名元素由
-         浏览器自动补间位置与尺寸。全组 .52s cubic-bezier(.22,1,.36,1)；
-         标题单独接力淡变（旧 .16s 淡出、新延迟 .16s 后 .24s 淡入）；
-         reduced-motion 时全部压到 1ms。不支持的浏览器即普通跳转。 */
-      @view-transition { navigation: auto; }
-      ::view-transition-group(*) { animation-duration: .52s; animation-timing-function: cubic-bezier(.22, 1, .36, 1); }
-      ::view-transition-old(aven-post-title) { animation: aven-title-out .16s ease-out both; }
-      ::view-transition-new(aven-post-title) { animation: aven-title-in .24s ease-out .16s both; }
-      @keyframes aven-title-out { to { opacity: 0; } }
-      @keyframes aven-title-in { from { opacity: 0; } }
-      @media (prefers-reduced-motion: reduce) {
-        ::view-transition-group(*),
-        ::view-transition-old(aven-post-title),
-        ::view-transition-new(aven-post-title) { animation-duration: 1ms; animation-delay: 0s; }
-      }
-    </style>
     <script src="/page-wipe.js"></script>
   </head>
   <body class="blog-page">
     <header class="blog-top"><a href="/">← 回到主页</a></header>
     <main class="blog-main">
-      <h1>博客</h1>
-      <p class="blog-sub">写在这里的文章：认知、学习，和把一件事真正做成的全过程。教程在 X 和 Blogger 更新，散文在 Substack 和 Medium 同步。</p>
-      <div class="blog-list" id="blog-list"><p class="blog-loading">正在加载文章…</p></div>
-      <p class="blog-more">更多内容：<a href="https://x.com/NIxinhai0" target="_blank" rel="noopener noreferrer">X 长文 ↗</a> · <a href="https://nixinhai.blogspot.com/" target="_blank" rel="noopener noreferrer">Blogger 教程 ↗</a> · <a href="https://substack.com/@fugitsuscipit286398" target="_blank" rel="noopener noreferrer">Substack ↗</a> · <a href="https://medium.com/@shadow1703637220" target="_blank" rel="noopener noreferrer">Medium ↗</a></p>
+      <div id="blog-list-view">
+        <h1>博客</h1>
+        <p class="blog-sub">写在这里的文章：认知、学习，和把一件事真正做成的全过程。教程在 X 和 Blogger 更新，散文在 Substack 和 Medium 同步。</p>
+        <div class="blog-list" id="blog-list"><p class="blog-loading">正在加载文章…</p></div>
+        <p class="blog-more">更多内容：<a href="https://x.com/NIxinhai0" target="_blank" rel="noopener noreferrer">X 长文 ↗</a> · <a href="https://nixinhai.blogspot.com/" target="_blank" rel="noopener noreferrer">Blogger 教程 ↗</a> · <a href="https://substack.com/@fugitsuscipit286398" target="_blank" rel="noopener noreferrer">Substack ↗</a> · <a href="https://medium.com/@shadow1703637220" target="_blank" rel="noopener noreferrer">Medium ↗</a></p>
+      </div>
+      <!-- 原地展开的文章视图（2026-12-07）：结构/类名镜像文章页
+           post.html（返回链接、标题区、封面、正文区、结尾标记），
+           正文由下方脚本以同一 AvenMarkdown 渲染器原地渲染，
+           不再跳去 post.html 等加载。post.html 本身不动，直达
+           链接（推送的 URL 刷新/复制打开）照旧落到它。 -->
+      <section class="article-wrap blog-article" id="blog-article" hidden>
+        <a class="back-link" href="/blog.html">← 返回博客列表</a>
+        <div class="article-head"><h1></h1></div>
+        <div class="article-body"></div>
+        <p class="article-end">—— 全文完，感谢阅读 ——</p>
+      </section>
     </main>
+    <script src="/js/markdown.js"></script>
     <script type="module">
       import { site } from './site.config.js';
       /* 页面文案（2026-12-04 数据化）：标题、介绍、返回与底部平台链接
@@ -58,21 +54,23 @@
       }
       const list = document.getElementById('blog-list');
       const posts = (site.posts || []).filter(post => (post.source || 'site') === 'site');
+      const postsBySlug = {};
+      const rowsBySlug = {};
       list.replaceChildren(...posts.map(post => {
-        /* 本站文章按 slug 指向通用文章页（2026-12-07）：/admin/ 新建
-           文章发布即成页；无 slug 的老条目退回 url 字段。外链条目
-           （blogger/x）已被上面的过滤排除，其 url 不在此处使用。
-           共享转场（同日续）：slug 链接改同标签打开并挂 data-no-wipe
-           ——跨文档 View Transitions 只在同标签导航时发生，page-wipe
-           见 data-no-wipe 放行，这类导航只走共享转场；无 slug 退回
-           url 的老条目维持新标签打开、行为不变。 */
+        /* 本站文章链接仍指向通用文章页 /blog/post.html?slug=（复制
+           链接、搜索引擎、无 JS 时的兜底都靠它）；有正文的条目在
+           本页被点击拦截、原地展开（见下方状态机），不发生导航。
+           无 slug 的老条目退回 url 字段、外加新标签打开，行为不变。
+           外链条目（blogger/x）已被上面的过滤排除，不在此列表。 */
         const link = document.createElement('a');
         const title = document.createElement('h3'); title.textContent = post.title;
         const desc = document.createElement('p'); desc.className = 'blog-row-desc'; desc.textContent = post.description;
         const foot = document.createElement('p'); foot.className = 'blog-row-foot'; foot.textContent = site.readMoreLabel || '阅读全文 ↗';
         if (post.slug) {
           link.href = `/blog/post.html?slug=${encodeURIComponent(post.slug)}`;
-          link.setAttribute('data-no-wipe', '');
+          link.setAttribute('data-slug', post.slug);
+          postsBySlug[post.slug] = post;
+          rowsBySlug[post.slug] = link;
         } else {
           link.href = post.url; link.target = '_blank'; link.rel = 'noopener noreferrer';
         }
@@ -93,17 +91,134 @@
         return link;
       }));
       if (!posts.length) list.textContent = site.blogEmptyText || '还没有文章，正在写第一篇。';
-      /* 转场命名（捕获阶段、导航发生前）：只给被点中的这一张卡的
-         标题/封面赋 view-transition-name，与文章页同名元素配对；
-         其余卡片不带名，避免重名。 */
+
+      /* ---------- 原地展开（2026-12-07） ----------
+         点本站文章不再跳页：标题 FLIP 平行上移到文章标题位、正文
+         原地浮现。流程（先滚顶再量再演，保 FLIP 度量成立）：
+         渲染文章（容器仍 hidden 不占位）→ 整页滚顶 → 量被点 h3 的
+         矩形 → 列表视图淡出 → 换显文章视图 → 量 h1 矩形 → h1 以
+         「h3 矩形→自身矩形」的逆变换起步、.52s 滑回原位（与站内
+         既有转场同曲线 cubic-bezier(.22,1,.36,1)）；正文挂
+         .aven-in 自下方 16px 淡入（与 post.html 同语汇）。
+         URL 以 pushState 换成 /blog/post.html?slug=<slug>：复制/
+         刷新落到独立文章页（内容一致），后退回列表不整页重载。
+         返回链接与浏览器后退（popstate）都走 closePost，恢复到
+         展开前该条目的滚动位置。reduced-motion 全程瞬时切换。
+         条目无正文或渲染器缺失时不拦截，照旧走原链接兜底。 */
+      const listView = document.getElementById('blog-list-view');
+      const articleView = document.getElementById('blog-article');
+      const aBack = articleView.querySelector('.back-link');
+      const aTitle = articleView.querySelector('.article-head h1');
+      const aBody = articleView.querySelector('.article-body');
+      const aEnd = articleView.querySelector('.article-end');
+      const baseTitle = document.title;
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      let openSlug = null;
+      let transitioning = false;
+      let listScroll = 0;
+
+      function renderArticle(post) {
+        aTitle.textContent = post.title;
+        aBody.innerHTML = window.AvenMarkdown.render(post.body);
+        /* 封面：与 post.html 同口径——带 cover 时整幅插在标题与
+           正文之间，无 cover 不插任何节点。 */
+        const oldCover = articleView.querySelector('.article-cover');
+        if (oldCover) oldCover.remove();
+        if (post.cover) {
+          const img = document.createElement('img');
+          img.className = 'article-cover';
+          img.src = post.cover;
+          img.alt = '';
+          aBody.parentNode.insertBefore(img, aBody);
+        }
+        if (site.postBackLabel) aBack.textContent = site.postBackLabel;
+        if (site.postEndText) aEnd.textContent = site.postEndText;
+      }
+
+      function openPost(post, row, push) {
+        if (transitioning || openSlug === post.slug) return;
+        if (!openSlug) listScroll = window.scrollY || 0;
+        renderArticle(post);
+        window.scrollTo(0, 0);
+        const h3 = row ? row.querySelector('h3') : null;
+        const first = h3 && h3.getBoundingClientRect ? h3.getBoundingClientRect() : null;
+        const swap = () => {
+          transitioning = false;
+          listView.classList.remove('is-leaving');
+          listView.hidden = true;
+          articleView.hidden = false;
+          openSlug = post.slug;
+          document.title = `${post.title} · ${site.name || 'Aven溺心海'}`;
+          if (push) history.pushState({ avenPost: post.slug }, '', `/blog/post.html?slug=${encodeURIComponent(post.slug)}`);
+          aBody.classList.remove('aven-in');
+          void aBody.offsetWidth;
+          aBody.classList.add('aven-in');
+          if (first && !reducedMotion.matches) {
+            const last = aTitle.getBoundingClientRect();
+            if (last && last.height) {
+              const dx = first.left - last.left;
+              const dy = first.top - last.top;
+              const sx = last.width ? first.width / last.width : 1;
+              const sy = first.height / last.height;
+              aTitle.style.transformOrigin = '0 0';
+              aTitle.style.transform = `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`;
+              void aTitle.offsetWidth;
+              requestAnimationFrame(() => {
+                aTitle.style.transition = 'transform .52s cubic-bezier(.22, 1, .36, 1)';
+                aTitle.style.transform = '';
+                setTimeout(() => { aTitle.style.transition = ''; aTitle.style.transformOrigin = ''; }, 620);
+              });
+            }
+          }
+        };
+        if (reducedMotion.matches) { swap(); return; }
+        transitioning = true;
+        listView.classList.add('is-leaving');
+        setTimeout(swap, 300);
+      }
+
+      function closePost() {
+        if (!openSlug || transitioning) return;
+        const back = () => {
+          transitioning = false;
+          articleView.classList.remove('is-leaving');
+          articleView.hidden = true;
+          listView.hidden = false;
+          openSlug = null;
+          document.title = baseTitle;
+          window.scrollTo(0, listScroll);
+        };
+        if (reducedMotion.matches) { back(); return; }
+        transitioning = true;
+        articleView.classList.add('is-leaving');
+        setTimeout(back, 260);
+      }
+
       list.addEventListener('click', event => {
-        const row = event.target.closest ? event.target.closest('.blog-row') : null;
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        if (event.button !== undefined && event.button !== 0) return;
+        const row = event.target && event.target.closest ? event.target.closest('.blog-row') : null;
         if (!row) return;
-        const title = row.querySelector('h3');
-        if (title) title.style.viewTransitionName = 'aven-post-title';
-        const cover = row.querySelector('.blog-row-cover img');
-        if (cover) cover.style.viewTransitionName = 'aven-post-cover';
-      }, true);
+        const slug = row.getAttribute('data-slug');
+        if (!slug) return;
+        const post = postsBySlug[slug];
+        if (!post || !post.body || !window.AvenMarkdown) return; /* 不展开：照旧走原链接 */
+        event.preventDefault();
+        openPost(post, row, true);
+      });
+
+      aBack.addEventListener('click', event => {
+        event.preventDefault();
+        if (window.history && history.state && history.state.avenPost) history.back();
+        else closePost();
+      });
+
+      window.addEventListener('popstate', event => {
+        const slug = event.state && event.state.avenPost;
+        const post = slug ? postsBySlug[slug] : null;
+        if (post && post.body && window.AvenMarkdown) openPost(post, rowsBySlug[slug] || null, false);
+        else if (openSlug) closePost();
+      });
     </script>
   </body>
 </html>
