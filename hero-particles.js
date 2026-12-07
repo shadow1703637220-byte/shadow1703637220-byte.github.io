@@ -471,11 +471,23 @@ export function initHeroParticles() {
      在首屏上）时整场跳过采样，而指针静止压在画面上时 ptrOn 不解除
      （只有 pointerleave/blur/移出画布才清），用户正常用鼠标进门后
      看门狗可能全程失明——改成只排除指针 90px 内的采样点（见
-     wdSampleHealthy），不再整场跳过。 */
+     wdSampleHealthy），不再整场跳过。
+     v3.1（同日四轮真机复验）：v3 上线后在 ego lite 又复现一次确凿
+     坏加载，进门后原地等 10 秒以上自愈仍没把字救回——而真实窗口
+     resize（尺寸变化跨帧真实呈现）三次都当场修好。关键差别：v3 的
+     脉冲在同一个同步任务里设值又清掉，浏览器从未以中间尺寸真正合
+     成过一帧，坏表面没被换掉。自愈改两段式（见 wdHealStart /
+     wdHealFinish）：先只改 CSS 高 −8px 跨帧保持 ≥150ms，下一段才
+     清样式＋重建。本轮另加 TEMP-TELEMETRY 临时遥测（见 wdTelemetry，
+     下一轮删除）：每 tick 把 tick 数/已完成自愈数/采样三态写进
+     document.title 后缀并 console.info，真机复现时不用开控制台就
+     能读到看门狗的实际行为。 */
   const WD_INTERVAL = 1500, WD_MAX_HEAL = 3;
   const WD_SAMPLE_MAX = 12, WD_HIT_MIN = 4, WD_BLOCK = 31;
   const WD_PTR_EXCLUDE = 90; // 采样排除圈（CSS px）：指针推开位移上限 26px，90 足够罩住
   let wdTimer = 0, wdHeals = 0, wdHealthy = false;
+  let wdHealPending = false; // 两段式自愈进行中（第一段已设尺寸、第二段待执行）
+  let wdTicks = 0; // TEMP-TELEMETRY：看门狗 tick 计数（遥测用，下一轮随遥测删）
   /* 返回 true=健康 / false=不健康 / null=本 tick 无从判定（可用采样
      点不足，跳过本 tick、不判不愈）。 */
   function wdSampleHealthy() {
@@ -514,26 +526,36 @@ export function initHeroParticles() {
     }
     return hits >= WD_HIT_MIN;
   }
-  function wdHeal() {
-    wdHeals++;
-    /* 真实 CSS 尺寸脉冲（v3）：v2 只动 backing store（异值→真值）在
-       用户真机仍没救回，而真实布局尺寸变化三次当场修好——故自愈先
-       让 canvas 的 CSS 盒子真的变小 1px 再弹回：临时 inline style 设
-       width/height 为当前 CSS 尺寸−1 → 读 clientWidth 强制布局钉死
-       → 清除 inline style 回到样式表尺寸 → 再读一次 clientWidth →
-       然后 applySize 按真尺寸重算 backing。整个脉冲同步完成、不留
-       中间帧，1px 一帧肉眼不可见。自愈走 applySize＋FG/BG 重建的
-       独立路径，不依赖 handleResize——其 ≤4px 早退会把这 1px 脉冲
-       当无变化吞掉。脉冲后的复查由看门狗下一 tick 自然完成。 */
-    const cw = canvas.clientWidth, ch = canvas.clientHeight;
-    if (cw > 1 && ch > 1) {
-      canvas.style.width = (cw - 1) + 'px';
-      canvas.style.height = (ch - 1) + 'px';
-      void canvas.clientWidth; // 强制布局，钉死脉冲尺寸
-      canvas.style.width = '';
-      canvas.style.height = '';
-      void canvas.clientWidth; // 强制布局，回到样式表尺寸
-    }
+  /* TEMP-TELEMETRY（临时遥测，下一轮删除）：每个 tick 后把看门狗
+     状态写进 document.title 后缀（原文保留、只追加/替换后缀段）并
+     console.info 同内容。state 三态：ok=采样健康 / bad=采样不健康 /
+     skip=本 tick 无从判定（自愈进行中、页面不可见或可用采样点不
+     足）。真机复现时瞥一眼标签标题即可读出看门狗到底跑没跑、判了
+     什么、愈了几次，不必开控制台。只在看门狗运行时写（reduced-
+     motion 不启动看门狗，也就不写）。 */
+  const WD_TITLE_RE = / 〔wd [^〕]*〕$/;
+  function wdTelemetry(state) {
+    const suffix = ' 〔wd t=' + wdTicks + ' h=' + wdHeals + ' s=' + state + '〕';
+    try { document.title = String(document.title || '').replace(WD_TITLE_RE, '') + suffix; } catch (err) {}
+    try { console.info('[wd]', suffix.trim()); } catch (err) {}
+  }
+  /* 两段式自愈（v3.1）：v3 的脉冲在同一个同步任务里设值又清掉，
+     浏览器从未以中间尺寸真正合成过一帧，坏表面没被换掉（真机等
+     10 秒不愈）；真实 resize 之所以有效，是尺寸变化跨帧真实呈现。
+     故拆两段：第一段只给 canvas 的 CSS 高 −8px（width 不动）并立
+     刻返回，让浏览器以这个尺寸真实合成 ≥150ms；第二段才清样式、
+     按真尺寸重建。自愈计数在第二段完成时才 +1；两段之间看门狗
+     不重复触发新自愈（wdHealPending 守门）。自愈仍走 applySize＋
+     FG/BG 重建的独立路径，不依赖 handleResize（其 ≤4px 早退会吞
+     尺寸小变化）。复查由第二段之后的下一 tick 自然完成。 */
+  function wdHealStart() {
+    const ch = canvas.clientHeight;
+    if (ch > 8) canvas.style.height = (ch - 8) + 'px';
+    wdHealPending = true;
+    setTimeout(wdHealFinish, 160); // ≥150ms：保证中间尺寸跨至少一帧呈现
+  }
+  function wdHealFinish() {
+    canvas.style.height = ''; // 清除 inline style，回到样式表尺寸
     applySize(); // 回到真实尺寸（内部按 clientWidth/DPR 重算备份宽高）
     FG = buildGlyphTargets(); // dx/dy 全 0、t0 在下方重置：字直接成形，不重播开场聚合
     FG.t0 = nowSec();
@@ -541,17 +563,22 @@ export function initHeroParticles() {
     bgAwake = true; idleFrames = 0; fgIdleFrames = 0;
     draw();
     wake();
+    wdHeals++; // 自愈计数在第二段完成时才 +1
+    wdHealPending = false;
   }
   function wdStop() { if (wdTimer) { clearInterval(wdTimer); wdTimer = 0; } }
   function wdTick() {
     if (wdHealthy) { wdStop(); return; }
-    if (!built || !FG || document.hidden || !heroVisible) return; // 不可见时不采样，留待下个周期
+    wdTicks++;
+    if (wdHealPending) { wdTelemetry('skip'); return; } // 自愈两段之间：不判定、不重复触发
+    if (!built || !FG || document.hidden || !heroVisible) { wdTelemetry('skip'); return; } // 不可见时不采样，留待下个周期
     let ok = false;
     try { ok = wdSampleHealthy(); } catch (err) { ok = false; } // 采样异常按不健康处理，靠自愈上限封顶不刷屏
-    if (ok === null) return; // 可用采样点不足（指针罩住字面大部）：本 tick 无从判定，不判不愈
-    if (ok) { wdHealthy = true; wdStop(); return; }
+    if (ok === null) { wdTelemetry('skip'); return; } // 可用采样点不足（指针罩住字面大部）：本 tick 无从判定，不判不愈
+    if (ok) { wdTelemetry('ok'); wdHealthy = true; wdStop(); return; }
+    wdTelemetry('bad');
     if (wdHeals >= WD_MAX_HEAL) { wdStop(); return; }
-    wdHeal();
+    wdHealStart();
   }
   function wdStart() {
     if (wdTimer || wdHealthy || reducedQuery.matches) return;
