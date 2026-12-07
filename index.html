@@ -32,6 +32,7 @@
          静态兜底首屏任何一帧不露出；完整样式见 /warp-loader.css） */
       .warp-loader{position:fixed;inset:0;z-index:200;background:#02030A;color:#fff;overflow:hidden}
       .warp-loader .warp-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+      body.warp-active .aven-dock,body.warp-active .aven-info-panel,body.warp-active .aven-mini-player{display:none!important}
     </style>
     <script src="/page-wipe.js"></script>
     <script type="module" src="/src.js"></script>

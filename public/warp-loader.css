@@ -18,6 +18,12 @@
   opacity: 0;
   pointer-events: none;
 }
+/* 门显示期间藏 Dock 及其附属浮层：Dock z-index 400、信息面板与迷你
+   播放器 z 390，都高于本层 200，会压在星空门上（真机实证还挡住了
+   逃生口小字）。body.warp-active 由 warp-loader.js 挂载时加、退场
+   淡出开始时摘。用 display:none 而非 opacity，杜绝隐形浮层拦截点击。
+   index.html 内联关键样式里同步有一份，保证本文件到达前口径一致。 */
+body.warp-active .aven-dock, body.warp-active .aven-info-panel, body.warp-active .aven-mini-player { display: none !important; }
 .warp-canvas {
   position: absolute;
   inset: 0;

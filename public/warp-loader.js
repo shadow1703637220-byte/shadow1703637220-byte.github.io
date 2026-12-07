@@ -46,6 +46,7 @@
   function failOpen() {
     try { layer.style.display = 'none'; } catch (e) { /* noop */ }
     document.body && document.body.classList.remove('locked');
+    document.body && document.body.classList.remove('warp-active');
   }
 
   try {
@@ -111,7 +112,11 @@
       else addEventListener('load', function () { setReady('ready'); });
     }
 
+    /* warp-active：门显示期间藏 Dock 及其附属浮层（z 390/400 高于
+       本层 200，会压在星空门上、还挡逃生口小字；规则在 warp-loader.css
+       与 index.html 内联关键样式各一份）。摘除时机见 depart/failOpen。 */
     document.body.classList.add('locked');
+    document.body.classList.add('warp-active');
 
     function showEscape() {
       escapeShown = true;
@@ -129,6 +134,10 @@
       if (state !== 'loading') return;
       state = 'departing';
       layer.classList.add('departing');
+      /* 淡出开始即摘 warp-active：Dock 随门淡出同时就位，不等 finish。
+         全部正常出口（按钮按满/键盘点击/reduced 点击/逃生口）都经此
+         函数，无一例外；异常出口走 failOpen，那里同样摘。 */
+      document.body.classList.remove('warp-active');
       /* 与旧帘子退场一致的首屏元素入场动画（现行 DOM 无这些元素时为空操作）。 */
       var ease = 'cubic-bezier(.22,1,.36,1)';
       document.querySelectorAll('.location, .hero-role, .name-marquee').forEach(function (el, i) {
