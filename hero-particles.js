@@ -34,12 +34,16 @@
    5×7 点阵风格补画（双竖向下收拢至底行中点）；大写字格像素
    49→68 个，AVEN 上字点 1225→1700，总数 1500→1900（余 200 点
    停外圈），仍在每帧约 2000 颗红线内；其余机制全沿用调优版。
-   画布限定在 .hero-stage 内、图源用本站 /assets/hero-starry-wide.png
+   画布限定在 .hero-stage 内、图源用本站 /assets/hero-starry-wide.webp
    （与 .hero-portrait 同一张）、hero 滚出视口时整层停摆。
    图片加载失败或 prefers-reduced-motion 时不启用粒子，
    原静态图与站名照旧。
+   2026-12-07 主图提速：源图 PNG（3,443,746 B）转 WebP（同尺寸
+   1672×941、quality 82、450,074 B），引用全量切换（本文件 import、
+   hero.css/project-cards.css 背景、index.html 兜底 img、site.json
+   heroImage→/uploads 版）；PNG 源文件保留在仓里不删。
    ================================================================ */
-import starryUrl from './assets/hero-starry-wide.png';
+import starryUrl from './assets/hero-starry-wide.webp';
 
 const TAU = Math.PI * 2;
 
@@ -481,15 +485,36 @@ export function initHeroParticles() {
      清样式＋重建。本轮另加 TEMP-TELEMETRY 临时遥测（见 wdTelemetry，
      下一轮删除）：每 tick 把 tick 数/已完成自愈数/采样三态写进
      document.title 后缀并 console.info，真机复现时不用开控制台就
-     能读到看门狗的实际行为。 */
+     能读到看门狗的实际行为。
+     采样盲区修复（同日五轮，遥测实证）：一个坏加载标签的遥测停在
+     t=330、h=0、s=skip——指针静止压在画面上时，采样点经 90px 排
+     除后不足 4 个就返回 null「不判不愈」；若那次加载的 FG 本身
+     退化（目标点极少），看门狗便永远盲视、自愈永不触发、verified
+     永不发。改：可用点不足 4 个不再返回 null、判不健康触发自愈
+     ——自愈本就会重新量尺寸＋重建 FG，正是退化构建的解法。FG 尚
+     未建成的情形仍由 wdTick/wdPeek 的门闩（!built || !FG）先行
+     skip、进不到采样；wdPeek 的静默口径不变（可用点不足时不发
+     信号、不判定、不自愈，只等正式 tick）。
+     门禁联动（2026-12-07 用户拍板）：跃迁门的放行凭据从 ready 换成
+     本看门狗的像素采样——ready 只证明模块「已下令绘制」，坏加载里
+     绘制被浏览器静默丢弃、信号照发，等于假放行；采样通过（字真画
+     在画布上）才是真凭据。采样首次通过时发 hero-particles-verified
+     并置 window.__heroParticlesVerified（只发一次，见 markVerified），
+     warp-loader 只认它放行。为让健康加载快速验证，boot 后约 350ms
+     先做一次提前采样（wdPeek）：通过即发信号并停表；未通过不判定、
+     不自愈（开场聚合还在飞，采样点不在目标位属正常），留给 1.5s
+     正常节拍。 */
   const WD_INTERVAL = 1500, WD_MAX_HEAL = 3;
   const WD_SAMPLE_MAX = 12, WD_HIT_MIN = 4, WD_BLOCK = 31;
   const WD_PTR_EXCLUDE = 90; // 采样排除圈（CSS px）：指针推开位移上限 26px，90 足够罩住
   let wdTimer = 0, wdHeals = 0, wdHealthy = false;
   let wdHealPending = false; // 两段式自愈进行中（第一段已设尺寸、第二段待执行）
   let wdTicks = 0; // TEMP-TELEMETRY：看门狗 tick 计数（遥测用，下一轮随遥测删）
-  /* 返回 true=健康 / false=不健康 / null=本 tick 无从判定（可用采样
-     点不足，跳过本 tick、不判不愈）。 */
+  /* 返回 true=健康 / false=不健康。可用采样点不足 4 个判 false：
+     FG 存在却凑不出 4 个可采点本身就是退化（正常字面有上千个 on
+     点），正是自愈（重建 FG）要修的，不再像旧版那样返回 null 整
+     场盲视。FG 为 null 的情形由调用方门闩先行 skip、进不到这里，
+     本函数的 !FG 返回 false 只是防御。 */
   function wdSampleHealthy() {
     if (!FG) return false;
     let onIdx = [];
@@ -499,13 +524,13 @@ export function initHeroParticles() {
       /* v3：指针附近的点被推开（≤26px），采到会误判不健康；但整场
          跳过更糟——指针静止压在画面上时 ptrOn 永不解除，看门狗全程
          失明（真机坐实）。只排除距指针 <90px 的目标点，其余照常
-         采样；可用点不足命中门槛（4）才跳过本 tick。 */
+         采样；可用点不足命中门槛（4）判不健康（见函数头注）。 */
       const r2 = WD_PTR_EXCLUDE * WD_PTR_EXCLUDE;
       onIdx = onIdx.filter(i => {
         const dx = FG.tx[i] - ptrC.x, dy = FG.ty[i] - ptrC.y;
         return dx * dx + dy * dy >= r2;
       });
-      if (onIdx.length < WD_HIT_MIN) return null;
+      if (onIdx.length < WD_HIT_MIN) return false; // 点太少＝FG 退化：判坏触发自愈重建，不再 null 盲视（遥测 t=330 h=0 s=skip 的成因）
     }
     const m = Math.min(WD_SAMPLE_MAX, onIdx.length);
     const bw = canvas.width, bh = canvas.height;
@@ -528,12 +553,22 @@ export function initHeroParticles() {
   }
   /* TEMP-TELEMETRY（临时遥测，下一轮删除）：每个 tick 后把看门狗
      状态写进 document.title 后缀（原文保留、只追加/替换后缀段）并
-     console.info 同内容。state 三态：ok=采样健康 / bad=采样不健康 /
-     skip=本 tick 无从判定（自愈进行中、页面不可见或可用采样点不
-     足）。真机复现时瞥一眼标签标题即可读出看门狗到底跑没跑、判了
+     console.info 同内容。state 三态：ok=采样健康 / bad=采样不健康
+     （可用采样点不足判退化、同记 bad）/ skip=本 tick 无从判定
+     （自愈进行中或页面不可见）。真机复现时瞥一眼标签标题即可读
+     出看门狗到底跑没跑、判了
      什么、愈了几次，不必开控制台。只在看门狗运行时写（reduced-
      motion 不启动看门狗，也就不写）。 */
   const WD_TITLE_RE = / 〔wd [^〕]*〕$/;
+  /* 已验证信号（门禁真凭据）：采样首次通过时发一次。ready 信号保持
+     原样、原时序（问候帘等旧消费者不受影响），但跃迁门只认 verified。 */
+  let verifiedSent = false;
+  function markVerified() {
+    if (verifiedSent) return;
+    verifiedSent = true;
+    window.__heroParticlesVerified = true;
+    dispatchEvent(new Event('hero-particles-verified'));
+  }
   function wdTelemetry(state) {
     const suffix = ' 〔wd t=' + wdTicks + ' h=' + wdHeals + ' s=' + state + '〕';
     try { document.title = String(document.title || '').replace(WD_TITLE_RE, '') + suffix; } catch (err) {}
@@ -574,15 +609,32 @@ export function initHeroParticles() {
     if (!built || !FG || document.hidden || !heroVisible) { wdTelemetry('skip'); return; } // 不可见时不采样，留待下个周期
     let ok = false;
     try { ok = wdSampleHealthy(); } catch (err) { ok = false; } // 采样异常按不健康处理，靠自愈上限封顶不刷屏
-    if (ok === null) { wdTelemetry('skip'); return; } // 可用采样点不足（指针罩住字面大部）：本 tick 无从判定，不判不愈
-    if (ok) { wdTelemetry('ok'); wdHealthy = true; wdStop(); return; }
+    if (ok === null) { wdTelemetry('skip'); return; } // 防御性保留：采样已不再返回 null（可用点不足判 false 走 bad）
+    if (ok) { wdTelemetry('ok'); markVerified(); wdHealthy = true; wdStop(); return; }
     wdTelemetry('bad');
     if (wdHeals >= WD_MAX_HEAL) { wdStop(); return; }
     wdHealStart();
   }
+  /* 提前采样：boot 后约 350ms 先探一次，只认「通过」——通过即发
+     verified 并停表，健康加载不必等满首个 1.5s 节拍；未通过什么都
+     不做（不计 tick、不写遥测、不触发自愈）：开场聚合还在飞、采样
+     点暂不在目标位是健康加载的常态，误判误愈反而毁开场。 */
+  function wdPeek() {
+    if (wdHealthy || wdHealPending) return;
+    if (!built || !FG || document.hidden || !heroVisible) return;
+    let ok = false;
+    try { ok = wdSampleHealthy(); } catch (err) { ok = false; }
+    if (ok !== true) return;
+    wdTicks++;
+    wdTelemetry('ok');
+    markVerified();
+    wdHealthy = true;
+    wdStop();
+  }
   function wdStart() {
     if (wdTimer || wdHealthy || reducedQuery.matches) return;
     wdTimer = setInterval(wdTick, WD_INTERVAL);
+    setTimeout(wdPeek, 350);
   }
   /* 跃迁门退出重武装：观察 #warpLoader 从 DOM 消失，400ms 后清健康
      标志、重置自愈预算并重启自检；页面没有跃迁门时不注册、无害空转。 */

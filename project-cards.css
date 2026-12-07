@@ -62,7 +62,7 @@
 .demo-draft { width: 78%; margin: 0 auto; padding: 14px; background: #fff8; border-radius: 10px; }
 .demo-draft i { display: block; margin-top: 10px; height: 4px; background: #cdb4b9; animation: demo-progress 3s infinite; transform-origin: left; }
 .demo-draft i:last-child { width: 60%; }
-.demo-sky { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff8e5; background: linear-gradient(#0d294055, #0b1f3c44), url('/assets/hero-starry-wide.png') center / cover; animation: demo-sky 5s ease-in-out infinite; }
+.demo-sky { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff8e5; background: linear-gradient(#0d294055, #0b1f3c44), url('/assets/hero-starry-wide.webp') center / cover; animation: demo-sky 5s ease-in-out infinite; }
 .demo-sky b { font: 900 80px/.95 HeroRound, sans-serif; }.demo-sky span { font: 28px HeroChinese, sans-serif; margin: 10px; }.demo-sky i { font-size: 8px; font-style: normal; }
 .project-motion-preview:not(.is-active) * { animation-play-state: paused!important; }
 @keyframes demo-row { 50% { transform: translateY(-3px); box-shadow: 0 4px 0 #8a9cbd33; } }

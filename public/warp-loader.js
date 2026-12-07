@@ -5,17 +5,25 @@
    色、不透明），JS 只负责动画与进站门控。
    进站规矩（2026-12-06 晚用户改定）：不再自动放行——用户可以在
    本屏一直停留、按住任意处飞行玩；想进站只能亲手按住下方
-   「按住跃迁」按钮满 500ms，且必须先收到 hero-particles.js 的
-   就绪信号（hero-particles-ready，或 __heroParticlesSettled 预
-   检）才算数；hero-particles-unavailable（粒子确定失败）同样视
-   为「加载已结束」、允许按钮进站（进去是静态版，状态文案如实提
-   示）。唯一的绕门例外是逃生口：两个信号 20 秒都没来（主包加载
-   链断裂），状态行下方出现「加载似乎卡住了 · 直接进入」小字，
-   点击直接撤层。
+   「按住跃迁」按钮满 500ms，且必须先拿到放行凭据才算数。
+   放行凭据（2026-12-07 用户改定）：不再认 hero-particles-ready
+   ——ready 只证明粒子模块「已下令绘制」，坏加载里绘制会被浏览器
+   静默丢弃、信号照发，等于假放行（用户真机实证：门开了、字没
+   画上）。改认 hero-particles-verified（或 __heroParticlesVerified
+   预检）：那是 hero-particles 看门狗从画布备份像素采样通过（字
+   真的画在画布上）后才发的信号。verified 没到之前，状态文案一
+   律停留在「正在加载」，不许提前显示已加载完成；按钮 .is-ready
+   同步跟 verified 走。hero-particles-unavailable（粒子确定失
+   败）同样视为「加载已结束」、允许按钮进站（进去是静态版，状
+   态文案如实提示）。唯一的绕门例外是逃生口：verified 与
+   unavailable 20 秒都没来（主包加载链断裂或表面坏死愈不好），
+   状态行下方出现「加载似乎卡住了 · 直接进入」小字，点击直接
+   撤层。
    reduced-motion 例外：hero-particles 在该模式下根本不启动、永
    不发信号（其 init 提前返回），静态首屏就是这类用户的最终画
    面而非待替换的兜底，故本层在该模式下以 window load 作为就绪
-   判定，按钮改为普通点击进入（仍等 load，不抢跑）。
+   判定，按钮改为普通点击进入（仍等 load，不抢跑）——这是该模
+   式的既定例外，放行与文案都以 load 代理为准，不等 verified。
    动效本体移植自 Motion Prompt #1-092「星空跃迁 / Warp starfield」
    （MIT © 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/，
    依赖 uxmotion kit 同为 MIT）：280 颗星、焦距 150、巡航速度 0.22、
@@ -53,7 +61,7 @@
 
     /* ---------------- 进站门控（不自动放行） ---------------- */
     var HOLD_MS = 500;        /* 按钮按住满此时长才算进站意图（防误触） */
-    var ESCAPE_MS = 20000;    /* 双信号全静默此时长 → 亮逃生口 */
+    var ESCAPE_MS = 20000;    /* verified/unavailable 全静默此时长 → 亮逃生口 */
     var DEPART_MS = 950;      /* 退场淡出时长（CSS .9s）+ 余量 */
     var readyKind = '';       /* '' 未就绪 | 'ready' | 'failed' */
     var state = 'loading';    /* loading | departing | done */
@@ -90,9 +98,11 @@
     }
     function onReadyEvt() { setReady('ready'); }
     function onFailEvt() { setReady('failed'); }
-    if (window.__heroParticlesSettled) setReady('ready');
+    /* 放行只认 verified（像素采样通过）；ready 事件不再监听——它
+       到达时后台可能根本没画上，提前置位就是假放行。 */
+    if (window.__heroParticlesVerified) setReady('ready');
     else {
-      addEventListener('hero-particles-ready', onReadyEvt, { once: true });
+      addEventListener('hero-particles-verified', onReadyEvt, { once: true });
       addEventListener('hero-particles-unavailable', onFailEvt, { once: true });
     }
     if (reduced) {
@@ -135,7 +145,7 @@
       state = 'done';
       cancelAnimationFrame(raf);
       clearInterval(checkTimer);
-      removeEventListener('hero-particles-ready', onReadyEvt);
+      removeEventListener('hero-particles-verified', onReadyEvt);
       removeEventListener('hero-particles-unavailable', onFailEvt);
       layer.remove();
       document.body.classList.remove('locked');
