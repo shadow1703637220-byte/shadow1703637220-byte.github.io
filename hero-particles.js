@@ -448,6 +448,84 @@ export function initHeroParticles() {
     if (FG) fgCalm = drawFG(FG, nowSec());
   }
 
+  /* ---------------- 字形层自检自愈（2026-12-07） ----------------
+     真机故障（ego lite 新加载）：boot 逻辑无误、BG 与压暗框都正常，
+     唯独 FG 整层不显示，指针/点击换词都救不回、唯窗口 resize 能修——
+     病灶在浏览器画布表面/启动状态一侧，代码层无从定位。故加运行时
+     看门狗：boot 后每 1500ms 从画布备份像素采样 FG 目标点，判定字
+     没画上就走 resize 同款重建（applySize 换新表面＋重建 FG/BG＋
+     draw＋wake）。判定原理：字框内 BG 已压暗到 ≤~110，字点亮度
+     84%+（备份像素 max(r,g,b) ≥170），阈值干净不误判。健康即停表
+     （零常驻开销）；每页自愈上限 3 次，用完仍不健康就放弃，不循环。
+     跃迁门退出后（#warpLoader 被移除）400ms 重武装再查一轮——真机
+     故障正是进站后才暴露；自愈预算不随重武装重置。 */
+  const WD_INTERVAL = 1500, WD_MAX_HEAL = 3;
+  const WD_SAMPLE_MAX = 12, WD_HIT_MIN = 4, WD_BLOCK = 31;
+  let wdTimer = 0, wdHeals = 0, wdHealthy = false;
+  function wdSampleHealthy() {
+    if (!FG) return false;
+    const onIdx = [];
+    for (let i = 0; i < FG.n; i++) if (FG.on[i]) onIdx.push(i);
+    if (!onIdx.length) return false;
+    const m = Math.min(WD_SAMPLE_MAX, onIdx.length);
+    const bw = canvas.width, bh = canvas.height;
+    if (bw < 1 || bh < 1) return false;
+    let hits = 0;
+    for (let k = 0; k < m; k++) {
+      const i = onIdx[Math.floor(k * onIdx.length / m)];
+      const cx = Math.round(FG.tx[i] * DPR), cy = Math.round(FG.ty[i] * DPR);
+      const w = Math.min(WD_BLOCK, bw), h = Math.min(WD_BLOCK, bh);
+      const x0 = Math.min(Math.max(cx - (WD_BLOCK >> 1), 0), bw - w);
+      const y0 = Math.min(Math.max(cy - (WD_BLOCK >> 1), 0), bh - h);
+      let data;
+      try { data = ctx.getImageData(x0, y0, w, h).data; } catch (err) { continue; }
+      for (let p = 0; p < data.length; p += 4) {
+        const mx = Math.max(data[p], data[p + 1], data[p + 2]);
+        if (mx >= 170) { hits++; break; }
+      }
+    }
+    return hits >= WD_HIT_MIN;
+  }
+  function wdHeal() {
+    wdHeals++;
+    applySize(); // 重置 canvas 宽高＝换新表面（resize 能修好的关键动作）
+    FG = buildGlyphTargets(); // dx/dy 全 0、t0 在下方重置：字直接成形，不重播开场聚合
+    FG.t0 = nowSec();
+    BG = buildBackgroundLayer();
+    bgAwake = true; idleFrames = 0; fgIdleFrames = 0;
+    draw();
+    wake();
+  }
+  function wdStop() { if (wdTimer) { clearInterval(wdTimer); wdTimer = 0; } }
+  function wdTick() {
+    if (wdHealthy) { wdStop(); return; }
+    if (!built || !FG || document.hidden || !heroVisible) return; // 不可见时不采样，留待下个周期
+    if (ptrOn) return; // 指针推开会把采样点顶离目标块，避免误判误愈
+    let ok = false;
+    try { ok = wdSampleHealthy(); } catch (err) { ok = false; } // 采样异常按不健康处理，靠自愈上限封顶不刷屏
+    if (ok) { wdHealthy = true; wdStop(); return; }
+    if (wdHeals >= WD_MAX_HEAL) { wdStop(); return; }
+    wdHeal();
+  }
+  function wdStart() {
+    if (wdTimer || wdHealthy || reducedQuery.matches) return;
+    wdTimer = setInterval(wdTick, WD_INTERVAL);
+  }
+  /* 跃迁门退出重武装：观察 #warpLoader 从 DOM 消失，400ms 后清健康
+     标志重启自检（预算不重置）；页面没有跃迁门时不注册、无害空转。 */
+  const warpEl = document.getElementById('warpLoader');
+  if (warpEl && typeof MutationObserver === 'function' && document.body) {
+    const wdObs = new MutationObserver(() => {
+      if (document.getElementById('warpLoader')) return;
+      wdObs.disconnect();
+      setTimeout(() => {
+        wdHealthy = false;
+        if (wdHeals < WD_MAX_HEAL) wdStart();
+      }, 400);
+    });
+    wdObs.observe(document.body, { childList: true });
+  }
+
   /* ---------------- 主循环（背景固定步长 + 静止停摆） ---------------- */
   const STEP_MS = 1000 / 60;
   let lastTs = 0, simT = 0, acc = 0;
@@ -592,6 +670,7 @@ export function initHeroParticles() {
     bgAwake = true;
     draw();
     signalParticles(true);
+    wdStart(); // 自检在就绪信号之后启动，不阻塞、不改信号时序
     running = true; lastTs = 0;
     requestAnimationFrame(frame);
   };
