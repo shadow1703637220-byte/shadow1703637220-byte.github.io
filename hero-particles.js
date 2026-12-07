@@ -462,15 +462,39 @@ export function initHeroParticles() {
      resize 立刻好）——自愈改走真尺寸切换（异值→真值，见 wdHeal）。
      跃迁门退出后（#warpLoader 被移除）400ms 重武装再查一轮——真机
      故障正是进站后才暴露；重武装时自愈预算重置（boot 轮次的花费是
-     在门后旧状态下花的，进门面对新状态，给满新的一轮 3 次）。 */
+     在门后旧状态下花的，进门面对新状态，给满新的一轮 3 次）。
+     v3（同日三轮真机复验）：v2 只动 backing store 的异值切换在用户
+     真机新加载里仍没救回（进门 4 分钟字仍缺席），而真实布局尺寸
+     变化（开/关 DevTools 停靠、窗口 resize）已三次当场修好——只有
+     canvas 的 CSS 盒子真变一次尺寸，浏览器才重建那层坏状态。自愈
+     改走 CSS 尺寸脉冲（见 wdHeal）。另修采样：旧版在 ptrOn（指针停
+     在首屏上）时整场跳过采样，而指针静止压在画面上时 ptrOn 不解除
+     （只有 pointerleave/blur/移出画布才清），用户正常用鼠标进门后
+     看门狗可能全程失明——改成只排除指针 90px 内的采样点（见
+     wdSampleHealthy），不再整场跳过。 */
   const WD_INTERVAL = 1500, WD_MAX_HEAL = 3;
   const WD_SAMPLE_MAX = 12, WD_HIT_MIN = 4, WD_BLOCK = 31;
+  const WD_PTR_EXCLUDE = 90; // 采样排除圈（CSS px）：指针推开位移上限 26px，90 足够罩住
   let wdTimer = 0, wdHeals = 0, wdHealthy = false;
+  /* 返回 true=健康 / false=不健康 / null=本 tick 无从判定（可用采样
+     点不足，跳过本 tick、不判不愈）。 */
   function wdSampleHealthy() {
     if (!FG) return false;
-    const onIdx = [];
+    let onIdx = [];
     for (let i = 0; i < FG.n; i++) if (FG.on[i]) onIdx.push(i);
     if (!onIdx.length) return false;
+    if (ptrOn) {
+      /* v3：指针附近的点被推开（≤26px），采到会误判不健康；但整场
+         跳过更糟——指针静止压在画面上时 ptrOn 永不解除，看门狗全程
+         失明（真机坐实）。只排除距指针 <90px 的目标点，其余照常
+         采样；可用点不足命中门槛（4）才跳过本 tick。 */
+      const r2 = WD_PTR_EXCLUDE * WD_PTR_EXCLUDE;
+      onIdx = onIdx.filter(i => {
+        const dx = FG.tx[i] - ptrC.x, dy = FG.ty[i] - ptrC.y;
+        return dx * dx + dy * dy >= r2;
+      });
+      if (onIdx.length < WD_HIT_MIN) return null;
+    }
     const m = Math.min(WD_SAMPLE_MAX, onIdx.length);
     const bw = canvas.width, bh = canvas.height;
     if (bw < 1 || bh < 1) return false;
@@ -492,14 +516,24 @@ export function initHeroParticles() {
   }
   function wdHeal() {
     wdHeals++;
-    /* 真尺寸切换（v2）：先把备份宽高改成异值（各 +2 备份像素）、读一次
-       clientWidth 强制布局钉死，再 applySize 回真尺寸——同尺寸赋值会被
-       浏览器优化成无操作，只有真变过尺寸才逼它重建整块画布表面（真机
-       实证 resize 有效的原理）。只动 backing store、不动 CSS 尺寸，
-       同步执行不留中间帧，页面无可见跳动。 */
-    canvas.width = Math.max(1, canvas.width + 2);
-    canvas.height = Math.max(1, canvas.height + 2);
-    void canvas.clientWidth; // 强制布局，钉死异值赋值
+    /* 真实 CSS 尺寸脉冲（v3）：v2 只动 backing store（异值→真值）在
+       用户真机仍没救回，而真实布局尺寸变化三次当场修好——故自愈先
+       让 canvas 的 CSS 盒子真的变小 1px 再弹回：临时 inline style 设
+       width/height 为当前 CSS 尺寸−1 → 读 clientWidth 强制布局钉死
+       → 清除 inline style 回到样式表尺寸 → 再读一次 clientWidth →
+       然后 applySize 按真尺寸重算 backing。整个脉冲同步完成、不留
+       中间帧，1px 一帧肉眼不可见。自愈走 applySize＋FG/BG 重建的
+       独立路径，不依赖 handleResize——其 ≤4px 早退会把这 1px 脉冲
+       当无变化吞掉。脉冲后的复查由看门狗下一 tick 自然完成。 */
+    const cw = canvas.clientWidth, ch = canvas.clientHeight;
+    if (cw > 1 && ch > 1) {
+      canvas.style.width = (cw - 1) + 'px';
+      canvas.style.height = (ch - 1) + 'px';
+      void canvas.clientWidth; // 强制布局，钉死脉冲尺寸
+      canvas.style.width = '';
+      canvas.style.height = '';
+      void canvas.clientWidth; // 强制布局，回到样式表尺寸
+    }
     applySize(); // 回到真实尺寸（内部按 clientWidth/DPR 重算备份宽高）
     FG = buildGlyphTargets(); // dx/dy 全 0、t0 在下方重置：字直接成形，不重播开场聚合
     FG.t0 = nowSec();
@@ -512,9 +546,9 @@ export function initHeroParticles() {
   function wdTick() {
     if (wdHealthy) { wdStop(); return; }
     if (!built || !FG || document.hidden || !heroVisible) return; // 不可见时不采样，留待下个周期
-    if (ptrOn) return; // 指针推开会把采样点顶离目标块，避免误判误愈
     let ok = false;
     try { ok = wdSampleHealthy(); } catch (err) { ok = false; } // 采样异常按不健康处理，靠自愈上限封顶不刷屏
+    if (ok === null) return; // 可用采样点不足（指针罩住字面大部）：本 tick 无从判定，不判不愈
     if (ok) { wdHealthy = true; wdStop(); return; }
     if (wdHeals >= WD_MAX_HEAL) { wdStop(); return; }
     wdHeal();
