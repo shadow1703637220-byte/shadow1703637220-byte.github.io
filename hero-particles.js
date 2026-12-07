@@ -634,7 +634,7 @@ export function initHeroParticles() {
      成过一帧，坏表面没被换掉。自愈改两段式（见 wdHealStart /
      wdHealFinish）：先只改 CSS 高 −8px 跨帧保持 ≥150ms，下一段才
      清样式＋重建。本轮另加 TEMP-TELEMETRY 临时遥测（见 wdTelemetry，
-     下一轮删除）：每 tick 把 tick 数/已完成自愈数/采样三态写进
+     删除时点见 wdTelemetry 头注）：每 tick 把 tick 数/已完成自愈数/采样三态写进
      document.title 后缀并 console.info，真机复现时不用开控制台就
      能读到看门狗的实际行为。
      采样盲区修复（同日五轮，遥测实证）：一个坏加载标签的遥测停在
@@ -654,13 +654,26 @@ export function initHeroParticles() {
      warp-loader 只认它放行。为让健康加载快速验证，boot 后约 350ms
      先做一次提前采样（wdPeek）：通过即发信号并停表；未通过不判定、
      不自愈（开场聚合还在飞，采样点不在目标位属正常），留给 1.5s
-     正常节拍。 */
+     正常节拍。
+     闩锁修复（同日六轮，真机实证）：用户 Chrome 标签卡在跃迁门外，
+     遥测 t=141→169、h=0、s=skip 恒定不变——第二段 wdHealFinish
+     中段抛错（旧版无 try/finally）使 wdHealPending 永不清、
+     wdHeals 永不增，此后每 tick 只剩 skip：看门狗瞎掉、verified
+     永不发、门禁永久锁外（只剩 20s 逃生链接）；同日上午 t=330 的
+     标签是同一签名（旧版 finish 亦无守卫）。本轮不定位具体抛错行
+     （遥测已加 e= 错误探针抓它，见 wdTelemetry），只保证结构上不
+     可能再发生：finish 全程 try/catch/finally（闩必清、失败也计
+     预算）、wdTick 闩超时自解（>3 tick 强制清闩）、预算耗尽但跃
+     迁门还在时不停表（节流 10 tick 续一轮预算）。 */
   const WD_INTERVAL = 1500, WD_MAX_HEAL = 3;
   const WD_SAMPLE_MAX = 12, WD_HIT_MIN = 4, WD_BLOCK = 31;
   const WD_PTR_EXCLUDE = 90; // 采样排除圈（CSS px）：指针推开位移上限 26px，90 足够罩住
   let wdTimer = 0, wdHeals = 0, wdHealthy = false;
   let wdHealPending = false; // 两段式自愈进行中（第一段已设尺寸、第二段待执行）
-  let wdTicks = 0; // TEMP-TELEMETRY：看门狗 tick 计数（遥测用，下一轮随遥测删）
+  let wdPendingTicks = 0; // 闩已置位的 tick 数：>3 仍未清＝闩锁，wdTick 强制自解
+  let wdBudgetWaitTicks = 0; // 预算耗尽但跃迁门还在时的节流计数：满 10 个 tick 重置一轮预算
+  let wdErr = ''; // TEMP-TELEMETRY 错误探针：最近一次自愈第二段抛错的 err.name（采样 ok 时清）
+  let wdTicks = 0; // TEMP-TELEMETRY：看门狗 tick 计数（遥测用，定位自愈闩锁根因后随遥测删）
   /* 返回 true=健康 / false=不健康。可用采样点不足 4 个判 false：
      FG 存在却凑不出 4 个可采点本身就是退化（正常字面有上千个 on
      点），正是自愈（重建 FG）要修的，不再像旧版那样返回 null 整
@@ -702,14 +715,23 @@ export function initHeroParticles() {
     }
     return hits >= WD_HIT_MIN;
   }
-  /* TEMP-TELEMETRY（临时遥测，下一轮删除）：每个 tick 后把看门狗
-     状态写进 document.title 后缀（原文保留、只追加/替换后缀段）并
-     console.info 同内容。state 三态：ok=采样健康 / bad=采样不健康
-     （可用采样点不足判退化、同记 bad）/ skip=本 tick 无从判定
-     （自愈进行中或页面不可见）。真机复现时瞥一眼标签标题即可读
-     出看门狗到底跑没跑、判了
-     什么、愈了几次，不必开控制台。只在看门狗运行时写（reduced-
-     motion 不启动看门狗，也就不写）。 */
+  /* TEMP-TELEMETRY（临时遥测，定位自愈闩锁根因后删除）：每个 tick
+     后把看门狗状态写进 document.title 后缀（原文保留、只追加/替
+     换后缀段）并 console.info 同内容。state 三态：ok=采样健康 /
+     bad=采样不健康（可用采样点不足判退化、同记 bad）/ skip=本
+     tick 无从判定（自愈进行中或页面不可见）。真机复现时瞥一眼
+     标签标题即可读出看门狗到底跑没跑、判了什么、愈了几次，不必
+     开控制台。只在看门狗运行时写（reduced-motion 不启动看门
+     狗，也就不写）。
+     闩锁实证（2026-12-07 六轮）：用户 Chrome 标签卡在跃迁门外，
+     遥测停在 t=141→169、h=0、s=skip 恒定不变——旧版 wdHealFinish
+     中段抛错（无 try/finally）使 wdHealPending 永不清、wdHeals
+     永不增，看门狗就此瞎掉、verified 永不发、用户被门禁永久锁
+     外；同日上午 t=330 的标签是同一签名。本轮已从结构上堵死
+     （finish 全程 try/catch/finally＋闩超时自解＋门后预算自续，
+     见 wdHealFinish/wdTick），并在此遥测加错误探针 e=<err.name>：
+     下次若再锁死，标题直接写出抛错那一步的名字；定位到根因后
+     连同本遥测一并删除。 */
   const WD_TITLE_RE = / 〔wd [^〕]*〕$/;
   /* 已验证信号（门禁真凭据）：采样首次通过时发一次。ready 信号保持
      原样、原时序（问候帘等旧消费者不受影响），但跃迁门只认 verified。 */
@@ -721,7 +743,9 @@ export function initHeroParticles() {
     dispatchEvent(new Event('hero-particles-verified'));
   }
   function wdTelemetry(state) {
-    const suffix = ' 〔wd t=' + wdTicks + ' h=' + wdHeals + ' s=' + state + '〕';
+    if (state === 'ok') wdErr = ''; // 采样通过＝表面已好，错误探针清零
+    const suffix = ' 〔wd t=' + wdTicks + ' h=' + wdHeals + ' s=' + state +
+      (wdErr ? ' e=' + wdErr : '') + '〕';
     try { document.title = String(document.title || '').replace(WD_TITLE_RE, '') + suffix; } catch (err) {}
     try { console.info('[wd]', suffix.trim()); } catch (err) {}
   }
@@ -733,37 +757,79 @@ export function initHeroParticles() {
      按真尺寸重建。自愈计数在第二段完成时才 +1；两段之间看门狗
      不重复触发新自愈（wdHealPending 守门）。自愈仍走 applySize＋
      FG/BG 重建的独立路径，不依赖 handleResize（其 ≤4px 早退会吞
-     尺寸小变化）。复查由第二段之后的下一 tick 自然完成。 */
+     尺寸小变化）。复查由第二段之后的下一 tick 自然完成。
+     闩锁加固（2026-12-07 六轮）：第二段全程 try/catch/finally——
+     finally 必清闩、必计预算（失败的自愈也算一次，预算是防死循
+     环的闸，不让失败绕过它），catch 把 err.name 记进 wdErr 供遥
+     测探针（见 wdTelemetry）；万一连 finally 都没机会跑（定时器
+     被冻结等），wdTick 侧还有闩超时自解兜底。旧版第二段无守卫：
+     中段任一步抛错，闩永不清、h 永不增、此后每 tick 只剩
+     skip——真机锁死实证见 wdTelemetry 头注。 */
   function wdHealStart() {
     const ch = canvas.clientHeight;
     if (ch > 8) canvas.style.height = (ch - 8) + 'px';
     wdHealPending = true;
+    wdPendingTicks = 0;
     setTimeout(wdHealFinish, 160); // ≥150ms：保证中间尺寸跨至少一帧呈现
   }
   function wdHealFinish() {
-    canvas.style.height = ''; // 清除 inline style，回到样式表尺寸
-    applySize(); // 回到真实尺寸（内部按 clientWidth/DPR 重算备份宽高）
-    FG = buildGlyphTargets(); // dx/dy 全 0、t0 在下方重置：字直接成形，不重播开场聚合
-    FG.t0 = nowSec();
-    BG = buildBackgroundLayer();
-    bgAwake = true; idleFrames = 0; fgIdleFrames = 0;
-    draw();
-    wake();
-    wdHeals++; // 自愈计数在第二段完成时才 +1
-    wdHealPending = false;
+    try {
+      canvas.style.height = ''; // 清除 inline style，回到样式表尺寸
+      applySize(); // 回到真实尺寸（内部按 clientWidth/DPR 重算备份宽高）
+      FG = buildGlyphTargets(); // dx/dy 全 0、t0 在下方重置：字直接成形，不重播开场聚合
+      FG.t0 = nowSec();
+      BG = buildBackgroundLayer();
+      bgAwake = true; idleFrames = 0; fgIdleFrames = 0;
+      draw();
+      wake();
+    } catch (err) {
+      wdErr = (err && err.name) || 'Error'; // 错误探针：进遥测 e= 字段，下次锁死直接读出抛错名
+    } finally {
+      wdHeals++; // 自愈计数在第二段结束时 +1（失败也计：不让抛错绕过预算闸）
+      wdHealPending = false; // 闩必清——旧版抛错即永不清闩、看门狗瞎掉（见 wdTelemetry 头注实证）
+      wdPendingTicks = 0;
+    }
   }
   function wdStop() { if (wdTimer) { clearInterval(wdTimer); wdTimer = 0; } }
   function wdTick() {
     if (wdHealthy) { wdStop(); return; }
     wdTicks++;
-    if (wdHealPending) { wdTelemetry('skip'); return; } // 自愈两段之间：不判定、不重复触发
+    if (wdHealPending) {
+      /* 自愈两段之间：不判定、不重复触发。但闩不能无限期置位：
+         第二段靠 160ms 定时器，正常 ≤1 个 tick 内必清；超过 3 个
+         tick（≈4.5s，远超 160ms）仍未清＝闩锁（finish 的 finally
+         没跑到、或定时器被浏览器冻结）→ 强制清闩并计一次预算，
+         本 tick 仍记 skip，下一 tick 恢复判定。旧版无此兜底，闩
+         一锁死看门狗永久瞎掉（遥测 t=169 h=0 s=skip 恒定实证）。 */
+      wdPendingTicks++;
+      if (wdPendingTicks > 3) {
+        wdHealPending = false;
+        wdPendingTicks = 0;
+        wdHeals++;
+      }
+      wdTelemetry('skip'); return;
+    }
+    wdPendingTicks = 0;
     if (!built || !FG || document.hidden || !heroVisible) { wdTelemetry('skip'); return; } // 不可见时不采样，留待下个周期
     let ok = false;
     try { ok = wdSampleHealthy(); } catch (err) { ok = false; } // 采样异常按不健康处理，靠自愈上限封顶不刷屏
     if (ok === null) { wdTelemetry('skip'); return; } // 防御性保留：采样已不再返回 null（可用点不足判 false 走 bad）
     if (ok) { wdTelemetry('ok'); markVerified(); wdHealthy = true; wdStop(); return; }
     wdTelemetry('bad');
-    if (wdHeals >= WD_MAX_HEAL) { wdStop(); return; }
+    if (wdHeals >= WD_MAX_HEAL) {
+      /* 预算耗尽：若 #warpLoader 还在 DOM 里，用户仍被关在门外
+         ——此时停表＝永久锁外（只剩 20s 逃生链接一条出路）。故
+         门还在就不停表，改节流续命：每累计 10 个 tick（≈15s）
+         才清零预算续一轮，避免在死表面上高频重建烧 CPU；门已
+         不在（已进站）维持现状停表，站内坏表面不无限愈。 */
+      if (document.getElementById('warpLoader')) {
+        wdBudgetWaitTicks++;
+        if (wdBudgetWaitTicks >= 10) { wdBudgetWaitTicks = 0; wdHeals = 0; }
+        return;
+      }
+      wdStop(); return;
+    }
+    wdBudgetWaitTicks = 0;
     wdHealStart();
   }
   /* 提前采样：boot 后约 350ms 先探一次，只认「通过」——通过即发
@@ -799,6 +865,8 @@ export function initHeroParticles() {
            进门是新状态——给满新的一轮 3 次（每轮仍封顶，不无限愈）。 */
         wdHealthy = false;
         wdHeals = 0;
+        wdPendingTicks = 0;
+        wdBudgetWaitTicks = 0;
         wdStart();
       }, 400);
     });
