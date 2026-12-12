@@ -664,7 +664,27 @@ export function initHeroParticles() {
      （遥测已加 e= 错误探针抓它，见 wdTelemetry），只保证结构上不
      可能再发生：finish 全程 try/catch/finally（闩必清、失败也计
      预算）、wdTick 闩超时自解（>3 tick 强制清闩）、预算耗尽但跃
-     迁门还在时不停表（节流 10 tick 续一轮预算）。 */
+     迁门还在时不停表（节流 10 tick 续一轮预算）。
+     heroVisible 单点故障定案（2026-12-12 真机实证）：用户 Chrome
+     标签遥测 t=74、h=0、s=skip 持续，强行进站后 BG 在、字缺席、
+     画面冻结。wdTick 的 skip 门闩原为 !built || !FG ||
+     document.hidden || !heroVisible——BG 已画证明 built/FG 齐备，
+     用户盯着看时 hidden 为假，只剩 heroVisible。机制：canvas 默
+     认 display:none（hero.css .hero-particles），IntersectionObserver
+     在模块初始化时观察 canvas，首帧回调 isIntersecting=false 把
+     heroVisible 置假；boot 加 particles-on 后本应再回调真，但在用
+     户 Chrome 里这一步没发生（或被吞），于是三处同时死：看门狗
+     每 tick skip（verified 永不发、跃迁门永不开＝用户说的「加载
+     很长时间出不来」）、frame() 首帧即退（画面冻结在 boot 那一
+     帧）、wake() 拒绝重启。采样读的是画布备份像素，与滚动/可见
+     无关，heroVisible 对看门狗毫无保护作用，纯属单点故障。本轮
+     修法：wdTick/wdPeek 门闩去掉 heroVisible（只留 built/FG/
+     hidden）；IO 观察目标改父元素 fallback（常显、有盒子，语义即
+     「首屏舞台在不在屏」），boot 加 particles-on 后显式置
+     heroVisible=true（frame/wake 的门闩保留，滚动离开停帧是正当
+     节能，但不再被首帧假回调一票否决）；遥测 skip 细分原因码
+     skip:h=页面隐藏 / skip:b=未建成或无 FG / skip:p=自愈进行中
+     （含闩超时自解那一拍），下次再 skip 一眼分清卡在哪道门。 */
   const WD_INTERVAL = 1500, WD_MAX_HEAL = 3;
   const WD_SAMPLE_MAX = 12, WD_HIT_MIN = 4, WD_BLOCK = 31;
   const WD_PTR_EXCLUDE = 90; // 采样排除圈（CSS px）：指针推开位移上限 26px，90 足够罩住
@@ -719,7 +739,11 @@ export function initHeroParticles() {
      后把看门狗状态写进 document.title 后缀（原文保留、只追加/替
      换后缀段）并 console.info 同内容。state 三态：ok=采样健康 /
      bad=采样不健康（可用采样点不足判退化、同记 bad）/ skip=本
-     tick 无从判定（自愈进行中或页面不可见）。真机复现时瞥一眼
+     tick 无从判定，并细分原因码（2026-12-12 增，实证见看门狗头
+     注 heroVisible 单点故障段）：skip:h=页面隐藏、skip:b=未建成
+     或无 FG、skip:p=自愈进行中（含闩超时自解那一拍）；无码的
+     裸 skip 只剩采样返回 null 的防御分支（现行采样恒返回布尔，
+     不可达，真出现即说明采样契约被改）。真机复现时瞥一眼
      标签标题即可读出看门狗到底跑没跑、判了什么、愈了几次，不必
      开控制台。只在看门狗运行时写（reduced-motion 不启动看门
      狗，也就不写）。
@@ -799,7 +823,7 @@ export function initHeroParticles() {
          第二段靠 160ms 定时器，正常 ≤1 个 tick 内必清；超过 3 个
          tick（≈4.5s，远超 160ms）仍未清＝闩锁（finish 的 finally
          没跑到、或定时器被浏览器冻结）→ 强制清闩并计一次预算，
-         本 tick 仍记 skip，下一 tick 恢复判定。旧版无此兜底，闩
+         本 tick 仍记 skip:p，下一 tick 恢复判定。旧版无此兜底，闩
          一锁死看门狗永久瞎掉（遥测 t=169 h=0 s=skip 恒定实证）。 */
       wdPendingTicks++;
       if (wdPendingTicks > 3) {
@@ -807,13 +831,19 @@ export function initHeroParticles() {
         wdPendingTicks = 0;
         wdHeals++;
       }
-      wdTelemetry('skip'); return;
+      wdTelemetry('skip:p'); return;
     }
     wdPendingTicks = 0;
-    if (!built || !FG || document.hidden || !heroVisible) { wdTelemetry('skip'); return; } // 不可见时不采样，留待下个周期
+    /* 门闩只留 built/FG/hidden，不带 heroVisible：采样读画布备份
+       像素，与首屏在不在屏内无关——heroVisible 曾在此当门闩，IO
+       首帧假回调一次就让看门狗永久 skip、verified 永不发、跃迁门
+       永不开（2026-12-12 实证 t=74 h=0 s=skip，见头注），纯单点
+       故障。skip 原因码见 wdTelemetry 头注。 */
+    if (!built || !FG) { wdTelemetry('skip:b'); return; }
+    if (document.hidden) { wdTelemetry('skip:h'); return; } // 页面隐藏时不采样，留待下个周期
     let ok = false;
     try { ok = wdSampleHealthy(); } catch (err) { ok = false; } // 采样异常按不健康处理，靠自愈上限封顶不刷屏
-    if (ok === null) { wdTelemetry('skip'); return; } // 防御性保留：采样已不再返回 null（可用点不足判 false 走 bad）
+    if (ok === null) { wdTelemetry('skip'); return; } // 防御性保留：采样已不再返回 null（可用点不足判 false 走 bad）；裸 skip 不可达，真出现即采样契约被改
     if (ok) { wdTelemetry('ok'); markVerified(); wdHealthy = true; wdStop(); return; }
     wdTelemetry('bad');
     if (wdHeals >= WD_MAX_HEAL) {
@@ -838,7 +868,7 @@ export function initHeroParticles() {
      点暂不在目标位是健康加载的常态，误判误愈反而毁开场。 */
   function wdPeek() {
     if (wdHealthy || wdHealPending) return;
-    if (!built || !FG || document.hidden || !heroVisible) return;
+    if (!built || !FG || document.hidden) return; // 与 wdTick 同口径：不带 heroVisible（见 wdTick 门闩注）
     let ok = false;
     try { ok = wdSampleHealthy(); } catch (err) { ok = false; }
     if (ok !== true) return;
@@ -998,10 +1028,17 @@ export function initHeroParticles() {
   }
   addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(handleResize, 400); });
 
+  /* 观察父元素 fallback 而非 canvas 本身：canvas 默认 display:none
+     （hero.css .hero-particles，particles-on 后才 block），观察它
+     首帧回调必为 isIntersecting=false，boot 后那次真回调在用户
+     Chrome 里被吞过一次（2026-12-12 实证，见看门狗头注），
+     heroVisible 就此永久为假、帧循环与 wake 一并死。fallback 常
+     显、有盒子，语义即「首屏舞台在不在屏」，首帧回调即为真值；
+     之后滚动进出照常纠正，frame/wake 的停帧节能口径不变。 */
   new IntersectionObserver(entries => {
     heroVisible = entries[0].isIntersecting;
     if (heroVisible) wake();
-  }, { threshold: 0.02 }).observe(canvas);
+  }, { threshold: 0.02 }).observe(fallback);
 
   /* 首帧就绪信号（2026-12-06）：effects.js 的问候帘等此信号才退场，
      避免帘子按固定时间先退、粒子还没画出时露出静态首屏（原图＋
@@ -1024,6 +1061,7 @@ export function initHeroParticles() {
     scatterIntro(FG);
     BG = buildBackgroundLayer();
     fallback.classList.add('particles-on');
+    heroVisible = true; // boot 时首屏就在跃迁门正下方：显式置真，不等 IO 回调（首帧假回调曾一票否决帧循环，见 IO 处注）；IO 之后按滚动纠正
     bgAwake = true;
     draw();
     signalParticles(true);
