@@ -482,6 +482,7 @@ export function initHeroParticles() {
      （真机仅剩抗锯齿边缘 1px 级差异）。BG 完全静止时每帧只有一
      次 drawImage。离屏不可用或尺寸对不上时回退全量 drawDots。 */
   let bgMark = null; // 修复集标记（2=位移点、1=被交叠的 home 点），按 BG.n 分配复用
+  let gridHeads = new Int32Array(0), gridNext = new Int32Array(0);
   function drawBG() {
     if (!bgOffOK || !bgOff || bgOff.width !== canvas.width || bgOff.height !== canvas.height) {
       drawDots(ctx, BG);
@@ -507,14 +508,30 @@ export function initHeroParticles() {
     /* 候选先按位移圆包围盒（外扩两半径）收窄，再逐个与位移点现位
        圆做交叠判定（圆心距 < 两半径和），命中的 home 点进 R。 */
     const expand = BG.rad[0] * 2; // 本层半径统一（建层时同值赋 rad）
-    for (let i = 0; i < n; i++) {
+    // Cell width >= contact diameter: only the nine adjacent cells can intersect.
+    const cell = Math.max(16, expand), cols = Math.ceil(W / cell) + 2, rows = Math.ceil(H / cell) + 2;
+    if (gridHeads.length !== cols * rows) gridHeads = new Int32Array(cols * rows);
+    if (gridNext.length !== n) gridNext = new Int32Array(n);
+    gridHeads.fill(-1);
+    for (let j = 0; j < n; j++) {
+      if (bgMark[j] !== 2) continue;
+      const col = Math.floor(BG.px[j] / cell) + 1, row = Math.floor(BG.py[j] / cell) + 1;
+      if (col < 0 || col >= cols || row < 0 || row >= rows) continue;
+      const key = row * cols + col;
+      gridNext[j] = gridHeads[key]; gridHeads[key] = j;
+    }
+    candidates: for (let i = 0; i < n; i++) {
       if (bgMark[i]) continue;
       const x = BG.hx[i], y = BG.hy[i];
       if (x < bx0 - expand || x > bx1 + expand || y < by0 - expand || y > by1 + expand) continue;
-      for (let j = 0; j < n; j++) {
-        if (bgMark[j] !== 2) continue;
-        const dx = x - BG.px[j], dy = y - BG.py[j], rs = BG.rad[i] + BG.rad[j];
-        if (dx * dx + dy * dy < rs * rs) { bgMark[i] = 1; break; }
+      const col = Math.floor(x / cell), row = Math.floor(y / cell);
+      for (let r = Math.max(0,row); r <= Math.min(rows-1,row+2); r++) {
+        for (let c = Math.max(0,col); c <= Math.min(cols-1,col+2); c++) {
+          for (let j = gridHeads[r * cols + c]; j >= 0; j = gridNext[j]) {
+            const dx = x - BG.px[j], dy = y - BG.py[j], rs = BG.rad[i] + BG.rad[j];
+            if (dx * dx + dy * dy < rs * rs) { bgMark[i] = 1; continue candidates; }
+          }
+        }
       }
     }
     /* 擦除位移点 home：以与点本身同几何的 arc 填底色——逐像素恰好
@@ -572,9 +589,13 @@ export function initHeroParticles() {
     const R = PW_PUSH_R * F.s, R2 = R * R, pushMax = PW_PUSH_MAX * F.s;
     const hp = ptrOn ? ptrC : null;
     let maxDisp = 0, maxSpd = 0, bad = false;
+    // Same damped spring as pwSpr, one transition matrix per frame instead of two arrays per dot.
+    const e = Math.exp(-PW_AL * t), c = e * Math.cos(PW_WD * t), s = e * Math.sin(PW_WD * t) / PW_WD;
+    const a = c + PW_AL * s, b = -PW_W2 * s, v = c - PW_AL * s;
     ctx.globalCompositeOperation = 'lighter';
     for (let i = 0; i < F.n; i++) {
-      const [dx, vx] = pwSpr(F.dx[i], F.vx[i], t), [dy, vy] = pwSpr(F.dy[i], F.vy[i], t);
+      const dx = a * F.dx[i] + s * F.vx[i], dy = a * F.dy[i] + s * F.vy[i];
+      const vx = b * F.dx[i] + v * F.vx[i], vy = b * F.dy[i] + v * F.vy[i];
       let x = F.tx[i] + dx, y = F.ty[i] + dy;
       const ad = Math.abs(dx) + Math.abs(dy); if (Number.isFinite(ad) && ad > maxDisp) maxDisp = ad;
       const spd = Math.hypot(vx, vy); if (Number.isFinite(spd) && spd > maxSpd) maxSpd = spd;
