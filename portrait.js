@@ -118,13 +118,21 @@ export async function createPortrait(host, words, restore) {
   }
   const ro=new ResizeObserver(resize);
   const io=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;if(visible&&!raf)draw(performance.now());});
-  function release(){active=false;cancelAnimationFrame(raf);raf=0;io.disconnect();ro.disconnect();host.classList.remove('has-portrait','shape-text');layer.remove();glow.remove();}
+  function release(){active=false;cancelAnimationFrame(raf);raf=0;io.disconnect();ro.disconnect();host.classList.remove('is-armed','has-portrait','shape-text');layer.remove();glow.remove();}
   layer.addEventListener('webglcontextlost',e=>{e.preventDefault();release();restore();});
   return {
+    /* mount：在跃迁门底下预载并隐藏（is-armed），不起帧循环、零开销；
+       start：门开始淡出时揭示并启动 AVEN→人像 变形，幂等。 */
+    mount(){
+      if(gl.isContextLost())return false;
+      host.append(glow,layer);resize();targets();host.classList.add('is-armed');
+      ro.observe(host);io.observe(host);return true;
+    },
     start(){
       if(gl.isContextLost())return false;
-      host.append(glow,layer);resize();targets();active=true;start=performance.now();
-      host.classList.add('has-portrait');draw(start);ro.observe(host);io.observe(host);return true;
+      if(active)return true;
+      host.classList.remove('is-armed');host.classList.add('has-portrait');
+      active=true;start=performance.now();draw(start);return true;
     },
     move(x,y,on){px=x-w/2;py=h/2-y;hover=on;},
     next(){const now=performance.now();if(now-start<1350)return;from=to;to=(to+1)%shapes.length;targets();start=now;}

@@ -26,6 +26,8 @@
 /* 人像背光：竖向大范围柔光＋底部地光，不收成椭圆；变形期间自己淡出 */
 .hero-portrait-glow { position: absolute; inset: 0; background: radial-gradient(52% 88% at 76% 58%, #1f3050 0%, #15223c 40%, transparent 80%), radial-gradient(64% 34% at 76% 102%, #1c2c4c 0%, transparent 76%); opacity: 1; transition: opacity .8s ease; }
 .hero-fallback.shape-text .hero-portrait-glow { opacity: .22; }
+/* 预载态：人像层已在跃迁门底下备好但藏着，门开始淡出才揭示 */
+.hero-fallback.is-armed .hero-particles.is-portrait, .hero-fallback.is-armed .hero-portrait-glow { visibility: hidden; }
 /* 第二场圆形扩张层（2026-12-04，hero.js 以滚动进度驱动 clip-path 圆扩，
    配方同页脚圆扩 #1-087）：蓝雾星空底＋银河线＋名字介绍同在一层里被圆
    揭开；z 序在首屏画面之上、字幕（z3）与导航（z4）之下。 */

@@ -617,17 +617,20 @@ export function initHeroParticles() {
     return !bad && maxDisp < FG_IDLE_DISP && maxSpd < FG_IDLE_SPD;
   }
   let fgCalm = false;
-  // Keep the original verified foreground through both watchdog passes.
+  // The portrait layer is prepared under the warp gate as soon as the verified
+  // foreground exists, so the gate never fades onto the old starry canvas.
   let portrait = null, requested = false;
   function enhanceAfterCheck() {
-    if (requested || document.getElementById('warpLoader')) return;
+    if (requested || reducedQuery.matches) return;
     requested = true;
     import('./portrait.js').then(m => m.createPortrait(fallback, PW_WORDS, () => {
       portrait = null; draw(); wake();
     })).then(layer => {
-      if (wordIdx === 0 && !reducedQuery.matches && layer.start()) {
-        portrait = layer; draw(); wake();
-      }
+      if (wordIdx !== 0 || !layer.mount()) return;
+      portrait = layer;
+      /* 页面没有跃迁门，或门已在退场／已离开：立刻揭示；否则等门开始淡出 */
+      const gate = document.getElementById('warpLoader');
+      if (!gate || gate.classList.contains('departing')) layer.start();
     }).catch(err => console.warn('Portrait fallback', err));
   }
   function draw() {
@@ -796,11 +799,11 @@ export function initHeroParticles() {
      原样、原时序（问候帘等旧消费者不受影响），但跃迁门只认 verified。 */
   let verifiedSent = false;
   function markVerified() {
-    if (verifiedSent) { enhanceAfterCheck(); return; }
-    if (!warpEl) enhanceAfterCheck();
+    if (verifiedSent) return;
     verifiedSent = true;
     window.__heroParticlesVerified = true;
     dispatchEvent(new Event('hero-particles-verified'));
+    enhanceAfterCheck(); // 验真后即在门下预载人像层（见 enhanceAfterCheck 注）
   }
   function wdTelemetry(state) {
     if (state === 'ok') wdErr = ''; // 采样通过＝表面已好，错误探针清零
@@ -926,6 +929,7 @@ export function initHeroParticles() {
     const wdObs = new MutationObserver(() => {
       if (document.getElementById('warpLoader')) return;
       wdObs.disconnect();
+      if (portrait) portrait.start(); // 兜底：门经异常出口离开时也揭示人像层
       setTimeout(() => {
         /* 预算重置：boot 轮次的自愈次数是在跃迁门后的旧状态下花掉的，
            进门是新状态——给满新的一轮 3 次（每轮仍封顶，不无限愈）。 */
@@ -937,6 +941,12 @@ export function initHeroParticles() {
       }, 400);
     });
     wdObs.observe(document.body, { childList: true });
+    /* 人像层揭示时机：门一加上 departing（淡出开始）就起变形，让
+       AVEN→人像 正好叠在门的 0.9s 淡出里，门后不再闪旧星空画布。
+       只读门的 class，不改门的任何状态与放行判定。 */
+    new MutationObserver(() => {
+      if (warpEl.classList.contains('departing') && portrait) portrait.start();
+    }).observe(warpEl, { attributes: true, attributeFilter: ['class'] });
   }
 
   /* ---------------- 主循环（背景固定步长 + 静止停摆） ---------------- */
