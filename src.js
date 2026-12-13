@@ -137,6 +137,10 @@ if (!reducedMotion) {
 let scheduled = false;
 function updateScroll() {
   menuButton.classList.toggle('visible', scrollY > innerHeight * .55);
+  /* 程序坞首幕隐藏（2026-12-13 用户定）：首屏粒子人像这一幕不显示 Dock，
+     滚过首幕（人像层完全退场，约 .85 屏）才浮出；阈值与 hero.js 首幕
+     淡出终点（进度 65% × 130svh）对齐，往回滚到首幕即再次收起。 */
+  document.body.classList.toggle('hero-past', scrollY > innerHeight * .85);
   scheduled = false;
 }
 addEventListener('scroll', () => { if (!scheduled) { scheduled = true; requestAnimationFrame(updateScroll); } }, { passive: true });

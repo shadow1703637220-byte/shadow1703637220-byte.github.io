@@ -1,5 +1,10 @@
 /* macOS 程序坞 — 2026-11-06 从旧站（aven.nixinhai.top v49）平移，类名 aven- 前缀防与站内 .desk-dock 冲突 */
 .aven-dock { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 400; }
+/* 首幕隐藏（2026-12-13 用户定）：首屏粒子人像这一幕不显示 Dock，滚过首幕
+   （body.hero-past，src.js 按滚动切换）才上浮淡入，滚回首幕再次收起；
+   隐藏期间不拦截点击。门内隐藏（body.warp-active）的 display 规则不变。 */
+.aven-dock { transition: opacity .5s ease, transform .65s cubic-bezier(.22, 1, .36, 1); }
+body:not(.hero-past) .aven-dock { opacity: 0; transform: translate(-50%, 28px); pointer-events: none; }
 /* 容器无底（2026-12-04 第五轮反馈）：去掉白色胶囊背景/毛玻璃/边框/
    整条阴影，图标直接落在页面上；图标 img 自带 drop-shadow 轻投影，
    深浅底色上都可辨认。布局（flex/间距/内边距）与放大动效不变。 */
