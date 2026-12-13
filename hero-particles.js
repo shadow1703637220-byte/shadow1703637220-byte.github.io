@@ -54,6 +54,7 @@
    在首屏/换词散开时——正是本次优化覆盖的路径。
    ================================================================ */
 import starryUrl from './assets/hero-starry-wide.webp';
+import portraitBinUrl from './portrait.bin?url';
 
 const TAU = Math.PI * 2;
 
@@ -617,24 +618,48 @@ export function initHeroParticles() {
     return !bad && maxDisp < FG_IDLE_DISP && maxSpd < FG_IDLE_SPD;
   }
   let fgCalm = false;
-  // The portrait layer is prepared under the warp gate as soon as the verified
-  // foreground exists, so the gate never fades onto the old starry canvas.
+  // 人像层预载（2026-12-13 晚修正，用户真机仍见旧星空）：线上访问 GitHub
+  // Pages 时人像模块与点云各需 1~12s，上一版「验真后再依次加载」赶不上门
+  // 淡出。现改为页面一启动就并行预载两份文件，不再等验真；门开始淡出时
+  // 先揭示一块不依赖显卡的深色底（portraitBase）盖住旧星空画布，粒子
+  // 一就绪立刻在其上起变形。看门狗采样读的是旧画布自身像素，不受覆盖影响。
+  const portraitBase = document.createElement('div');
+  portraitBase.className = 'hero-portrait-glow';
+  portraitBase.setAttribute('aria-hidden', 'true');
+  fallback.append(portraitBase);
+  if (document.getElementById('warpLoader')) fallback.classList.add('gate-wait');
+  const portraitPreload = Promise.all([
+    import('./portrait.js'),
+    fetch(portraitBinUrl).then(file => {
+      if (!file.ok) throw Error('point cloud unavailable');
+      return file.arrayBuffer();
+    }),
+  ]);
   let portrait = null, requested = false;
+  function revealPortraitBase() { fallback.classList.remove('gate-wait'); }
   function enhanceAfterCheck() {
     if (requested || reducedQuery.matches) return;
     requested = true;
-    import('./portrait.js').then(m => m.createPortrait(fallback, PW_WORDS, () => {
+    portraitPreload.then(([m, buffer]) => m.createPortrait(fallback, PW_WORDS, () => {
       portrait = null; draw(); wake();
-    })).then(layer => {
+    }, buffer)).then(layer => {
       if (wordIdx !== 0 || !layer.mount()) return;
       portrait = layer;
       /* 页面没有跃迁门，或门已在退场／已离开：立刻揭示；否则等门开始淡出 */
       const gate = document.getElementById('warpLoader');
-      if (!gate || gate.classList.contains('departing')) layer.start();
-    }).catch(err => console.warn('Portrait fallback', err));
+      if (!gate || gate.classList.contains('departing')) { revealPortraitBase(); layer.start(); }
+    }).catch(err => {
+      /* 人像层不可用：撤掉深色底，回到已验真的旧画布 */
+      fallback.classList.remove('gate-wait', 'is-armed', 'has-portrait', 'shape-text');
+      portraitBase.remove();
+      console.warn('Portrait fallback', err);
+    });
   }
+  enhanceAfterCheck();
   function draw() {
-    if (portrait) { portrait.move(ptrT.x, ptrT.y, ptrOn); return; }
+    /* 人像层只在「已显示且看门狗已验真」后才接管画面；仅挂载未显示、或看门狗
+       复检期间，2D 画布照常绘制——像素验真读的就是 2D 画布上的字点。 */
+    if (portrait && portrait.active && wdHealthy) { portrait.move(ptrT.x, ptrT.y, ptrOn); return; }
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.fillStyle = '#0B0A33'; ctx.fillRect(0, 0, W, H);
     if (BG) drawBG();
@@ -803,7 +828,6 @@ export function initHeroParticles() {
     verifiedSent = true;
     window.__heroParticlesVerified = true;
     dispatchEvent(new Event('hero-particles-verified'));
-    enhanceAfterCheck(); // 验真后即在门下预载人像层（见 enhanceAfterCheck 注）
   }
   function wdTelemetry(state) {
     if (state === 'ok') wdErr = ''; // 采样通过＝表面已好，错误探针清零
@@ -929,6 +953,7 @@ export function initHeroParticles() {
     const wdObs = new MutationObserver(() => {
       if (document.getElementById('warpLoader')) return;
       wdObs.disconnect();
+      revealPortraitBase();
       if (portrait) portrait.start(); // 兜底：门经异常出口离开时也揭示人像层
       setTimeout(() => {
         /* 预算重置：boot 轮次的自愈次数是在跃迁门后的旧状态下花掉的，
@@ -945,7 +970,9 @@ export function initHeroParticles() {
        AVEN→人像 正好叠在门的 0.9s 淡出里，门后不再闪旧星空画布。
        只读门的 class，不改门的任何状态与放行判定。 */
     new MutationObserver(() => {
-      if (warpEl.classList.contains('departing') && portrait) portrait.start();
+      if (!warpEl.classList.contains('departing')) return;
+      revealPortraitBase();
+      if (portrait) portrait.start();
     }).observe(warpEl, { attributes: true, attributeFilter: ['class'] });
   }
 
@@ -973,7 +1000,7 @@ export function initHeroParticles() {
   function frame(ts) {
     if (!heroVisible) { running = false; return; }
     rect = canvas.getBoundingClientRect();
-    if (portrait) { running = false; draw(); return; }
+    if (portrait && portrait.active && wdHealthy) { running = false; return; }
     if (!lastTs) lastTs = ts;
     acc += ts - lastTs; lastTs = ts;
     let k = Math.floor(acc / STEP_MS);
@@ -990,6 +1017,7 @@ export function initHeroParticles() {
     requestAnimationFrame(frame);
   }
   function wake() {
+    if (portrait) portrait.move(ptrT.x, ptrT.y, ptrOn); // 指针状态同步给人像层（它有自己的帧循环）
     if (running || !built || reducedQuery.matches || !heroVisible) return;
     running = true; lastTs = 0; acc = 0; idleFrames = 0; fgIdleFrames = 0;
     requestAnimationFrame(frame);
@@ -1025,8 +1053,8 @@ export function initHeroParticles() {
     }
     wake();
   });
-  document.addEventListener('pointerleave', () => { ptrOn = false; });
-  addEventListener('blur', () => { ptrOn = false; });
+  document.addEventListener('pointerleave', () => { ptrOn = false; wake(); });
+  addEventListener('blur', () => { ptrOn = false; wake(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
   addEventListener('scroll', wake, { passive: true });
 

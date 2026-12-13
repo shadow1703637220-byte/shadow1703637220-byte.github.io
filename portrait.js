@@ -1,5 +1,3 @@
-import dataUrl from './portrait.bin?url';
-
 function textPoints(word, count) {
   const c = document.createElement('canvas');
   c.width = 1024; c.height = 320;
@@ -32,10 +30,11 @@ function pose(index, w, h) {
   return [s, Math.max(w*.2, .359*s - .03*w), .43*h-.5*s];
 }
 
-export async function createPortrait(host, words, restore) {
-  const file = await fetch(dataUrl);
-  if(!file.ok) throw Error('point cloud unavailable');
-  const data = new DataView(await file.arrayBuffer());
+/* buffer：点云二进制由 hero-particles.js 在页面启动时并行预载后传入，
+   本模块不再自行请求，避免「先取模块再取点云」的串行等待。 */
+export async function createPortrait(host, words, restore, buffer) {
+  if(!buffer) throw Error('point cloud unavailable');
+  const data = new DataView(buffer);
   if(data.byteLength!==24576*5) throw Error('invalid point cloud');
   const n = innerWidth<650 ? 14500 : 24576;
   const face = new Float32Array(n*3);
@@ -43,10 +42,6 @@ export async function createPortrait(host, words, restore) {
   const shapes = [face,...words.map(w=>textPoints(w,n))];
   const layer = document.createElement('canvas');
   layer.className='hero-particles is-portrait'; layer.setAttribute('aria-hidden','true');
-  // A separate glow sheet sits between the opaque base and the particles so it can
-  // fade on its own while the shape morphs.
-  const glow = document.createElement('div');
-  glow.className='hero-portrait-glow'; glow.setAttribute('aria-hidden','true');
   const gl=layer.getContext('webgl',{antialias:false,depth:false});
   if(!gl) throw Error('no WebGL');
   const program=gl.createProgram();
@@ -118,14 +113,16 @@ export async function createPortrait(host, words, restore) {
   }
   const ro=new ResizeObserver(resize);
   const io=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;if(visible&&!raf)draw(performance.now());});
-  function release(){active=false;cancelAnimationFrame(raf);raf=0;io.disconnect();ro.disconnect();host.classList.remove('is-armed','has-portrait','shape-text');layer.remove();glow.remove();}
+  function release(){active=false;cancelAnimationFrame(raf);raf=0;io.disconnect();ro.disconnect();host.classList.remove('is-armed','has-portrait','shape-text');layer.remove();}
   layer.addEventListener('webglcontextlost',e=>{e.preventDefault();release();restore();});
   return {
+    /* 是否已真正显示（hero-particles.js 据此决定何时停掉 2D 画布） */
+    get active() { return active; },
     /* mount：在跃迁门底下预载并隐藏（is-armed），不起帧循环、零开销；
        start：门开始淡出时揭示并启动 AVEN→人像 变形，幂等。 */
     mount(){
       if(gl.isContextLost())return false;
-      host.append(glow,layer);resize();targets();host.classList.add('is-armed');
+      host.append(layer);resize();targets();host.classList.add('is-armed');
       ro.observe(host);io.observe(host);return true;
     },
     start(){
