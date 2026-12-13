@@ -617,10 +617,24 @@ export function initHeroParticles() {
     return !bad && maxDisp < FG_IDLE_DISP && maxSpd < FG_IDLE_SPD;
   }
   let fgCalm = false;
+  // Keep the original verified foreground through both watchdog passes.
+  let portrait = null, requested = false;
+  function enhanceAfterCheck() {
+    if (requested || document.getElementById('warpLoader')) return;
+    requested = true;
+    import('./portrait.js').then(m => m.createPortrait(fallback, PW_WORDS, () => {
+      portrait = null; draw(); wake();
+    })).then(layer => {
+      if (wordIdx === 0 && !reducedQuery.matches && layer.start()) {
+        portrait = layer; draw(); wake();
+      }
+    }).catch(err => console.warn('Portrait fallback', err));
+  }
   function draw() {
+    if (portrait) { portrait.move(ptrT.x, ptrT.y, ptrOn); return; }
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.fillStyle = '#0B0A33'; ctx.fillRect(0, 0, W, H);
-    if (BG) drawBG(); // 离屏 drawImage＋位移点修复（不可用时回退全量 drawDots）
+    if (BG) drawBG();
     if (FG) fgCalm = drawFG(FG, nowSec());
   }
 
@@ -782,7 +796,8 @@ export function initHeroParticles() {
      原样、原时序（问候帘等旧消费者不受影响），但跃迁门只认 verified。 */
   let verifiedSent = false;
   function markVerified() {
-    if (verifiedSent) return;
+    if (verifiedSent) { enhanceAfterCheck(); return; }
+    if (!warpEl) enhanceAfterCheck();
     verifiedSent = true;
     window.__heroParticlesVerified = true;
     dispatchEvent(new Event('hero-particles-verified'));
@@ -948,6 +963,7 @@ export function initHeroParticles() {
   function frame(ts) {
     if (!heroVisible) { running = false; return; }
     rect = canvas.getBoundingClientRect();
+    if (portrait) { running = false; draw(); return; }
     if (!lastTs) lastTs = ts;
     acc += ts - lastTs; lastTs = ts;
     let k = Math.floor(acc / STEP_MS);
@@ -992,10 +1008,10 @@ export function initHeroParticles() {
        shock/switchWord 触发段，坐标判断与指针追踪保持原样。 */
     const inWarp = !!(e.target && typeof e.target.closest === 'function' && e.target.closest('#warpLoader'));
     if (!inWarp) {
-      bgAwake = true;
-      if (BG) shockLayer(BG, p.x, p.y);
+      if (!portrait && BG) { bgAwake = true; shockLayer(BG, p.x, p.y); }
       /* 字形层点击换词（#1-095 原效）：迸散后聚成新词（AVEN ⇄ 溺心海） */
-      if (FG) switchWord(nowSec());
+      if (portrait) portrait.next();
+      else if (FG) switchWord(nowSec());
     }
     wake();
   });
