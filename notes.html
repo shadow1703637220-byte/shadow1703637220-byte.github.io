@@ -23,6 +23,12 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/assets/aven-favicon-32.png" />
     <link rel="icon" type="image/png" sizes="128x128" href="/assets/aven-favicon-128.png" />
     <link rel="stylesheet" href="/notes.css" />
+    <!-- 数据提前请求（2026-12-15）：三份内容数据在页面一打开就并行去取，不等样式和脚本
+         加载完再发，书能早一拍出现。页面底部的脚本直接用这里的结果；这里取失败时底部会重取。 -->
+    <script>
+      window.AvenNotesData = Promise.all(['site', 'projects', 'notes'].map(name =>
+        fetch(`/content/${name}.json`).then(response => response.ok ? response.json() : null).catch(() => null)));
+    </script>
     <!-- 页面转场：与首页、博客、隐私页同一套（深色面板盖住后跳转、到达后退出）。
          必须引入：从首页侧滑菜单进入本页时带有转场标记，本页不接住的话标记会残留，
          之后回到首页会凭空多播一次面板退出。 -->
@@ -80,7 +86,10 @@
     <script>
       (async () => {
       const load = async name => { const response = await fetch(`/content/${name}.json`); return response.ok ? response.json() : {}; };
-      const [settings, projectData, notes] = await Promise.all([load('site'), load('projects'), load('notes')]);
+      /* 优先用页面开头已提前请求的结果；有一份取失败就重新取那一份 */
+      const early = await (window.AvenNotesData || Promise.all([]));
+      const [settings, projectData, notes] = await Promise.all(['site', 'projects', 'notes'].map((name, index) =>
+        early && early[index] != null ? early[index] : load(name)));
       const site = { ...settings, ...projectData };
 
       const $ = selector => document.querySelector(selector);

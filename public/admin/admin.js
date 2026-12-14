@@ -23,7 +23,7 @@ const collections = [{
       strings('loaderWords', '开场问候轮换词（按顺序显示）'),
       text('viewProjectText', '作品悬停光标文字'), text('heroAboutLabel', '首页「认识一下」链接文字'), text('aboutButtonLabel', '「More about me」按钮文字'),
       list('navItems', '全屏菜单导航项', [text('href', '跳转目标', { hint: '站内锚点，例如 #home、#work、#footprints、#about、#contact；也可以填站内页面地址，例如 /notes.html' }), text('en', '英文'), text('zh', '中文')], { summary: '{{fields.en}} · {{fields.zh}}' }),
-      text('journalAllLabel', '文章区右上链接文字'),
+      text('journalAllLabel', '文章区右上链接文字', { hint: '留空则不显示这行链接' }),
       list('fanGroups', '文章区平台扇形卡（两摞）', [text('key', '分组标识', { hint: 'blog＝博客摞，tutorial＝教程摞，不要改' }), text('label', '分组标题'), list('cards', '平台卡', [text('title', '卡面标题'), text('plat', '卡面英文标'), text('url', '链接', { pattern: ['^https://[^\\s]+$', '请输入完整的 https:// 地址'] }), { name: 'col', label: '渐变色号', widget: 'select', options: [{ label: '橙红', value: 0 }, { label: '紫', value: 1 }, { label: '青', value: 2 }, { label: '粉', value: 3 }, { label: '蓝', value: 4 }], default: 1 }, { name: 'internal', label: '站内链接（同标签打开＋页面转场）', widget: 'boolean', default: false }], { summary: '{{fields.title}}' })], { summary: '{{fields.label}}' }),
       list('tiles', '图块墙卡片', [text('name', '名称'), text('line', '副行文字'), text('target', '点击跳转', { hint: '站内锚点：项目详情如 #project/token-manager，其余如 #work' })], { summary: '{{fields.name}}' }),
       text('tileWallTitleEn', '图块墙标题（英文）'), text('tileWallTitleZh', '图块墙标题（中文）'),

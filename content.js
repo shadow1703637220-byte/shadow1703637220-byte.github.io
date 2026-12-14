@@ -70,8 +70,17 @@ export function applyContent(site) {
   $('.direct-contact a').href = site.telegramUrl;
   $('.direct-contact a').textContent = site.telegramLabel;
   $('.demo-note').textContent = `邮件发给 ${site.email}，将打开你的邮件应用，由你确认发送。`;
-  const journalLink = $('.journal .section-label a');
-  journalLink.href = site.blogUrl; journalLink.textContent = site.journalAllLabel || '在 Blogger 看全部教程 ↗';
+  /* 文章区右上链接（2026-12-15 用户要求删掉这行小字）：后台「文章区右上链接文字」
+     留空时整行不显示；填了文字才生成链接，地址取后台的 blogUrl。 */
+  $('.journal .section-label')?.remove();
+  if (site.journalAllLabel) {
+    const label = document.createElement('div'); label.className = 'section-label';
+    const journalLink = document.createElement('a'); journalLink.className = 'eyebrow';
+    journalLink.href = site.blogUrl; journalLink.target = '_blank'; journalLink.rel = 'noopener noreferrer';
+    journalLink.textContent = site.journalAllLabel;
+    label.append(journalLink);
+    $('.journal').prepend(label);
+  }
   renderJournal(site);
   applySiteTexts(site);
   $('#archive-title').textContent = site.gallery.title;

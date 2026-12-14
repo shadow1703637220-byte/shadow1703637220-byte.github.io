@@ -38,6 +38,24 @@ const P = {
 const SPRING_K = 130, SPRING_C = 15;
 const TOP_EPS = 0.02, TOP_HYST = 0.08;
 
+/* 跨域站内页提前连接（2026-12-15）：博客页在另一个域名上，新建安全连接很慢
+   （实测占首字节时间的一半以上）。鼠标移到、键盘聚焦或按下卡片时，立刻向目标
+   域名预建连接并取一次页面，点击时不必再等。同一地址只做一次；失败不影响跳转。 */
+const warmed = new Set();
+function warmTarget(url) {
+  if (warmed.has(url)) return;
+  warmed.add(url);
+  try {
+    const target = new URL(url, location.href);
+    if (target.origin === location.origin) return;
+    const link = document.createElement('link');
+    link.rel = 'preconnect';
+    link.href = target.origin;
+    document.head.append(link);
+    fetch(target.href, { mode: 'no-cors', priority: 'low' }).catch(() => {});
+  } catch (error) { /* 地址无效时按普通链接处理 */ }
+}
+
 /* 平台卡数据：col 为 BC_COLS 色号，沿用既有平台卡配色（本站博客
    1 紫 / Substack 2 青 / Medium 3 粉；教程摞 Blogger 2 青、本节
    本站 1 紫与博客摞本站同色，X 4 蓝）。internal 的卡同标签页打开
@@ -95,6 +113,11 @@ export function initFanCards(siteData) {
         a.className = 'bfan-card';
         a.href = c.url;
         if (!c.internal) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+        else {
+          a.addEventListener('pointerenter', () => warmTarget(c.url));
+          a.addEventListener('focus', () => warmTarget(c.url));
+          a.addEventListener('pointerdown', () => warmTarget(c.url));
+        }
         const scene = document.createElement('span');
         scene.className = 'bfan-scene';
         const [c1, c2] = BC_COLS[(c.col ?? i) % BC_COLS.length];
