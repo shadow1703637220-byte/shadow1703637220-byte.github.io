@@ -2,12 +2,17 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
+    <!-- 博客页已并入作品与手记页（2026-12-15）：用户定「博客页就是手记页」，旧地址打开即跳到手记页。
+         本页其余内容原样保留，只作不执行脚本时的兜底；同时保住 Vite 的样式分块
+         （删掉本页的样式或脚本引用会改变首页的样式顺序，见交接包铁律第 5 条）。 -->
+    <script>location.replace('https://notes.nixinhai.top/');</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>博客 · Aven溺心海</title>
     <meta name="description" content="Aven溺心海的本站博客：认知、学习，和把一件事真正做成的全过程。" />
     <!-- 分享卡与规范地址：静态值供不执行脚本的抓取器读取；原地展开某篇文章时由下方脚本
          换成该文章的标题、简介、封面与地址，回到列表时还原，见 public/seo.js。 -->
-    <link rel="canonical" href="https://aven.nixinhai.top/blog.html" />
+    <link rel="canonical" href="https://notes.nixinhai.top/" />
+    <meta name="robots" content="noindex" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Aven溺心海" />
     <meta property="og:locale" content="zh_CN" />

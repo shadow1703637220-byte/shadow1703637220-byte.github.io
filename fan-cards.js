@@ -46,7 +46,7 @@ const GROUPS = [
   {
     key: 'blog',
     cards: [
-      { title: '本站博客', plat: 'MY BLOG', url: 'https://aven.nixinhai.top/blog.html', col: 1, internal: true },
+      { title: '本站博客', plat: 'MY BLOG', url: 'https://notes.nixinhai.top/', col: 1, internal: true },
       { title: 'Substack', plat: 'SUBSTACK', url: 'https://substack.com/@fugitsuscipit286398', col: 2 },
       { title: 'Medium', plat: 'MEDIUM', url: 'https://medium.com/@shadow1703637220', col: 3 },
     ],
@@ -56,7 +56,7 @@ const GROUPS = [
     cards: [
       { title: 'X', plat: '@NIxinhai0', url: 'https://x.com/NIxinhai0', col: 4 },
       { title: 'Blogger', plat: 'BLOGGER', url: 'https://nixinhai.blogspot.com/', col: 2 },
-      { title: '本站', plat: 'MY BLOG', url: 'https://aven.nixinhai.top/blog.html', col: 1, internal: true },
+      { title: '本站', plat: 'MY BLOG', url: 'https://notes.nixinhai.top/', col: 1, internal: true },
     ],
   },
 ];

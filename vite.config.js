@@ -30,8 +30,6 @@ const emitSeo = {
     const escape = value => String(value).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const pages = [
       ['/', '1.0'],
-      ['/notes.html', '0.9'],
-      ['/blog.html', '0.9'],
       ['/privacy.html', '0.3'],
     ].map(([path, priority]) => `  <url>\n    <loc>${escape(origin + path)}</loc>\n    <priority>${priority}</priority>\n  </url>`);
     /* 阅读层用手记的 hash 地址（#read/序号），抓取器不会带上片段，故不列入 */

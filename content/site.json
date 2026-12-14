@@ -194,7 +194,7 @@
         {
           "title": "本站博客",
           "plat": "MY BLOG",
-          "url": "https://aven.nixinhai.top/blog.html",
+          "url": "https://notes.nixinhai.top/",
           "col": 1,
           "internal": true
         },
@@ -235,7 +235,7 @@
         {
           "title": "本站",
           "plat": "MY BLOG",
-          "url": "https://aven.nixinhai.top/blog.html",
+          "url": "https://notes.nixinhai.top/",
           "col": 1,
           "internal": true
         }

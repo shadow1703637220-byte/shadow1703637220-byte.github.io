@@ -49,7 +49,7 @@
 
 
 <div class="article-wrap">
-  <a class="back-link" href="../blog.html">← 返回博客列表</a>
+  <a class="back-link" href="https://notes.nixinhai.top/">← 返回博客列表</a>
 
   <div class="article-head">
     <h1>正在加载…</h1>
@@ -76,7 +76,7 @@
   function getJson(url) { return fetch(url).then(function (r) { if (!r.ok) throw new Error(url); return r.json(); }); }
   function showMissing() {
     document.querySelector('.article-head h1').textContent = '文章不存在或尚未发布';
-    document.querySelector('.article-body').innerHTML = '<p>这篇文章可能还没有发布，或者链接有误。可以<a href="../blog.html">返回博客列表</a>看看其他文章。</p>';
+    document.querySelector('.article-body').innerHTML = '<p>这篇文章可能还没有发布，或者链接有误。可以<a href="https://notes.nixinhai.top/">返回博客列表</a>看看其他文章。</p>';
     document.querySelector('.article-end').style.display = 'none';
   }
   Promise.all([
