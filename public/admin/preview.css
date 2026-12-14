@@ -1,0 +1,31 @@
+/* 后台预览区：公众号风格排版（2026-12-14）。
+   仅作用于 Decap CMS 的预览 iframe，不影响网站本身。
+   字号、行距、标题、引用、代码块的取值与本站手记阅读层保持一致，
+   让编辑时看到的排版尽量接近发布后的效果。 */
+.aven-preview-wrap { max-width: 760px; margin: 0 auto; padding: 24px 30px 72px; }
+.aven-preview { max-width: 760px; margin: 0 auto; padding: 8px 30px 40px; }
+.aven-preview,
+.aven-preview-body {
+  color: #262421;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: 16px;
+  line-height: 1.8;
+  letter-spacing: .01em;
+}
+.aven-preview h1 { margin: 8px 0 14px; font-size: 28px; line-height: 1.35; font-weight: 700; letter-spacing: -.01em; }
+.aven-preview h2, .aven-preview-item h2 { margin: 30px 0 12px; font-size: 20px; font-weight: 700; }
+.aven-preview-item { margin: 0 0 34px; padding: 26px 0 0; border-top: 1px solid #e7e1d6; }
+.aven-preview-item h2 { margin-top: 0; }
+.aven-preview-meta { margin: 0 0 20px; color: #825d1d; font-size: 13px; line-height: 1.7; }
+.aven-preview-body p { margin: 0 0 18px; }
+.aven-preview-body h2 { margin: 30px 0 12px; padding-left: 12px; border-left: 4px solid #d8ad4e; font-size: 20px; line-height: 1.4; }
+.aven-preview-body h3 { margin: 24px 0 10px; font-size: 17px; }
+.aven-preview-body blockquote { margin: 0 0 18px; padding: 10px 18px; border-left: 3px solid #d8ad4e; background: #faf6ec; color: #6f675c; }
+.aven-preview-body ul, .aven-preview-body ol { margin: 0 0 18px; padding-left: 26px; }
+.aven-preview-body li { margin: 4px 0; }
+.aven-preview-body a { color: #825d1d; text-decoration: underline; text-underline-offset: 3px; }
+.aven-preview-body code { padding: 2px 6px; border-radius: 5px; background: #f2e8d9; font: .88em ui-monospace, SFMono-Regular, Menlo, monospace; }
+.aven-preview-body pre { margin: 0 0 18px; padding: 16px 18px; overflow: auto; border-radius: 10px; background: #302920; color: #f6ebd2; font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.aven-preview-body pre code { padding: 0; background: none; color: inherit; }
+.aven-preview-body img { max-width: 100%; height: auto; border-radius: 8px; }
+.aven-preview-body hr { margin: 30px 0; border: 0; border-top: 1px solid #e7e1d6; }

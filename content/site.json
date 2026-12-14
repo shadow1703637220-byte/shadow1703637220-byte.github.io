@@ -13,6 +13,7 @@
   ],
   "viewProjectText": "View ↗",
   "heroImage": "/uploads/hero-starry-wide.webp",
+  "shareImage": "",
   "backToTopLabel": "Back to top ↑",
   "heroAboutLabel": "认识一下",
   "coffeeWechatLabel": "微信支付",
@@ -357,7 +358,7 @@
     "githubUrl": "https://github.com/shadow1703637220-byte",
     "youtubeUrl": "http://www.youtube.com/@NiXinhai",
     "infoTip": "💬 联系方式",
-    "tutorialUrl": "https://aven.nixinhai.top/blog/post-2.html",
+    "tutorialUrl": "https://aven.nixinhai.top/blog/post.html?slug=post-2",
     "spotifyUri": "spotify:track:3gNdY7cdQckKDto9BP2dDW",
     "musicTip": "🎵 音乐：点击播放 / 暂停",
     "xUrl": "https://x.com/NIxinhai0",
@@ -416,6 +417,11 @@
       "href": "#work",
       "en": "Work",
       "zh": "作品"
+    },
+    {
+      "href": "/notes.html",
+      "en": "Notes",
+      "zh": "手记"
     },
     {
       "href": "#footprints",

@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>作品与手记 · Aven溺心海</title>
+    <meta name="description" content="Aven溺心海的作品与手记：做出来的东西，和把一件事做成的全过程。" />
+    <!-- 分享卡与规范地址：静态值供不执行脚本的抓取器读取；页面拿到后台文案后由下方脚本覆写，见 public/seo.js -->
+    <link rel="canonical" href="https://aven.nixinhai.top/notes.html" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Aven溺心海" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:title" content="作品与手记 · Aven溺心海" />
+    <meta property="og:description" content="Aven溺心海的作品与手记：做出来的东西，和把一件事做成的全过程。" />
+    <meta property="og:url" content="https://aven.nixinhai.top/notes.html" />
+    <meta property="og:image" content="https://aven.nixinhai.top/uploads/hero-starry-wide.webp" />
+    <meta property="og:image:width" content="1672" />
+    <meta property="og:image:height" content="941" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/aven-favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="128x128" href="/assets/aven-favicon-128.png" />
+    <link rel="stylesheet" href="/notes.css" />
+    <!-- 页面转场：与首页、博客、隐私页同一套（深色面板盖住后跳转、到达后退出）。
+         必须引入：从首页侧滑菜单进入本页时带有转场标记，本页不接住的话标记会残留，
+         之后回到首页会凭空多播一次面板退出。 -->
+    <script src="/page-wipe.js"></script>
+    <script src="/seo.js"></script>
+  </head>
+  <body>
+    <!-- 作品与手记页（书架式）：文案、手记、其他平台链接读后台「作品与手记页」（site.notes），
+         作品读后台「作品管理」（site.projects），更多作品读「图块墙卡片」（site.tiles）。
+         每个条目渲染成一本书：封面由样式画出，书下是章节号、类型、书名、作者。 -->
+    <header class="top">
+      <div class="wrap">
+        <a class="brand" href="#top"><img id="avatar" alt="" /><b id="owner"></b></a>
+        <nav id="nav"></nav>
+        <span class="spacer"></span>
+        <label class="search"><span>⌕</span><input id="q" type="search" autocomplete="off" /></label>
+        <a class="back" id="back" href="/"></a>
+      </div>
+    </header>
+
+    <main class="wrap" id="top">
+      <section class="hero">
+        <p class="eyebrow" id="eyebrow"></p>
+        <h1 id="title"></h1>
+        <p id="intro"></p>
+      </section>
+
+      <section class="group" id="works">
+        <h2 class="group-title" id="worksTitle"></h2>
+        <p class="group-sub" id="worksSub"></p>
+        <div class="shelf" id="workGrid"></div>
+        <div class="more" id="more"><p class="more-title" id="moreTitle"></p><div class="chips" id="chips"></div></div>
+      </section>
+
+      <div id="seriesList"></div>
+      <p class="empty hidden" id="empty"></p>
+
+      <section class="group" id="about">
+        <h2 class="group-title" id="aboutTitle"></h2>
+        <div class="about">
+          <div class="card"><h3 id="owner2"></h3><p id="aboutText"></p></div>
+          <div class="card" id="platformCard"><h3>更多平台</h3><div class="platforms" id="platforms"></div></div>
+        </div>
+      </section>
+
+      <footer><span id="owner3"></span><span>Field Notes</span></footer>
+    </main>
+
+    <div class="veil" id="veil"></div>
+    <article class="reader" id="reader" role="dialog" aria-modal="true" aria-labelledby="readerTitle"></article>
+
+    <!-- 用普通脚本直接读 /content/*.json（与文章页同一模式）：给页面加模块脚本会翻转
+         Vite 的样式分块顺序，弄坏首页其他版块（见交接包铁律第 5 条）。 -->
+    <script src="/js/markdown.js"></script>
+    <script>
+      (async () => {
+      const load = async name => { const response = await fetch(`/content/${name}.json`); return response.ok ? response.json() : {}; };
+      const [settings, projectData, notes] = await Promise.all([load('site'), load('projects'), load('notes')]);
+      const site = { ...settings, ...projectData };
+
+      const $ = selector => document.querySelector(selector);
+      const esc = value => String(value ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      const image = value => !value ? '' : (/^https?:\/\//.test(value) ? value : value.startsWith('/') ? value : `/${value}`);
+      const KIND = { note: '手记', guide: '教程' };
+      /* 封面底色按系列轮换，底纹按组内序号轮换；两者错开，同一系列里相邻的书不重样 */
+      const THEMES = ['sage', 'cream', 'rose', 'mustard', 'slate', 'vermilion', 'teal', 'plum', 'sand', 'charcoal'];
+      const PATTERNS = ['dots', 'grid', 'ring', 'rays', 'waves', 'frame'];
+
+      /* 页面文案：后台没填时用空串，不留模板占位字 */
+      $('#avatar').src = site.avatar; $('#avatar').alt = site.name;
+      $('#owner').textContent = site.name; $('#owner2').textContent = site.name;
+      $('#owner3').textContent = `© ${site.name}`;
+      document.title = `${notes.title || '作品与手记'} · ${site.name}`;
+      /* 分享卡按后台当前文案覆写；封面优先用后台的分享封面，留空用首页背景 */
+      if (notes.intro) document.querySelector('meta[name="description"]').content = notes.intro;
+      window.AvenSeo?.set({ siteName: site.name, description: notes.intro, image: site.shareImage || site.heroImage, url: '/notes.html' });
+      const text = { eyebrow: notes.eyebrow, title: notes.title, intro: notes.intro, worksTitle: notes.worksTitle, worksSub: notes.worksSub,
+        moreTitle: notes.moreTitle, aboutTitle: notes.aboutTitle, aboutText: notes.aboutText, empty: notes.emptyText };
+      for (const [id, value] of Object.entries(text)) if (value) $('#' + id).textContent = value;
+      $('#back').textContent = notes.backLabel || '← 返回个人站';
+      $('#q').placeholder = notes.searchPlaceholder || '搜索';
+      $('#nav').innerHTML = [['#works', '作品'], ['#seriesList', '手记'], ['#about', '关于']]
+        .map(([href, label]) => `<a href="${href}">${label}</a>`).join('');
+
+      /* 封面书名：后台填了「封面书名」就用它；没填则取标题里第一个分隔符之前的部分。
+         字号按字数分三档，不写死长度；超长两行截断。 */
+      const coverTitle = (fallback, own) => (own || fallback || '').split(/[｜|—:：]/)[0].trim() || fallback || '';
+      const sizeClass = title => { const n = [...title].length; return n <= 4 ? '' : n <= 8 ? 'm' : 's'; };
+
+      /* 书：封面＋书下信息。有外链跳外站；有正文原地阅读；两者都没有时只做静态书，不做死链接 */
+      function book(item) {
+        const cover = `<span class="book-cover${item.image ? ' has-image' : ''}${item.external ? ' has-ext' : ''} t-${item.theme}">
+          <span class="book-art p-${item.pattern}" aria-hidden="true"></span>
+          <span class="book-face">
+            ${item.eyebrow ? `<span class="book-eyebrow">${esc(item.eyebrow)}</span>` : ''}
+            ${item.image ? `<span class="book-plate"><img src="${esc(item.image)}" alt="" loading="lazy" /></span>` : ''}
+            <span class="book-title ${sizeClass(item.coverTitle)}">${esc(item.coverTitle)}</span>
+            ${item.sub != null ? `<span class="book-sub">${esc(item.sub)}</span>` : ''}
+            <span class="book-mark">${esc(site.name)}</span>
+            ${item.external ? '<span class="book-ext">原文 ↗</span>' : ''}
+          </span>
+        </span>
+        <span class="book-meta">${item.chapter ? `<span class="no">${item.chapter}</span>` : ''}${item.tag ? `<span class="pill">${esc(item.tag)}</span>` : ''}</span>
+        <span class="book-name">${esc(item.name)}</span>
+        <span class="book-by"><img src="${esc(site.avatar)}" alt="" /><span>${esc(item.by || site.name)}</span>${item.date ? `<span>·</span><span>${esc(item.date)}</span>` : ''}</span>`;
+        const data = ` data-s="${esc(item.search)}"`;
+        if (item.href) return `<a class="book" href="${esc(item.href)}"${item.external ? ' target="_blank" rel="noopener noreferrer"' : ''}${item.read != null ? ` data-read="${item.read}"` : ''}${data}>${cover}</a>`;
+        return `<div class="book"${data}>${cover}</div>`;
+      }
+
+      /* 作品：复用后台「作品管理」，封面图做成封面中央的贴版画 */
+      const projects = site.projects || [];
+      $('#workGrid').innerHTML = projects.map((project, index) => book({
+        href: project.url || '', external: !!project.url,
+        image: image(project.image), theme: THEMES[(index * 3 + 1) % THEMES.length], pattern: ['grid', 'waves', 'dots', 'rays'][index % 4],
+        eyebrow: project.service || '', coverTitle: coverTitle(project.name, ''), tag: project.service || '', sub: project.year ? String(project.year) : '', chapter: '',
+        name: project.name, by: project.description || '', search: project.name + ' ' + project.service + ' ' + project.description,
+      })).join('');
+
+      /* 更多作品：复用「图块墙卡片」；它们的跳转目标是首页锚点，补上首页路径 */
+      $('#chips').innerHTML = (site.tiles || []).map(tile => {
+        const href = /^#/.test(tile.target || '') ? `/${tile.target}` : tile.target;
+        return `<a class="chip" href="${esc(href)}" data-s="${esc(tile.name + ' ' + tile.line)}">${esc(tile.name)}<small>${esc(tile.line || '')}</small></a>`;
+      }).join('');
+      $('#more').classList.toggle('hidden', !(site.tiles || []).length);
+
+      /* 手记：按「系列」归组，组内保持后台的拖动顺序，章节号按组内顺序编号 */
+      const entries = notes.entries || [];
+      const series = [...new Set(entries.map(entry => entry.series || ''))];
+      const readable = entry => !entry.url && !!entry.body;
+      $('#seriesList').innerHTML = series.map((name, groupIndex) => {
+        const items = entries.filter(entry => (entry.series || '') === name);
+        const books = items.map((entry, index) => {
+          const tag = KIND[entry.kind] || entry.kind || '';
+          const item = {
+            image: image(entry.cover), theme: THEMES[(groupIndex * 3 + index) % THEMES.length], pattern: PATTERNS[(groupIndex * 2 + index) % PATTERNS.length],
+            eyebrow: name, coverTitle: coverTitle(entry.title, entry.coverTitle), tag, sub: tag, chapter: `第 ${String(index + 1).padStart(2, '0')} 章`,
+            name: entry.title, search: entry.title + ' ' + entry.summary + ' ' + name, date: entry.date,
+          };
+          if (entry.url) { item.href = entry.url; item.external = true; }
+          else if (readable(entry)) { item.href = `#read/${entries.indexOf(entry)}`; item.read = entries.indexOf(entry); }
+          return book(item);
+        }).join('');
+        return `<section class="group" id="s-${encodeURIComponent(name)}"><h2 class="group-title"><span class="no">${String(groupIndex + 1).padStart(2, '0')}</span>${esc(name)}</h2><div class="shelf">${books}</div></section>`;
+      }).join('');
+      $('#empty').classList.toggle('hidden', entries.length > 0);
+      if (!entries.length && !notes.emptyText) $('#empty').textContent = '还没有手记';
+
+      /* 更多平台：后台没填时整张卡片不显示，不留空壳 */
+      const platforms = notes.platforms || [];
+      $('#platforms').innerHTML = platforms.map(platform =>
+        `<a href="${esc(platform.url)}" target="_blank" rel="noopener noreferrer" data-s="${esc(platform.label)}">${esc(platform.label)}<span aria-hidden="true">↗</span></a>`).join('');
+      $('#platformCard').classList.toggle('hidden', !platforms.length);
+
+      /* 搜索：只切换显示，不触发布局重排之外的计算 */
+      let query = '';
+      function filter() {
+        const needle = query.trim().toLowerCase();
+        document.querySelectorAll('[data-s]').forEach(el => el.classList.toggle('hidden', !!needle && !el.dataset.s.toLowerCase().includes(needle)));
+        document.querySelectorAll('#seriesList .group').forEach(group => group.classList.toggle('hidden', !group.querySelector('.book:not(.hidden)')));
+        ['works', 'about'].forEach(id => $('#' + id).classList.toggle('hidden', !!needle && !$('#' + id + ' [data-s]:not(.hidden)')));
+        const anyEntry = !!document.querySelector('#seriesList .book:not(.hidden)');
+        $('#empty').classList.toggle('hidden', anyEntry);
+        if (needle && entries.length && !anyEntry) $('#empty').textContent = '没有匹配的内容';
+      }
+      $('#q').addEventListener('input', event => { query = event.target.value; filter(); });
+
+      /* 阅读层：有正文的手记在页面内原地展开；地址带 #read/<序号>，可分享、可后退 */
+      const render = source => window.AvenMarkdown ? window.AvenMarkdown.render(source) : esc(source);
+      let opener = null;
+      function openReader(index, trigger) {
+        const entry = entries[index]; if (!entry || !readable(entry)) return;
+        if (trigger) opener = trigger;
+        $('#reader').innerHTML = `<div class="bar"><button id="close">${esc(notes.readerBackLabel || '返回列表')}</button></div>
+          <p class="eyebrow">${esc(entry.series || '')} · ${esc(KIND[entry.kind] || entry.kind || '')}</p>
+          <h1 id="readerTitle">${esc(entry.title)}</h1>
+          <div class="meta"><img src="${esc(site.avatar)}" alt="" /><span>${esc(site.name)}</span>${entry.date ? `<span>·</span><span>${esc(entry.date)}</span>` : ''}</div>
+          ${entry.cover ? `<img src="${esc(image(entry.cover))}" alt="" />` : ''}
+          <div class="art">${render(entry.body)}</div>
+          <p class="end">· · ·</p>`;
+        document.body.classList.add('reading'); $('#reader').scrollTop = 0;
+        if (location.hash !== `#read/${index}`) history.pushState(null, '', `#read/${index}`);
+        $('#close').onclick = closeReader;
+        $('#close').focus();
+      }
+      function closeReader() {
+        document.body.classList.remove('reading');
+        if (location.hash.startsWith('#read/')) history.pushState(null, '', location.pathname + location.search);
+        /* 焦点还给打开阅读层的那本书 */
+        if (opener && document.contains(opener)) opener.focus({ preventScroll: true });
+        opener = null;
+      }
+      document.addEventListener('click', event => {
+        const link = event.target.closest('[data-read]');
+        if (!link) return; event.preventDefault(); openReader(Number(link.dataset.read), link);
+      });
+      $('#veil').addEventListener('click', closeReader);
+      addEventListener('keydown', event => { if (event.key === 'Escape') closeReader(); });
+      addEventListener('popstate', () => {
+        const match = location.hash.match(/^#read\/(\d+)$/);
+        if (match) openReader(Number(match[1])); else document.body.classList.remove('reading');
+      });
+      const initial = location.hash.match(/^#read\/(\d+)$/);
+      if (initial) openReader(Number(initial[1]));
+
+      /* 顶栏高亮：滚动到哪个区块就亮哪一项 */
+      const links = [...document.querySelectorAll('#nav a')];
+      ['works', 'seriesList', 'about'].forEach(id => new IntersectionObserver(items => {
+        if (items[0].isIntersecting) links.forEach(link => link.classList.toggle('on', link.getAttribute('href') === '#' + id));
+      }, { rootMargin: '-35% 0px -60% 0px' }).observe($('#' + id)));
+      })();
+    </script>
+  </body>
+</html>

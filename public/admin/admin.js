@@ -6,10 +6,12 @@ const url = (name, label, extra = {}) => text(name, label, { pattern: ['^https:/
 const file = (name, label, fields) => ({ name, label, file: `content/${name}.json`, fields });
 const strings = (name, label, extra = {}) => ({ name, label, widget: 'list', field: text('value', label), ...extra });
 const collections = [{
-  name: 'website', label: '网站内容', editor: { preview: false }, files: [
+  /* 预览面板打开：正文用所见即所得编辑时，右侧同步显示公众号风格排版（见下方预览注册） */
+  name: 'website', label: '网站内容', editor: { preview: true }, files: [
     file('site', '首页与个人信息', [
       text('name', '名字'), text('role', '身份'), text('email', '联系邮箱', { pattern: ['^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$', '请输入有效邮箱'] }), text('wechat', '微信号'),
       text('timeZone', '时区', { hint: '例如 Asia/Shanghai' }), image('avatar', '头像'), image('heroImage', '首页背景'),
+      image('shareImage', '分享卡封面图（可选）', { required: false, hint: '把网站或文章分享到微信、X、Telegram 等平台时显示的封面，建议 1200×630 的 JPG 或 PNG。留空时用首页背景图。' }),
       text('heroName', '首页英文名'), text('heroChineseName', '首页中文名'), text('heroHeading', '介绍标题第一行', { required: false, hint: '首屏大标题第一行；可留空，留空后首屏没有大标题' }), text('heroHeadingSecond', '第二行前半句', { required: false }), text('heroHighlight', '第二行强调文字', { required: false }),
       area('heroIntro', '介绍第一段'), area('heroDescription', '介绍第二段'),
       strings('aboutTitle', '关于我的标题（每项一行）', { min: 1, max: 4 }), area('bio', '个人简介'), area('bioNote', '简介补充', { required: false, hint: '可留空，留空则不显示这一行' }), strings('interests', '兴趣标签'),
@@ -20,7 +22,7 @@ const collections = [{
       list('socials', '社交链接', [text('label', '名称'), url('url', '链接')], { summary: '{{fields.label}}' }),
       strings('loaderWords', '开场问候轮换词（按顺序显示）'),
       text('viewProjectText', '作品悬停光标文字'), text('heroAboutLabel', '首页「认识一下」链接文字'), text('aboutButtonLabel', '「More about me」按钮文字'),
-      list('navItems', '全屏菜单导航项', [text('href', '锚点', { hint: '站内锚点，例如 #home、#work、#footprints、#about、#contact' }), text('en', '英文'), text('zh', '中文')], { summary: '{{fields.en}} · {{fields.zh}}' }),
+      list('navItems', '全屏菜单导航项', [text('href', '跳转目标', { hint: '站内锚点，例如 #home、#work、#footprints、#about、#contact；也可以填站内页面地址，例如 /notes.html' }), text('en', '英文'), text('zh', '中文')], { summary: '{{fields.en}} · {{fields.zh}}' }),
       text('journalAllLabel', '文章区右上链接文字'),
       list('fanGroups', '文章区平台扇形卡（两摞）', [text('key', '分组标识', { hint: 'blog＝博客摞，tutorial＝教程摞，不要改' }), text('label', '分组标题'), list('cards', '平台卡', [text('title', '卡面标题'), text('plat', '卡面英文标'), text('url', '链接', { pattern: ['^https://[^\\s]+$', '请输入完整的 https:// 地址'] }), { name: 'col', label: '渐变色号', widget: 'select', options: [{ label: '橙红', value: 0 }, { label: '紫', value: 1 }, { label: '青', value: 2 }, { label: '粉', value: 3 }, { label: '蓝', value: 4 }], default: 1 }, { name: 'internal', label: '站内链接（同标签打开＋页面转场）', widget: 'boolean', default: false }], { summary: '{{fields.title}}' })], { summary: '{{fields.label}}' }),
       list('tiles', '图块墙卡片', [text('name', '名称'), text('line', '副行文字'), text('target', '点击跳转', { hint: '站内锚点：项目详情如 #project/token-manager，其余如 #work' })], { summary: '{{fields.name}}' }),
@@ -54,12 +56,27 @@ const collections = [{
       text('previewVideoUrl', '预览视频（外链）', { required: false, hint: '视频文件的 https 直链；与「预览视频（上传）」二选一，上传优先。悬停作品时优先放视频，没有视频就显示封面图。' }),
       url('url', '访问链接', { required: false }), text('linkLabel', '访问按钮文字', { required: false }), area('description', '作品介绍'), area('note', '补充说明', { required: false }),
     ], { min: 1, summary: '{{fields.name}}' })]),
-    file('journal', '文章推荐', [list('posts', '首页文章卡片', [text('date', '日期'), text('category', '分类'), { name: 'kind', label: '类型', widget: 'select', options: [{ label: '个人博客', value: 'blog' }, { label: '教程文章', value: 'tutorial' }], default: 'tutorial' }, { name: 'source', label: '发布出处', widget: 'select', options: [{ label: '本站', value: 'site' }, { label: 'Blogger', value: 'blogger' }, { label: 'X', value: 'x' }], default: 'site' }, text('title', '标题'), area('description', '摘要'), image('cover', '封面图（可选）', { required: false, hint: '文章封面图：填了之后博客列表该行右侧显示封面、文章页标题下显示整幅封面，点进文章时封面与标题走共享转场；留空则列表保持纯文字行、文章页无封面' }), url('url', '全文链接', { required: false, hint: '本站文章可留空（按标识自动成页）；外链文章必填' }), text('slug', '文章标识（仅本站文章）', { required: false, hint: '新建本站文章必填，发布后自动成页，地址 /blog/post.html?slug=<标识>。改名会改变网址，老链接会失效，慎改。', pattern: ['^[a-z0-9]+(?:-[a-z0-9]+)*$', '使用小写英文、数字和短横线'] }), { name: 'body', label: '正文（仅本站文章，Markdown）', widget: 'markdown', required: false, hint: '本站文章的全文：## 二级标题、**加粗**、`代码`、- 列表、1. 有序列表、[链接文字](https://…)。外链文章留空。' }], { summary: '{{fields.title}}' })]),
+    file('journal', '文章推荐', [list('posts', '首页文章卡片', [text('date', '日期'), text('category', '分类'), { name: 'kind', label: '类型', widget: 'select', options: [{ label: '个人博客', value: 'blog' }, { label: '教程文章', value: 'tutorial' }], default: 'tutorial' }, { name: 'source', label: '发布出处', widget: 'select', options: [{ label: '本站', value: 'site' }, { label: 'Blogger', value: 'blogger' }, { label: 'X', value: 'x' }], default: 'site' }, text('title', '标题'), area('description', '摘要'), image('cover', '封面图（可选）', { required: false, hint: '文章封面图：填了之后博客列表该行右侧显示封面、文章页标题下显示整幅封面，点进文章时封面与标题走共享转场；留空则列表保持纯文字行、文章页无封面' }), url('url', '全文链接', { required: false, hint: '本站文章可留空（按标识自动成页）；外链文章必填' }), text('slug', '文章标识（仅本站文章）', { required: false, hint: '新建本站文章必填，发布后自动成页，地址 /blog/post.html?slug=<标识>。改名会改变网址，老链接会失效，慎改。', pattern: ['^[a-z0-9]+(?:-[a-z0-9]+)*$', '使用小写英文、数字和短横线'] }), { name: 'body', label: '正文（仅本站文章）', widget: 'richtext', modes: ['rich_text', 'raw'], buttons: ['bold', 'code', 'link', 'heading-two', 'heading-three', 'quote', 'bulleted-list', 'numbered-list'], editor_components: ['code-block'], required: false, hint: '所见即所得编辑：工具栏可直接加标题、加粗、引用、列表、链接和代码块；点右上角「源码」可切回 Markdown 原文。本站只显示二级/三级标题、**加粗**、`代码`、引用、列表和链接，其他样式请不要用。外链文章留空。' }], { summary: '{{fields.title}}' })]),
     file('footprints', '旅行足迹', [list('footprints', '地区', [
       text('country', '地区代码', { hint: '例如中国 CHN、日本 JPN、法国 FRA、俄罗斯 RUS；每个地区添加一次。', pattern: ['^[A-Z]{3}$', '使用三位大写地区代码'] }),
       { name: 'coordinates', label: '标记坐标（经度、纬度）', widget: 'list', required: false, field: { name: 'value', label: '数值', widget: 'number' }, max: 2, hint: '可留空，留空时自动用地区中心点。要填就填两个数：先经度后纬度，例如莫斯科 37.6、55.7。' },
       list('entries', '照片与留言', [{ name: 'placeholder', label: '卡片类型', widget: 'select', options: [{ label: '照片卡', value: 'photo' }, { label: '留言卡', value: 'message' }], default: 'photo' }, text('title', '标题'), text('date', '日期', { required: false }), image('photo', '照片', { required: false }), area('message', '留言')], { min: 1, summary: '{{fields.title}}' }),
     ], { summary: '{{fields.country}}' })]),
+    file('notes', '作品与手记页', [
+      text('title', '页面标题'), text('eyebrow', '标题上方小标'), area('intro', '页面简介'),
+      text('worksTitle', '作品区标题'), text('worksSub', '作品区副标题'), text('moreTitle', '更多作品区标题'),
+      text('notesTitle', '手记区标题'), text('notesSub', '手记区副标题'), text('aboutTitle', '关于区标题'), area('aboutText', '关于区正文'),
+      text('backLabel', '返回个人站链接文字'), text('searchPlaceholder', '搜索框占位文字'), text('emptyText', '没有手记时的提示文字'), text('readLabel', '原地阅读提示文字'), text('readerBackLabel', '阅读层返回文字'),
+      list('platforms', '其他平台链接', [text('label', '名称'), text('url', '链接')], { summary: '{{fields.label}}' }),
+      list('entries', '手记（可拖动排序，按「系列」自动归组）', [
+        text('date', '日期', { hint: '例如 2026-12-14，新内容排在前面更直观' }),
+        text('series', '系列', { hint: '同名的手记自动归为一组，例如：认知提升' }),
+        { name: 'kind', label: '类型', widget: 'select', options: [{ label: '手记', value: 'note' }, { label: '教程', value: 'guide' }], default: 'note' },
+        text('title', '标题'), text('coverTitle', '封面书名（可选）', { required: false, hint: '印在书本封面上的短书名，建议 4 到 8 个字。留空时自动取标题里第一个分隔符（｜、——、：）之前的部分。' }), area('summary', '摘要'), image('cover', '封面（可选）', { required: false, hint: '留空时卡片显示章节号色块' }),
+        url('url', '外部链接（可选）', { required: false, hint: '填了之后点击卡片会跳到这个地址（新标签打开）；留空则在页面内原地阅读下方正文' }),
+        area('body', '正文（可选）', { widget: 'richtext', modes: ['rich_text', 'raw'], buttons: ['bold', 'code', 'link', 'heading-two', 'heading-three', 'quote', 'bulleted-list', 'numbered-list'], editor_components: ['code-block'], required: false, hint: '所见即所得编辑，点右上角「源码」可切回 Markdown。本站只显示二级/三级标题、**加粗**、`代码`、引用、列表和链接。' }),
+      ], { summary: '{{fields.title}}' }),
+    ]),
     file('gallery', '灵感相册', [text('title', '相册标题'), area('description', '相册说明'), list('photos', '图片', [image('image', '图片'), text('title', '图片说明')], { max: 5, summary: '{{fields.title}}' })]),
   ],
 }];
@@ -75,6 +92,57 @@ try {
   } else {
     if (!window.CMS) throw new Error('编辑器加载失败，请刷新重试');
     document.querySelector('#setup').remove();
+    /* 公众号风格预览（2026-12-14）：给预览区套文章排版，并把「作品与手记页 / 文章推荐」
+       做成文章式预览。只在后台生效，不影响网站；预览模板异常时编辑器仍可正常使用。 */
+    try {
+      const CMS = window.CMS;
+      const createClass = window.createClass;
+      const h = window.h;
+      const valueOf = (entry, key) => {
+        if (!entry) return '';
+        const data = entry.getIn ? entry.getIn(['data']) : entry.data;
+        if (!data) return '';
+        return (data.get ? data.get(key) : data[key]) || '';
+      };
+      if (CMS.registerPreviewStyle) CMS.registerPreviewStyle('/admin/preview.css');
+      if (CMS.registerPreviewTemplate && createClass && h) {
+        const bodyOf = (item) => {
+          const widgets = item && (item.getIn ? item.getIn(['widgets']) : item.widgets);
+          const Body = widgets && (widgets.get ? widgets.get('body') : widgets.body);
+          /* widgetsFor 拿到的已经是 React 元素，不能再包一层 h()，否则 React 报 #130 */
+          return Body ? h('div', { className: 'aven-preview-body' }, Body) : null;
+        };
+        const NotesPreview = createClass({
+          render: function () {
+            const entry = this.props.entry;
+            const items = this.props.widgetsFor('entries') || [];
+            return h('div', { className: 'aven-preview-wrap' }, [
+              h('article', { className: 'aven-preview' },
+                h('h1', null, valueOf(entry, 'title')),
+                h('p', { className: 'aven-preview-meta' }, valueOf(entry, 'intro'))),
+              ...items.map((item, i) => h('section', { key: i, className: 'aven-preview-item' }, [
+                h('h2', null, valueOf(item, 'title')),
+                h('p', { className: 'aven-preview-meta' }, [valueOf(item, 'series'), ' · ', valueOf(item, 'date')].join('')),
+                bodyOf(item) || h('p', { className: 'aven-preview-body' }, valueOf(item, 'summary')),
+              ])),
+            ]);
+          },
+        });
+        CMS.registerPreviewTemplate('notes', NotesPreview);
+        const JournalPreview = createClass({
+          render: function () {
+            const posts = this.props.widgetsFor('posts') || [];
+            return h('div', { className: 'aven-preview-wrap' }, posts.map((post, i) =>
+              h('section', { key: i, className: 'aven-preview-item' }, [
+                h('h2', null, valueOf(post, 'title')),
+                h('p', { className: 'aven-preview-meta' }, [valueOf(post, 'category'), ' · ', valueOf(post, 'date')].join('')),
+                bodyOf(post) || h('p', { className: 'aven-preview-body' }, valueOf(post, 'description')),
+              ])));
+          },
+        });
+        CMS.registerPreviewTemplate('journal', JournalPreview);
+      }
+    } catch (error) { console.warn('公众号风格预览未加载：', error); }
     window.CMS.init({ config: {
       load_config_file: false, locale: 'zh_Hans',
       backend: { name: 'github', repo: settings.repo, branch: settings.branch, ...(settings.authUrl ? { base_url: settings.authUrl, auth_endpoint: 'auth' } : {}) },

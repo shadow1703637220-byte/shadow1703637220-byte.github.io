@@ -6,6 +6,19 @@
     <meta name="theme-color" content="#999d9e" />
     <meta name="description" content="Aven溺心海的个人主页：20 岁学生创作者，X 双号约 6,500 粉，靠 AI 结对编程独立做小程序、开源工具和这个网站。" />
     <title>Aven溺心海 ・ 个人主页</title>
+    <!-- 分享卡与规范地址：静态值供不执行脚本的抓取器读取；页面启动后由 content.js
+         按后台当前值（名字、简介、分享封面）覆写，见 public/seo.js。 -->
+    <link rel="canonical" href="https://aven.nixinhai.top/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Aven溺心海" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:title" content="Aven溺心海 ・ 个人主页" />
+    <meta property="og:description" content="Aven溺心海的个人主页：20 岁学生创作者，X 双号约 6,500 粉，靠 AI 结对编程独立做小程序、开源工具和这个网站。" />
+    <meta property="og:url" content="https://aven.nixinhai.top/" />
+    <meta property="og:image" content="https://aven.nixinhai.top/uploads/hero-starry-wide.webp" />
+    <meta property="og:image:width" content="1672" />
+    <meta property="og:image:height" content="941" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/png" sizes="32x32" href="/assets/aven-favicon-32.png" />
     <link rel="icon" type="image/png" sizes="128x128" href="/assets/aven-favicon-128.png" />
     <link rel="stylesheet" href="/style.css" />
@@ -36,6 +49,7 @@
       body.warp-active .aven-dock,body.warp-active .aven-info-panel,body.warp-active .aven-mini-player{display:none!important}
     </style>
     <script src="/page-wipe.js"></script>
+    <script src="/seo.js"></script>
     <script type="module" src="/src.js"></script>
   </head>
   <body>
@@ -66,7 +80,7 @@
     <button class="menu-toggle" aria-label="打开导航" aria-expanded="false" aria-controls="side-menu"><span></span><span></span></button>
     <div class="menu-shade"></div>
     <aside class="side-menu" id="side-menu" aria-label="展开导航" inert>
-      <nav><a href="#home">Home <span>首页</span></a><a href="#work">Work <span>作品</span></a><a href="#footprints">Footprints <span>足迹</span></a><a href="#about">About <span>关于</span></a><a href="#contact">Contact <span>联系</span></a></nav>
+      <nav><a href="#home">Home <span>首页</span></a><a href="#work">Work <span>作品</span></a><a href="/notes.html">Notes <span>手记</span></a><a href="#footprints">Footprints <span>足迹</span></a><a href="#about">About <span>关于</span></a><a href="#contact">Contact <span>联系</span></a></nav>
     </aside>
     <main>
       <section class="intro section-width" id="about">
@@ -133,7 +147,7 @@
         <a class="aven-dock-icon" data-tip="📧 发邮件" data-dock-key="mail" href="mailto:shadow1703637220@outlook.com"><img src="/assets/dock/mail.svg" alt="邮件" draggable="false" /></a>
         <button class="aven-dock-icon" data-tip="🎵 音乐：点击播放 / 暂停" id="avenDockMusic" data-dock-key="music" data-spotify-uri="spotify:track:3gNdY7cdQckKDto9BP2dDW" aria-label="音乐播放"><img src="/assets/dock/music.svg" alt="音乐" draggable="false" /><span class="aven-eq" aria-hidden="true"><i></i><i></i><i></i></span></button>
         <button class="aven-dock-icon" data-tip="💬 联系方式" id="avenDockInfo" data-dock-key="info" aria-label="联系方式"><img src="/assets/dock/info.svg" alt="信息" draggable="false" /></button>
-        <a class="aven-dock-icon" data-tip="📚 教程文章" data-dock-key="tutorial" href="https://aven.nixinhai.top/blog/post-2.html" target="_blank" rel="noopener"><img src="/assets/dock/tutorial.svg" alt="教程" draggable="false" /></a>
+        <a class="aven-dock-icon" data-tip="📚 教程文章" data-dock-key="tutorial" href="https://aven.nixinhai.top/blog/post.html?slug=post-2" target="_blank" rel="noopener"><img src="/assets/dock/tutorial.svg" alt="教程" draggable="false" /></a>
         <a class="aven-dock-icon" data-tip="GitHub" data-dock-key="github" href="https://github.com/shadow1703637220-byte" target="_blank" rel="noopener"><img src="/assets/dock/github-v2.svg" alt="GitHub" draggable="false" /></a>
         <a class="aven-dock-icon" data-tip="𝕏" data-dock-key="x" href="https://x.com/NIxinhai0" target="_blank" rel="noopener"><img src="/assets/dock/x.svg" alt="X" draggable="false" /></a>
         <a class="aven-dock-icon" data-tip="▶ YouTube" data-dock-key="youtube" href="http://www.youtube.com/@NiXinhai" target="_blank" rel="noopener"><img src="/assets/dock/youtube.svg" alt="YouTube" draggable="false" /></a>

@@ -12,7 +12,7 @@ body:not(.hero-past) .aven-dock { opacity: 0; transform: translate(-50%, 28px); 
   background: transparent; border: none; border-radius: 24px;
   box-shadow: none; }
 .aven-dock-icon { position: relative; width: 52px; height: 52px; border: none; background: none;
-  padding: 0; cursor: pointer; will-change: transform; transform-origin: bottom center;
+  padding: 0; cursor: var(--cursor-plane); will-change: transform; transform-origin: bottom center;
   -webkit-tap-highlight-color: transparent; }
 .aven-dock-icon:focus-visible { outline: 2px solid #455ce9; outline-offset: 3px; border-radius: 12px; }
 .aven-dock-icon img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.18)); }
@@ -58,7 +58,7 @@ body:not(.hero-past) .aven-dock { opacity: 0; transform: translate(-50%, 28px); 
 .aven-mini-player.open { transform: none; opacity: 1; }
 .aven-mini-player-head { display: flex; align-items: center; justify-content: space-between;
   padding: 10px 14px; font-size: 0.85rem; font-weight: 700; background: #f4f4f5; }
-.aven-mini-player-head button { border: none; background: none; font-size: 1rem; cursor: pointer; color: #666; }
+.aven-mini-player-head button { border: none; background: none; font-size: 1rem; cursor: var(--cursor-plane); color: #666; }
 #avenSpotifyEmbed iframe { display: block; border: 0; }
 @media (prefers-reduced-motion: reduce) {
   .aven-dock-icon.playing .aven-eq i { animation: none; }

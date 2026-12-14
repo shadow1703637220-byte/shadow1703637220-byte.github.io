@@ -5,9 +5,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>博客 · Aven溺心海</title>
     <meta name="description" content="Aven溺心海的本站博客：认知、学习，和把一件事真正做成的全过程。" />
-    <link rel="stylesheet" href="/style.css" />
-    <link rel="stylesheet" href="/journal-lab.css" />
+    <!-- 分享卡与规范地址：静态值供不执行脚本的抓取器读取；原地展开某篇文章时由下方脚本
+         换成该文章的标题、简介、封面与地址，回到列表时还原，见 public/seo.js。 -->
+    <link rel="canonical" href="https://aven.nixinhai.top/blog.html" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Aven溺心海" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:title" content="博客 · Aven溺心海" />
+    <meta property="og:description" content="Aven溺心海的本站博客：认知、学习，和把一件事真正做成的全过程。" />
+    <meta property="og:url" content="https://aven.nixinhai.top/blog.html" />
+    <meta property="og:image" content="https://aven.nixinhai.top/uploads/hero-starry-wide.webp" />
+    <meta property="og:image:width" content="1672" />
+    <meta property="og:image:height" content="941" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/aven-favicon-32.png" />
+<link rel="icon" type="image/png" sizes="128x128" href="/assets/aven-favicon-128.png" />
+<link rel="stylesheet" href="/style.css" />
+<link rel="stylesheet" href="/journal-lab.css" />
     <script src="/page-wipe.js"></script>
+    <script src="/seo.js"></script>
   </head>
   <body class="blog-page">
     <header class="blog-top"><a href="/">← 回到主页</a></header>
@@ -40,6 +56,13 @@
         document.title = `${site.blogTitle} · ${site.name}`;
       }
       if (site.blogIntro) document.querySelector('.blog-sub').textContent = site.blogIntro;
+      /* 列表页的分享卡按后台当前值覆写；封面优先用后台的分享封面，留空用首页背景 */
+      const shareImage = site.shareImage || site.heroImage;
+      function syncListSeo() {
+        if (site.blogIntro) document.querySelector('meta[name="description"]').content = site.blogIntro;
+        window.AvenSeo?.set({ type: 'website', siteName: site.name, description: site.blogIntro, image: shareImage, url: '/blog.html' });
+      }
+      syncListSeo();
       if (site.blogBackLabel) document.querySelector('.blog-top a').textContent = site.blogBackLabel;
       if (site.blogLoadingText) document.querySelector('.blog-loading').textContent = site.blogLoadingText;
       const more = document.querySelector('.blog-more');
@@ -150,6 +173,8 @@
           openSlug = post.slug;
           document.title = `${post.title} · ${site.name || 'Aven溺心海'}`;
           if (push) history.pushState({ avenPost: post.slug }, '', `/blog/post.html?slug=${encodeURIComponent(post.slug)}`);
+          /* 分享卡换成这篇文章（与独立文章页 post.html 的口径一致） */
+          window.AvenSeo?.set({ type: 'article', siteName: site.name, description: post.description, image: post.cover || shareImage, url: `/blog/post.html?slug=${encodeURIComponent(post.slug)}` });
           aBody.classList.remove('aven-in');
           void aBody.offsetWidth;
           aBody.classList.add('aven-in');
@@ -186,6 +211,7 @@
           listView.hidden = false;
           openSlug = null;
           document.title = baseTitle;
+          syncListSeo();
           window.scrollTo(0, listScroll);
         };
         if (reducedMotion.matches) { back(); return; }

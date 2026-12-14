@@ -19,8 +19,8 @@
 .hero-fallback.particles-on .hero-portrait, .hero-fallback.particles-on .hero-static-name { visibility: hidden; }
 /* 粒子人像首屏（portrait.js）：人像铺满右侧并出血到底边，站名回到左侧当版面主体；
    变形成粒子字期间（shape-text）左名淡出，避免与粒子字重复。 */
-.hero-fallback.has-portrait .hero-static-name { visibility: visible; top: 50%; right: auto; bottom: auto; left: 6%; transform: translateY(-50%); text-align: left; font-size: clamp(96px, 15vw, 300px); line-height: .84; opacity: 1; transition: opacity .6s ease; }
-.hero-fallback.has-portrait .hero-static-name span { margin: 16px 0 0 .14em; font-size: clamp(44px, 7.4vw, 150px); color: #ddd6a6; }
+.hero-fallback.has-portrait .hero-static-name, .hero-fallback.gate-open .hero-static-name { visibility: visible; top: 50%; right: auto; bottom: auto; left: 6%; transform: translateY(-50%); text-align: left; font-size: clamp(96px, 15vw, 300px); line-height: .84; opacity: 1; transition: opacity .6s ease; }
+.hero-fallback.has-portrait .hero-static-name span, .hero-fallback.gate-open .hero-static-name span { margin: 16px 0 0 .14em; font-size: clamp(44px, 7.4vw, 150px); color: #ddd6a6; }
 .hero-fallback.has-portrait.shape-text .hero-static-name { opacity: 0; }
 .hero-particles.is-portrait { background: linear-gradient(180deg, #070a14, #0a1020); }
 /* 人像背光：竖向大范围柔光＋底部地光，不收成椭圆；变形期间自己淡出 */
@@ -77,8 +77,8 @@ body.warp-active #cookieSlot { display: none; }
   .hero-intro-line { font-size: 12px; line-height: 1.85; }
   .hero-intro-line + .hero-intro-line { max-width: 27em; }
   .hero-photo { position: absolute; width: 25%; right: 0; top: 22%; padding: 5px; }
-  .hero-fallback.has-portrait .hero-static-name { top: 5%; left: 7%; transform: none; font-size: clamp(72px, 22vw, 130px); }
-  .hero-fallback.has-portrait .hero-static-name span { margin: 10px 0 0 .1em; font-size: clamp(36px, 11vw, 70px); }
+  .hero-fallback.has-portrait .hero-static-name, .hero-fallback.gate-open .hero-static-name { top: 5%; left: 7%; transform: none; font-size: clamp(72px, 22vw, 130px); }
+  .hero-fallback.has-portrait .hero-static-name span, .hero-fallback.gate-open .hero-static-name span { margin: 10px 0 0 .1em; font-size: clamp(36px, 11vw, 70px); }
   .hero-portrait-glow::before { background: radial-gradient(86% 50% at 58% 64%, #1f3050 0%, #15223c 42%, transparent 82%), radial-gradient(92% 24% at 58% 100%, #1c2c4c 0%, transparent 76%); }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -5,6 +5,7 @@ const { projects } = await read('content/projects.json');
 const { footprints } = await read('content/footprints.json');
 const { posts } = await read('content/journal.json');
 const gallery = await read('content/gallery.json');
+const notes = await read('content/notes.json');
 const countries = new Set((await read('assets/world-countries.json')).features.map(feature => feature.properties.code));
 const assert = (condition, message) => { if (!condition) throw new Error(message); };
 function unique(items, key, label) {
@@ -56,6 +57,15 @@ for (const book of settings.books || []) {
     if (book.noteUrl.startsWith('https://')) link(book.noteUrl, `《${book.title}》读书笔记`);
   }
 }
+/* 作品与手记页（content/notes.json）：只校验结构与链接格式。
+   既无外链又无正文的条目在页面上显示为静态卡片，不算错误，不拦发布。 */
+for (const platform of notes.platforms || []) link(platform.url, `手记页平台「${platform.label}」`);
+for (const entry of notes.entries || []) {
+  assert(entry.title, '每条手记都需要填写标题');
+  assert(!entry.kind || ['note', 'guide'].includes(entry.kind), `手记「${entry.title}」的类型只能是手记或教程`);
+  link(entry.url, `手记「${entry.title}」的外部链接`);
+  await media(entry.cover);
+}
 assert(Array.isArray(settings.tiles) && settings.tiles.length > 0, '请至少保留一张图块墙卡片');
 for (const tile of settings.tiles) assert(tile.name && tile.line && /^#/.test(tile.target || ''), '图块墙卡片需填写名称、副行与站内跳转目标');
 for (const group of settings.fanGroups || []) for (const card of group.cards || []) link(card.url, card.title);
@@ -63,5 +73,5 @@ unique(settings.contactCards || [], 'key', '联系卡片标识');
 for (const item of settings.blogPlatformLinks || []) link(item.url, item.label);
 assert(settings.privacyBodyTop && settings.privacyBodyBottom, '请填写隐私页正文');
 link(settings.telegramUrl, 'Telegram'); link(settings.blogUrl, '博客');
-for (const value of [settings.avatar, settings.heroImage, settings.telegramQr, ...gallery.photos.map(photo => photo.image)]) await media(value);
+for (const value of [settings.avatar, settings.heroImage, settings.shareImage, settings.telegramQr, ...gallery.photos.map(photo => photo.image)]) await media(value);
 console.log(`内容校验通过：${projects.length} 个作品，${posts.length} 篇文章推荐，${footprints.length} 处足迹。`);

@@ -636,12 +636,17 @@ export function initHeroParticles() {
     }),
   ]);
   let portrait = null, requested = false;
-  function revealPortraitBase() { fallback.classList.remove('gate-wait'); }
+  /* gate-open：门已开始淡出。粒子未到时先露出左侧站名，不让深色底空着 */
+  function revealPortraitBase() {
+    fallback.classList.remove('gate-wait');
+    if (fallback.contains(portraitBase)) fallback.classList.add('gate-open');
+  }
   function enhanceAfterCheck() {
     if (requested || reducedQuery.matches) return;
     requested = true;
     portraitPreload.then(([m, buffer]) => m.createPortrait(fallback, PW_WORDS, () => {
-      portrait = null; draw(); wake();
+      /* 显卡上下文丢失：回到已验真的旧画布，站名恢复由旧规则接管，避免与字点重复 */
+      portrait = null; fallback.classList.remove('gate-open'); draw(); wake();
     }, buffer)).then(layer => {
       if (wordIdx !== 0 || !layer.mount()) return;
       portrait = layer;
@@ -650,7 +655,7 @@ export function initHeroParticles() {
       if (!gate || gate.classList.contains('departing')) { revealPortraitBase(); layer.start(); }
     }).catch(err => {
       /* 人像层不可用：撤掉深色底，回到已验真的旧画布 */
-      fallback.classList.remove('gate-wait', 'is-armed', 'has-portrait', 'shape-text');
+      fallback.classList.remove('gate-wait', 'gate-open', 'is-armed', 'has-portrait', 'shape-text');
       portraitBase.remove();
       console.warn('Portrait fallback', err);
     });

@@ -34,6 +34,8 @@ function renderJournal(site) {
 }
 export function applyContent(site) {
   document.querySelector('meta[name="description"]').content = site.bio;
+  /* 分享卡按后台当前值覆写（静态值见 index.html 头部）；封面优先用后台的分享封面，留空用首页背景 */
+  window.AvenSeo?.set({ title: document.title, description: site.bio, siteName: site.name, image: site.shareImage || site.heroImage, url: '/' });
   for (const selector of ['.hero-photo img', '.desk-portrait img', '.contact-heading img']) {
     $(selector).src = site.avatar; $(selector).alt = site.name;
   }

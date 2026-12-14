@@ -1,6 +1,6 @@
 #work { padding: 56px 0 0; }
 #work .work-list.grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; align-items: stretch; }
-.work-list .project-folder { cursor: pointer; }
+.work-list .project-folder { cursor: var(--cursor-plane); }
 .work-list .project-folder > img, .project-folder .work-number { display: none!important; }
 .folder-tab { display: none; }
 .project-art { display: block; width: 100px; grid-column: 1; grid-row: 1 / 3; }

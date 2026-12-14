@@ -5,6 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>文章 · Aven溺心海</title>
 <meta name="description" content="Aven溺心海的本站文章。">
+<!-- 分享卡：静态值是全站通用卡；下方脚本取到文章后换成该文章的标题、简介、封面，
+     并补上规范地址（每篇各不相同，故不在静态头部写），见 /seo.js。 -->
+<meta property="og:type" content="article" />
+<meta property="og:site_name" content="Aven溺心海" />
+<meta property="og:locale" content="zh_CN" />
+<meta property="og:title" content="文章 · Aven溺心海" />
+<meta property="og:description" content="Aven溺心海的本站文章。">
+<meta property="og:image" content="https://aven.nixinhai.top/uploads/hero-starry-wide.webp">
+<meta property="og:image:width" content="1672">
+<meta property="og:image:height" content="941">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/aven-favicon-32.png">
+<link rel="icon" type="image/png" sizes="128x128" href="/assets/aven-favicon-128.png">
 <link rel="stylesheet" href="../css/style.css?v=5">
 <style>
   /* 博客共享元素转场（2026-12-07）：与列表页 blog.html 跨文档
@@ -30,6 +43,7 @@
   }
 </style>
 <script src="/page-wipe.js"></script>
+<script src="/seo.js"></script>
 </head>
 <body>
 
@@ -78,6 +92,13 @@
     }
     if (!post || !post.body || !window.AvenMarkdown) { showMissing(); return; }
     document.title = post.title + ' · ' + (settings.name || 'Aven溺心海');
+    if (post.description) document.querySelector('meta[name="description"]').content = post.description;
+    /* 分享卡换成这篇文章：有封面用文章封面，没有用后台的分享封面或首页背景 */
+    if (window.AvenSeo) window.AvenSeo.set({
+      type: 'article', siteName: settings.name, description: post.description,
+      image: post.cover || settings.shareImage || settings.heroImage,
+      url: '/blog/post.html?slug=' + encodeURIComponent(post.slug),
+    });
     var head = document.querySelector('.article-head');
     var h1 = document.querySelector('.article-head h1');
     h1.textContent = post.title;

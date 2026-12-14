@@ -20,7 +20,7 @@
   width: var(--sw); height: var(--book-h);
   padding: 0; border: 0; background: transparent;
   perspective: 1100px; /* 透视给内层 .book-body 的旋转用（perspective 只作用于直接子元素） */
-  cursor: pointer;
+  cursor: var(--cursor-plane);
   transition: width .55s cubic-bezier(.22, 1, .36, 1);
 }
 /* 摆正时槽位由书脊宽平滑扩到封面宽，邻书被缓缓推开让位，不跳版 */
@@ -115,7 +115,7 @@
   position: absolute; top: -4px; right: 0;
   width: 30px; height: 30px; border-radius: 50%;
   border: 1px solid var(--line); background: transparent; color: var(--muted);
-  font-size: 16px; line-height: 1; cursor: pointer;
+  font-size: 16px; line-height: 1; cursor: var(--cursor-plane);
   transition: background .3s, color .3s;
 }
 .shelf-close:hover { background: var(--ink); color: #fff; }

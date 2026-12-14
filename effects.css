@@ -66,7 +66,10 @@
 .globe-latitude:last-child { top: 75%; }
 @keyframes meridian { from { transform: rotateY(0deg); } to { transform: rotateY(180deg); } }
 .direction-arrow { display: inline-block; }
-footer { border-radius: 0; --curve-height: 95px; }
+/* 横向裁剪（2026-12-14）：圆形扩张转场在页脚尚未入场时已给 .footer-inner 加
+   scale(1.2)，联系按钮也被 --footer-shift 横向推移；页脚此时虽为隐藏，放大后的
+   盒子仍撑宽文档（950px 以下视口横向溢出 13–59px）。只裁横向，竖向溢出照常可见。 */
+footer { border-radius: 0; --curve-height: 95px; overflow-x: clip; }
 .footer-curve { position: absolute; left: 0; top: -1px; width: 100%; height: var(--curve-height); overflow: hidden; pointer-events: none; }
 .footer-curve::before { content: ''; position: absolute; width: 150%; height: 750%; left: -25%; top: 0; background: var(--paper); border-radius: 50%; transform: translateY(-86.66%); }
 .contact-rule #contact-button { transform: translate(var(--footer-shift, 0px), -50%); }
@@ -84,7 +87,7 @@ footer { border-radius: 0; --curve-height: 95px; }
   .effect-reveal { opacity: 1!important; translate: none!important; }
   .magnet-control, .button-label, .footer-inner { translate: none!important; }
   .hover-preview, .project-cursor-disc, .project-cursor-text { display: none; }
-  .work-row { cursor: pointer; }
+  .work-row { cursor: var(--cursor-plane); }
   .footer-curve { height: 30px; }
   .direction-arrow, .contact-arrow { rotate: none!important; }
   .wave-control:hover { background: var(--blue); color: white; }

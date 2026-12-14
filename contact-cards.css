@@ -1,6 +1,6 @@
 /* 由旧站平移（2026-11-06）：联系卡片（Lottie 动图）+ 咖啡收款弹窗。配色适配新站深色页脚，动画参数与旧站一致。太空宇航员同日按用户要求撤下。 */
 .aven-cc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 2rem 0 1.6rem; }
-.aven-cc-item { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 20px 10px 16px; background: rgba(255, 255, 255, .045); border: 1.5px solid rgba(255, 255, 255, .1); border-radius: 18px; color: #f2f2ef; text-decoration: none; font-family: inherit; cursor: pointer; transition: transform .25s cubic-bezier(.22, 1, .36, 1), border-color .25s, box-shadow .25s, background-color .25s; }
+.aven-cc-item { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 20px 10px 16px; background: rgba(255, 255, 255, .045); border: 1.5px solid rgba(255, 255, 255, .1); border-radius: 18px; color: #f2f2ef; text-decoration: none; font-family: inherit; cursor: var(--cursor-plane); transition: transform .25s cubic-bezier(.22, 1, .36, 1), border-color .25s, box-shadow .25s, background-color .25s; }
 .aven-cc-item:hover { transform: translateY(-4px); border-color: #455ce9; box-shadow: 0 18px 38px rgba(0, 0, 0, .35); }
 .aven-cc-item:active { transform: scale(.96); transition-duration: 120ms; }
 .aven-cc-anim { width: 64px; height: 64px; pointer-events: none; }
@@ -20,7 +20,7 @@
 .coffee-backdrop { position: absolute; inset: 0; background: rgba(10, 12, 20, .55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 .coffee-panel { position: relative; width: min(520px, 92vw); max-height: 88vh; overflow: auto; background: #1a1b21; color: #f2f2ef; border: 1px solid rgba(255, 255, 255, .12); border-radius: 22px; padding: 26px 24px 18px; text-align: center; box-shadow: 0 24px 60px rgba(2, 8, 23, .35); animation: coffeePop .25s ease; }
 @keyframes coffeePop { from { transform: scale(.94) translateY(8px); opacity: 0; } }
-.coffee-close { position: absolute; top: 10px; right: 12px; width: 34px; height: 34px; border: none; border-radius: 50%; background: transparent; color: rgba(238, 238, 242, .6); font-size: 16px; cursor: pointer; }
+.coffee-close { position: absolute; top: 10px; right: 12px; width: 34px; height: 34px; border: none; border-radius: 50%; background: transparent; color: rgba(238, 238, 242, .6); font-size: 16px; cursor: var(--cursor-plane); }
 .coffee-close:hover { background: rgba(255, 255, 255, .12); color: #fff; }
 .coffee-emoji { font-size: 34px; line-height: 1; }
 .coffee-head h3 { margin: 6px 0 4px; font-size: 1.25rem; }

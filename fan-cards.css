@@ -16,7 +16,7 @@
   margin-left: -85px; margin-top: -109px; border-radius: 16px;
   background: #fff; padding: 8px 8px 12px;
   display: flex; flex-direction: column;
-  text-decoration: none; cursor: pointer;
+  text-decoration: none; cursor: var(--cursor-plane);
   visibility: hidden; will-change: transform;
   box-sizing: border-box;
 }
