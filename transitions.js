@@ -5,7 +5,7 @@ export const projectHash = index => `#project/${slugs[index]}`;
 export function initPageTransitions(site, closeMenu) {
   const $ = selector => document.querySelector(selector);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const sectionNames = { home: 'Home', desk: 'Desktop', work: 'Work', footprints: 'Footprints', about: 'About', contact: 'Contact', blog: 'Notes' };
+  const sectionNames = { home: 'Home', desk: 'Desktop', work: 'Work', footprints: 'Footprints', about: 'About', contact: 'Contact', blog: 'Blog' };
   const curtain = document.createElement('div');
   curtain.className = 'page-curtain'; curtain.hidden = true; curtain.setAttribute('aria-hidden', 'true');
   const label = document.createElement('span'); label.className = 'page-curtain-label'; curtain.append(label);

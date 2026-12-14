@@ -62,16 +62,16 @@ const collections = [{
       { name: 'coordinates', label: '标记坐标（经度、纬度）', widget: 'list', required: false, field: { name: 'value', label: '数值', widget: 'number' }, max: 2, hint: '可留空，留空时自动用地区中心点。要填就填两个数：先经度后纬度，例如莫斯科 37.6、55.7。' },
       list('entries', '照片与留言', [{ name: 'placeholder', label: '卡片类型', widget: 'select', options: [{ label: '照片卡', value: 'photo' }, { label: '留言卡', value: 'message' }], default: 'photo' }, text('title', '标题'), text('date', '日期', { required: false }), image('photo', '照片', { required: false }), area('message', '留言')], { min: 1, summary: '{{fields.title}}' }),
     ], { summary: '{{fields.country}}' })]),
-    file('notes', '作品与手记页', [
+    file('notes', '博客页', [
       text('title', '页面标题'), text('eyebrow', '标题上方小标'), area('intro', '页面简介'),
       text('worksTitle', '作品区标题'), text('worksSub', '作品区副标题'), text('moreTitle', '更多作品区标题'),
-      text('notesTitle', '手记区标题'), text('notesSub', '手记区副标题'), text('aboutTitle', '关于区标题'), area('aboutText', '关于区正文'),
-      text('backLabel', '返回个人站链接文字'), text('searchPlaceholder', '搜索框占位文字'), text('emptyText', '没有手记时的提示文字'), text('readLabel', '原地阅读提示文字'), text('readerBackLabel', '阅读层返回文字'),
+      text('notesTitle', '文章区标题'), text('notesSub', '文章区副标题'), text('aboutTitle', '关于区标题'), area('aboutText', '关于区正文'),
+      text('backLabel', '返回个人站链接文字'), text('searchPlaceholder', '搜索框占位文字'), text('emptyText', '没有文章时的提示文字'), text('readLabel', '原地阅读提示文字'), text('readerBackLabel', '阅读层返回文字'),
       list('platforms', '其他平台链接', [text('label', '名称'), text('url', '链接')], { summary: '{{fields.label}}' }),
-      list('entries', '手记（可拖动排序，按「系列」自动归组）', [
+      list('entries', '文章（可拖动排序，按「系列」自动归组）', [
         text('date', '日期', { hint: '例如 2026-12-14，新内容排在前面更直观' }),
-        text('series', '系列', { hint: '同名的手记自动归为一组，例如：认知提升' }),
-        { name: 'kind', label: '类型', widget: 'select', options: [{ label: '手记', value: 'note' }, { label: '教程', value: 'guide' }], default: 'note' },
+        text('series', '系列', { hint: '同名的文章自动归为一组，例如：认知提升' }),
+        { name: 'kind', label: '类型', widget: 'select', options: [{ label: '文章', value: 'note' }, { label: '教程', value: 'guide' }], default: 'note' },
         text('title', '标题'), text('coverTitle', '封面书名（可选）', { required: false, hint: '印在书本封面上的短书名，建议 4 到 8 个字。留空时自动取标题里第一个分隔符（｜、——、：）之前的部分。' }), area('summary', '摘要'), image('cover', '封面（可选）', { required: false, hint: '留空时卡片显示章节号色块' }),
         url('url', '外部链接（可选）', { required: false, hint: '填了之后点击卡片会跳到这个地址（新标签打开）；留空则在页面内原地阅读下方正文' }),
         area('body', '正文（可选）', { widget: 'richtext', modes: ['rich_text', 'raw'], buttons: ['bold', 'code', 'link', 'heading-two', 'heading-three', 'quote', 'bulleted-list', 'numbered-list'], editor_components: ['code-block'], required: false, hint: '所见即所得编辑，点右上角「源码」可切回 Markdown。本站只显示二级/三级标题、**加粗**、`代码`、引用、列表和链接。' }),

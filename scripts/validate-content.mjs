@@ -57,13 +57,13 @@ for (const book of settings.books || []) {
     if (book.noteUrl.startsWith('https://')) link(book.noteUrl, `《${book.title}》读书笔记`);
   }
 }
-/* 作品与手记页（content/notes.json）：只校验结构与链接格式。
+/* 博客页（content/notes.json，原「作品与手记页」）：只校验结构与链接格式。
    既无外链又无正文的条目在页面上显示为静态卡片，不算错误，不拦发布。 */
-for (const platform of notes.platforms || []) link(platform.url, `手记页平台「${platform.label}」`);
+for (const platform of notes.platforms || []) link(platform.url, `博客页平台「${platform.label}」`);
 for (const entry of notes.entries || []) {
-  assert(entry.title, '每条手记都需要填写标题');
-  assert(!entry.kind || ['note', 'guide'].includes(entry.kind), `手记「${entry.title}」的类型只能是手记或教程`);
-  link(entry.url, `手记「${entry.title}」的外部链接`);
+  assert(entry.title, '每篇文章都需要填写标题');
+  assert(!entry.kind || ['note', 'guide'].includes(entry.kind), `文章「${entry.title}」的类型只能是文章或教程`);
+  link(entry.url, `文章「${entry.title}」的外部链接`);
   await media(entry.cover);
 }
 assert(Array.isArray(settings.tiles) && settings.tiles.length > 0, '请至少保留一张图块墙卡片');

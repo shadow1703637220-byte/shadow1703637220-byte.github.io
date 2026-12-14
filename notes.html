@@ -6,15 +6,15 @@
     <script>/* 手记页已迁 notes.nixinhai.top（2026-12-14）：旧地址打开即跳新域名 */
       if (location.hostname === 'aven.nixinhai.top') location.replace('https://notes.nixinhai.top/');
     </script>
-    <title>作品与手记 · Aven溺心海</title>
-    <meta name="description" content="Aven溺心海的作品与手记：做出来的东西，和把一件事做成的全过程。" />
+    <title>博客 · Aven溺心海</title>
+    <meta name="description" content="Aven溺心海的博客：做出来的东西，和把一件事做成的全过程。" />
     <!-- 分享卡与规范地址：静态值供不执行脚本的抓取器读取；页面拿到后台文案后由下方脚本覆写，见 public/seo.js -->
     <link rel="canonical" href="https://notes.nixinhai.top/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Aven溺心海" />
     <meta property="og:locale" content="zh_CN" />
-    <meta property="og:title" content="作品与手记 · Aven溺心海" />
-    <meta property="og:description" content="Aven溺心海的作品与手记：做出来的东西，和把一件事做成的全过程。" />
+    <meta property="og:title" content="博客 · Aven溺心海" />
+    <meta property="og:description" content="Aven溺心海的博客：做出来的东西，和把一件事做成的全过程。" />
     <meta property="og:url" content="https://notes.nixinhai.top/" />
     <meta property="og:image" content="https://aven.nixinhai.top/uploads/hero-starry-wide.webp" />
     <meta property="og:image:width" content="1672" />
@@ -30,7 +30,7 @@
     <script src="/seo.js"></script>
   </head>
   <body>
-    <!-- 作品与手记页（书架式）：文案、手记、其他平台链接读后台「作品与手记页」（site.notes），
+    <!-- 博客页（书架式，2026-12-15 由「作品与手记页」更名）：文案、文章、其他平台链接读后台「博客页」（site.notes），
          作品读后台「作品管理」（site.projects），更多作品读「图块墙卡片」（site.tiles）。
          每个条目渲染成一本书：封面由样式画出，书下是章节号、类型、书名、作者。 -->
     <header class="top">
@@ -68,7 +68,7 @@
         </div>
       </section>
 
-      <footer><span id="owner3"></span><span>Field Notes</span></footer>
+      <footer><span id="owner3"></span><span>Blog</span></footer>
     </main>
 
     <div class="veil" id="veil"></div>
@@ -86,7 +86,7 @@
       const $ = selector => document.querySelector(selector);
       const esc = value => String(value ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
       const image = value => !value ? '' : (/^https?:\/\//.test(value) ? value : value.startsWith('/') ? value : `/${value}`);
-      const KIND = { note: '手记', guide: '教程' };
+      const KIND = { note: '文章', guide: '教程' };
       /* 封面底色按系列轮换，底纹按组内序号轮换；两者错开，同一系列里相邻的书不重样 */
       const THEMES = ['sage', 'cream', 'rose', 'mustard', 'slate', 'vermilion', 'teal', 'plum', 'sand', 'charcoal'];
       const PATTERNS = ['dots', 'grid', 'ring', 'rays', 'waves', 'frame'];
@@ -95,7 +95,7 @@
       $('#avatar').src = site.avatar; $('#avatar').alt = site.name;
       $('#owner').textContent = site.name; $('#owner2').textContent = site.name;
       $('#owner3').textContent = `© ${site.name}`;
-      document.title = `${notes.title || '作品与手记'} · ${site.name}`;
+      document.title = `${notes.title || '博客'} · ${site.name}`;
       /* 分享卡按后台当前文案覆写；封面优先用后台的分享封面，留空用首页背景 */
       if (notes.intro) document.querySelector('meta[name="description"]').content = notes.intro;
       window.AvenSeo?.set({ siteName: site.name, description: notes.intro, image: site.shareImage || site.heroImage, url: '/notes.html' });
@@ -104,7 +104,7 @@
       for (const [id, value] of Object.entries(text)) if (value) $('#' + id).textContent = value;
       $('#back').textContent = notes.backLabel || '← 返回个人站';
       $('#q').placeholder = notes.searchPlaceholder || '搜索';
-      $('#nav').innerHTML = [['#works', '作品'], ['#seriesList', '手记'], ['#about', '关于']]
+      $('#nav').innerHTML = [['#works', '作品'], ['#seriesList', '文章'], ['#about', '关于']]
         .map(([href, label]) => `<a href="${href}">${label}</a>`).join('');
 
       /* 封面书名：后台填了「封面书名」就用它；没填则取标题里第一个分隔符之前的部分。
@@ -169,7 +169,7 @@
         return `<section class="group" id="s-${encodeURIComponent(name)}"><h2 class="group-title"><span class="no">${String(groupIndex + 1).padStart(2, '0')}</span>${esc(name)}</h2><div class="shelf">${books}</div></section>`;
       }).join('');
       $('#empty').classList.toggle('hidden', entries.length > 0);
-      if (!entries.length && !notes.emptyText) $('#empty').textContent = '还没有手记';
+      if (!entries.length && !notes.emptyText) $('#empty').textContent = '还没有文章';
 
       /* 更多平台：后台没填时整张卡片不显示，不留空壳 */
       const platforms = notes.platforms || [];

@@ -1,6 +1,6 @@
 /* 后台预览区：公众号风格排版（2026-12-14）。
    仅作用于 Decap CMS 的预览 iframe，不影响网站本身。
-   字号、行距、标题、引用、代码块的取值与本站手记阅读层保持一致，
+   字号、行距、标题、引用、代码块的取值与本站博客阅读层保持一致，
    让编辑时看到的排版尽量接近发布后的效果。 */
 .aven-preview-wrap { max-width: 760px; margin: 0 auto; padding: 24px 30px 72px; }
 .aven-preview { max-width: 760px; margin: 0 auto; padding: 8px 30px 40px; }
