@@ -3,16 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>/* 手记页已迁 notes.nixinhai.top（2026-12-14）：旧地址打开即跳新域名 */
+      if (location.hostname === 'aven.nixinhai.top') location.replace('https://notes.nixinhai.top/');
+    </script>
     <title>作品与手记 · Aven溺心海</title>
     <meta name="description" content="Aven溺心海的作品与手记：做出来的东西，和把一件事做成的全过程。" />
     <!-- 分享卡与规范地址：静态值供不执行脚本的抓取器读取；页面拿到后台文案后由下方脚本覆写，见 public/seo.js -->
-    <link rel="canonical" href="https://aven.nixinhai.top/notes.html" />
+    <link rel="canonical" href="https://notes.nixinhai.top/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Aven溺心海" />
     <meta property="og:locale" content="zh_CN" />
     <meta property="og:title" content="作品与手记 · Aven溺心海" />
     <meta property="og:description" content="Aven溺心海的作品与手记：做出来的东西，和把一件事做成的全过程。" />
-    <meta property="og:url" content="https://aven.nixinhai.top/notes.html" />
+    <meta property="og:url" content="https://notes.nixinhai.top/" />
     <meta property="og:image" content="https://aven.nixinhai.top/uploads/hero-starry-wide.webp" />
     <meta property="og:image:width" content="1672" />
     <meta property="og:image:height" content="941" />
@@ -36,7 +39,7 @@
         <nav id="nav"></nav>
         <span class="spacer"></span>
         <label class="search"><span>⌕</span><input id="q" type="search" autocomplete="off" /></label>
-        <a class="back" id="back" href="/"></a>
+        <a class="back" id="back" href="https://aven.nixinhai.top/"></a>
       </div>
     </header>
 
@@ -141,7 +144,7 @@
 
       /* 更多作品：复用「图块墙卡片」；它们的跳转目标是首页锚点，补上首页路径 */
       $('#chips').innerHTML = (site.tiles || []).map(tile => {
-        const href = /^#/.test(tile.target || '') ? `/${tile.target}` : tile.target;
+        const href = /^#/.test(tile.target || '') ? `https://aven.nixinhai.top/${tile.target}` : tile.target;
         return `<a class="chip" href="${esc(href)}" data-s="${esc(tile.name + ' ' + tile.line)}">${esc(tile.name)}<small>${esc(tile.line || '')}</small></a>`;
       }).join('');
       $('#more').classList.toggle('hidden', !(site.tiles || []).length);
