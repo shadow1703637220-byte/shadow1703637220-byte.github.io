@@ -7,7 +7,7 @@ import { initUIEnhancements, showToast, copyContact, toggleAbout } from './ui-en
 import { initCreativeDesktop } from './creative-desktop.js';
 import { initProjectCards } from './project-cards.js';
 import { initSound } from './sound.js';
-import { applyContent } from './content.js';
+import { applyContent, preloadLinks } from './content.js';
 import { initScrollScenes } from './scroll-scenes.js';
 import { initHeroParticles } from './hero-particles.js';
 import { initFlowingMenu } from './flowing-menu.js';
@@ -178,3 +178,5 @@ runInit('initBookshelf', () => initBookshelf(site.books));
 runInit('initTileWall', () => initTileWall());
 runInit('initCircleReveal', () => initCircleReveal());
 runInit('initCookieConsent', () => initCookieConsent());
+/* 放在最后：等上面各模块把后台数据渲染进页面，再扫描全部链接做预加载 */
+runInit('preloadLinks', () => preloadLinks());

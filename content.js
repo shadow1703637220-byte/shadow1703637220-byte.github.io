@@ -253,3 +253,42 @@ function applySiteTexts(site) {
     }
   }
 }
+
+/* 跳转目标提前准备（2026-12-15，用户要求「所有跳转都预先加载，不是点了才加载」）。
+   个人站显示完毕后扫描页面上全部链接（含后台数据渲染出的导航、平台卡、文章卡、程序坞），
+   按三类处理：
+   - 本站内的其他页面（隐私政策、文章页）：让浏览器在后台把整页预先渲染好，点击即显示；
+   - 同属本站但域名不同的页面（博客 notes.nixinhai.top）：预先取回页面，点击时从缓存出现
+     （跨域名的整页预渲染要求对方返回许可头，GitHub Pages 加不了，所以只做到预取）；
+   - 第三方网站：不处理（浏览器不允许，也不应替别人的网站预加载）。
+   只对支持预加载规则的浏览器生效（Chrome、Edge），其余浏览器照常加载，不受影响。
+   新标签打开的链接、本页内的锚点、当前页本身不列入。 */
+export function preloadLinks() {
+  if (!HTMLScriptElement.supports?.('speculationrules')) return;
+  const here = new URL(location.href);
+  const root = host => host.split('.').slice(-2).join('.');
+  const prerender = new Set(), prefetch = new Set();
+  document.querySelectorAll('a[href]').forEach(link => {
+    if (link.target === '_blank' || link.hasAttribute('download')) return;
+    let url;
+    try { url = new URL(link.href, here); } catch (error) { return; }
+    if (!/^https?:$/.test(url.protocol)) return;
+    /* 只处理与本站同属一个主域名的地址 */
+    if (root(url.hostname) !== root(here.hostname)) return;
+    if (url.origin === here.origin) {
+      /* 本页内的锚点跳转和当前页本身不需要预加载；旧博客地址只是跳转页，由博客地址自己预取 */
+      if (url.hash || url.pathname === here.pathname || url.pathname === '/blog.html') return;
+      prerender.add(url.href);
+    } else {
+      prefetch.add(url.href);
+    }
+  });
+  const rules = {};
+  if (prerender.size) rules.prerender = [{ source: 'list', urls: [...prerender] }];
+  if (prefetch.size) rules.prefetch = [{ source: 'list', urls: [...prefetch] }];
+  if (!Object.keys(rules).length) return;
+  const script = document.createElement('script');
+  script.type = 'speculationrules';
+  script.textContent = JSON.stringify(rules);
+  document.head.append(script);
+}
