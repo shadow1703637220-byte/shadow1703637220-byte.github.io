@@ -84,6 +84,20 @@ export function initFanCards(siteData) {
      fanGroups（/admin/ 可改标题、英文标、链接、色号、站内/外链），
      缺失时回退到上方 GROUPS 定版数据，显示与旧版一致。 */
   const groupsData = siteData?.fanGroups?.length ? siteData.fanGroups : GROUPS;
+
+  /* 打开个人站时就预取博客页（2026-12-15）：本站卡指向另一个域名时，用浏览器的预取规则
+     在后台把那个页面先取回来，访客点击时页面直接从缓存出现（正式站实测：点击到内容出现
+     由十余秒降到约 1 秒，网络正常时更短）。只对支持预取规则的浏览器生效（Chrome、Edge），
+     其余浏览器照常加载，不受影响。地址取后台配置的卡片链接，同一地址只预取一次。 */
+  const prefetch = [...new Set(groupsData.flatMap(def => (def.cards || []))
+    .filter(card => card.internal).map(card => card.url)
+    .filter(url => { try { return new URL(url, location.href).origin !== location.origin; } catch (error) { return false; } }))];
+  if (prefetch.length && HTMLScriptElement.supports?.('speculationrules')) {
+    const rules = document.createElement('script');
+    rules.type = 'speculationrules';
+    rules.textContent = JSON.stringify({ prefetch: [{ source: 'list', urls: prefetch }] });
+    document.head.append(rules);
+  }
   const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let rafId = null, lastTs = 0;
   function wake() { if (rafId === null) rafId = requestAnimationFrame(tick); }
