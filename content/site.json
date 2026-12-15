@@ -18,7 +18,6 @@
   "coffeeWechatLabel": "微信支付",
   "telegramQr": "/uploads/aven-telegram.svg",
   "heroDescription": "用 AI 把想法做出来，把探索的过程分享出去。",
-  "terminalHint": "输入 help，发现这个小世界。",
   "contactCards": [
     {
       "key": "telegram",
@@ -142,7 +141,6 @@
   "contactTitleLine1": "Let's work",
   "privacyBackLabel": "← 回到首页",
   "noteSignature": "一直探索，一直造物",
-  "terminalWelcome": "从一个想法，到一个作品。",
   "noteTitle": "生活不止一个标签",
   "socials": [
     {
@@ -251,14 +249,6 @@
   "postEndText": "—— 全文完，感谢阅读 ——",
   "cookieNecessaryLabel": "仅必要",
   "tileWallTitleEn": "Work",
-  "interests": [
-    "🏍️ 机车爱好者",
-    "☕ 咖啡用来续命",
-    "📖 写写小说",
-    "🏋️ 健身（可能吧.........）",
-    "🎮 超爱游戏",
-    "🌍 一名数字游民"
-  ],
   "readMoreLabel": "阅读全文 ↗",
   "journalAllLabel": "",
   "books": [
@@ -313,14 +303,13 @@
   ],
   "blogIntro": "写在这里的文章：认知、学习，和把一件事真正做成的全过程。教程在 X 和 Blogger 更新，散文在 Substack 和 Medium 同步。",
   "blogBackLabel": "← 回到主页",
-  "terminalBrand": "AVEN / OS",
   "name": "Aven溺心海",
   "aboutTitle": [
     "关于",
     "Aven"
   ],
   "deskDockLabels": [
-    "终端",
+    "便签",
     "作品",
     "文章",
     "联系"
@@ -330,12 +319,9 @@
   "cookieSettingsLabel": "Cookie 设置",
   "privacyResetLabel": "清除我的选择，重新选一次",
   "postBackLabel": "← 返回博客列表",
-  "portraitWindowTitle": "hello, it's me",
   "blogUrl": "https://nixinhai.blogspot.com/",
   "projectLinkDefault": "访问项目 ↗",
   "telegramUrl": "https://t.me/seaOFheart",
-  "terminalUnknown": "还不认识「{cmd}」。输入 help 查看可用命令。",
-  "terminalNotesOpened": "灵感便签已打开。",
   "tileWallTitleZh": "作品展示",
   "projectCoverNote": "封面使用我的名字设计稿。",
   "dialogTitle": "从一个想法开始。",
@@ -399,9 +385,7 @@
   "heroHighlight": "",
   "formEmailPlaceholder": "you@company.com",
   "formEmailLabel": "联系邮箱",
-  "terminalTitle": "aven — terminal",
   "cookieBodyStart": "我们用 Cookie 记住你的偏好，并统计访问以改进内容。点「全部同意」接受全部，或只保留必要的。详情见",
-  "terminalVersion": "v.2026",
   "heroHeadingSecond": "",
   "email": "shadow1703637220@outlook.com",
   "navItems": [
@@ -440,7 +424,6 @@
   "viewSwitchListLabel": "☰ 列表",
   "blogMoreLabel": "更多内容：",
   "footprintsTitleA": "世界很大",
-  "terminalHelp": "whoami   认识 Aven\nwork     看看作品\nabout    关于我\nblog     读读文章\ncontact  联系我\nhome     回到星空\nnotes    打开便签\nclear    清空终端",
   "heroChineseName": "溺心海",
   "coffeeNote": "自愿打赏 · 无商品或服务交换 · 请勿备注个人信息",
   "deskResetLabel": "",

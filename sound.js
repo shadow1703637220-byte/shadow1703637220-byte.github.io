@@ -13,7 +13,7 @@
 import './sound.css';
 
 const AC = window.AudioContext || window.webkitAudioContext;
-let ctx = null, master = null, noiseBuf = null;
+let ctx = null, master = null, noiseBuf = null, sandGain = null;
 let enabled = true;
 let booted = false;
 let rev = 0;
@@ -26,7 +26,8 @@ function openAudio() {
   if (!AC || !enabled || document.hidden) return;
   try {
     if (!ctx) {
-      ctx = new AC({ latencyHint: 'interactive' });
+      try { ctx = new AC({ latencyHint: 'interactive' }); }
+      catch (error) { ctx = new AC(); } /* 老内核不支持 options 时退回无参构造 */
       master = ctx.createGain(); master.gain.value = .4;
       const comp = ctx.createDynamicsCompressor();
       comp.threshold.value = -18; comp.knee.value = 14;
@@ -43,6 +44,7 @@ function openAudio() {
 function hush() {
   rev++;
   live.forEach(src => { try { src.stop(); } catch { /* 已结束 */ } });
+  if (sandGain && ctx) sandGain.gain.setTargetAtTime(.0001, ctx.currentTime, .05);
 }
 
 /* ---- 声部：k='t' 正弦/三角/方波音高层，k='n' 滤波噪声层 ----
@@ -120,7 +122,7 @@ const PALETTE = {
   wood: [{ k: 't', f: 310, f2: 170, d: .09, g: .14 }, { k: 'n', f: 880, d: .045, g: .1, q: 3 }],
   'camera-hover': [{ k: 'n', f: 2400, d: .018, g: .085 }, { k: 'n', f: 1600, d: .025, g: .05, at: .04 }],
   shutter: [{ k: 'n', f: 3200, d: .025, g: .15, q: 2 }, { k: 'n', f: 1400, d: .045, g: .12, at: .065 }, { k: 't', f: 180, d: .03, g: .06, at: .065 }],
-  'terminal-hover': [{ k: 't', type: 'square', f: 880, d: .026, g: .02 }],
+
   boot: [{ k: 't', type: 'square', f: 440, d: .055, g: .027 }, { k: 't', type: 'square', f: 880, d: .07, g: .022, at: .075 }],
   enter: [{ k: 'n', f: 1500, d: .025, g: .1 }, { k: 't', type: 'square', f: 523.25, d: .045, g: .022, at: .04 }],
   'menu-open': [{ k: 'n', f: 450, f2: 2400, d: .23, g: .1, q: .6, a: .055 }, { k: 't', f: 196, f2: 293.66, d: .15, g: .08 }],
@@ -168,12 +170,9 @@ function profileFor(target) {
   if (target.matches('.menu-toggle')) return profile('wood-hover', target.getAttribute('aria-expanded') === 'true' ? 'menu-close' : 'menu-open');
   if (target.matches('[data-view]')) return profile('switch-hover', target.dataset.view === 'grid' ? 'switch-grid' : 'switch-list');
   if (target.matches('.book-item')) return profile('paper-hover', 'paper');
-  if (target.matches('[data-window="desk-portrait"]')) return profile('camera-hover', 'shutter');
   if (target.matches('[data-window="desk-note"]') || target.closest('.journal')) return profile('paper-hover', 'paper');
-  if (target.matches('[data-window="desk-terminal"]')) return profile('terminal-hover', 'boot');
-  if (target.matches('.desk-close')) return profile('wood-hover', target.closest('.desk-note') ? 'paper' : 'soft-close');
+  if (target.matches('.desk-close')) return profile('paper-hover', 'paper');
   if (target.matches('.desk-reset')) return profile('wood-hover', 'reset');
-  if (target.matches('.terminal-form button')) return profile('terminal-hover', null);
   if (target.matches('#about-button')) return profile('wood-hover', target.getAttribute('aria-expanded') === 'true' ? 'soft-close' : 'wood');
   if (target.matches('#contact-button')) return profile('contact-hover', 'contact');
   if (target.matches('#copy-email, #copy-wechat')) return profile('contact-hover', null);
@@ -199,10 +198,62 @@ function soundDirective(el) {
   return holder ? holder.getAttribute('data-ui-sound') : null;
 }
 
+/* ---- 首屏沙沙声（2026-12-16 用户要求）----------------------------
+   鼠标在首页首屏滑动时，用一段常驻白噪声 + 带通滤波合成「沙子摩擦」：
+   音量与中心频率随指针速度升高，停下或滑出首屏立刻衰减；不做界面开关，
+   沿用全局 enabled / openAudio 的手势解锁（浏览器要求先有一次点击）。 */
+export function initSandSound(host, hitTest) {
+  if (!AC || !host) return;
+  let source = null, band = null, lfo = null, lfoGain = null;
+  let last = null, idleTimer = 0;
+  function ensure() {
+    openAudio();
+    if (!ctx || !noiseBuf || source) return;
+    source = ctx.createBufferSource(); source.buffer = noiseBuf; source.loop = true;
+    band = ctx.createBiquadFilter(); band.type = 'bandpass'; band.Q.value = .8; band.frequency.value = 1200;
+    sandGain = ctx.createGain(); sandGain.gain.value = .0001;
+    lfo = ctx.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = 7;
+    lfoGain = ctx.createGain(); lfoGain.gain.value = 140;
+    lfo.connect(lfoGain).connect(band.frequency);
+    source.connect(band).connect(sandGain).connect(master);
+    source.start(); lfo.start();
+  }
+  function hushSand() {
+    last = null;
+    if (sandGain && ctx && ctx.state === 'running') sandGain.gain.setTargetAtTime(.0001, ctx.currentTime, .12);
+  }
+  const moveEvent = window.PointerEvent ? 'pointermove' : 'mousemove';
+  host.addEventListener(moveEvent, event => {
+    if (!enabled || (event.pointerType && event.pointerType !== 'mouse') || window.scrollY > 4) return;
+    if (hitTest && !hitTest(event.clientX, event.clientY)) { hushSand(); return; }
+    ensure();
+    if (!sandGain || !ctx || ctx.state !== 'running') return;
+    const t = performance.now();
+    if (!last) { last = { x: event.clientX, y: event.clientY, t }; return; }
+    const dt = Math.max(16, t - last.t);
+    const speed = Math.hypot(event.clientX - last.x, event.clientY - last.y) / (dt / 1000);
+    last = { x: event.clientX, y: event.clientY, t };
+    const k = Math.min(1, speed / 1500);
+    sandGain.gain.setTargetAtTime(.0001 + k * .085, ctx.currentTime, .045);
+    band.frequency.setTargetAtTime(900 + k * 2800, ctx.currentTime, .08);
+    lfoGain.gain.setTargetAtTime(120 + k * 320, ctx.currentTime, .08);
+    /* 停了 150ms 没动就收声，避免指针停在首屏上一直沙沙响 */
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(hushSand, 150);
+  }, { passive: true });
+  host.addEventListener(window.PointerEvent ? 'pointerleave' : 'mouseleave', hushSand, { passive: true });
+  addEventListener('blur', hushSand);
+  addEventListener('scroll', () => { if (window.scrollY > 4) hushSand(); }, { passive: true });
+}
+
 export function initSound() {
   if (booted || !AC) return;
   booted = true;
-  ['pointerdown', 'keydown', 'click'].forEach(type => document.addEventListener(type, event => {
+  /* 尽早、尽可能多种真实手势都尝试解锁音频：老内核浏览器（如 Camino）可能
+     不发 PointerEvent，只发 mouse / touch，这里全部覆盖。注意：脚本模拟的
+     click（isTrusted=false）不算用户手势，浏览器不允许借此启动声音。 */
+  window.__avenUnlockAudio = openAudio;
+  ['pointerdown', 'mousedown', 'touchstart', 'touchend', 'keydown', 'keyup', 'click'].forEach(type => document.addEventListener(type, event => {
     if (event.isTrusted) openAudio();
   }, { capture: true, passive: true }));
   document.addEventListener('visibilitychange', () => {
@@ -210,8 +261,8 @@ export function initSound() {
   });
   addEventListener('pagehide', hush);
 
-  document.addEventListener('pointerover', event => {
-    if (event.pointerType !== 'mouse' || !event.isTrusted) return;
+  document.addEventListener(window.PointerEvent ? 'pointerover' : 'mouseover', event => {
+    if ((event.pointerType && event.pointerType !== 'mouse') || !event.isTrusted) return;
     const target = resolveTarget(event);
     if (!target || target.contains(event.relatedTarget)) return;
     if (soundDirective(target) === 'none') return;
@@ -223,8 +274,8 @@ export function initSound() {
   }, { passive: true });
 
   let downAt = null;
-  document.addEventListener('pointerdown', event => {
-    if (!event.isTrusted || event.pointerType !== 'mouse') return;
+  document.addEventListener(window.PointerEvent ? 'pointerdown' : 'mousedown', event => {
+    if (!event.isTrusted || (event.pointerType && event.pointerType !== 'mouse')) return;
     downAt = { x: event.clientX, y: event.clientY };
     const target = resolveTarget(event);
     if (target && soundDirective(target) !== 'none' && ctx?.state === 'running') {

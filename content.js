@@ -36,7 +36,7 @@ export function applyContent(site) {
   document.querySelector('meta[name="description"]').content = site.bio;
   /* 分享卡按后台当前值覆写（静态值见 index.html 头部）；封面优先用后台的分享封面，留空用首页背景 */
   window.AvenSeo?.set({ title: document.title, description: site.bio, siteName: site.name, image: site.shareImage || site.heroImage, url: '/' });
-  for (const selector of ['.hero-photo img', '.desk-portrait img', '.contact-heading img']) {
+  for (const selector of ['.hero-photo img', '.contact-heading img']) {
     $(selector).src = site.avatar; $(selector).alt = site.name;
   }
   $('.hero-portrait').src = site.heroImage;
@@ -59,11 +59,8 @@ export function applyContent(site) {
   }));
   $('#desk-title').replaceChildren(document.createTextNode(site.deskTitle), element('span', site.deskTitleSecond));
   $('.desk-heading > p:last-child').textContent = site.deskDescription;
-  $('.desk-note-body h3').textContent = site.noteTitle;
-  $('.desk-note-body > p').replaceChildren(...site.interests.flatMap((text, index) => [
-    ...(index && index % 2 === 0 ? [document.createElement('br')] : []), document.createTextNode(`${text}　 `),
-  ]));
-  $('.note-signature').replaceChildren(document.createTextNode(site.noteSignature), element('span', `— ${site.name}`));
+  const noteBody = $('.desk-note-body');
+  if (noteBody) renderDeskNote(noteBody, site);
   $('.contact-invitation').textContent = site.contactInvitation;
   $('.dialog-content > p').textContent = site.contactInvitation;
   $('.direct-contact img').src = site.telegramQr;
@@ -98,6 +95,32 @@ function setTextNode(parent, value) {
   if (!parent || value == null) return;
   for (const node of parent.childNodes) if (node.nodeType === 3) { node.textContent = value; return; }
 }
+/* 桌面便签（2026-12-15 用户要求）：桌面区只保留这一张便签，内容改为后台「碎碎念」集合。
+   按后台顺序渲染（旧在上、新在下），容器滚动到底让最新的始终可见；没有内容时给一句提示。 */
+function renderDeskNote(body, siteData) {
+  const children = [];
+  if (siteData.noteTitle) children.push(element('h3', siteData.noteTitle));
+  const list = document.createElement('div');
+  list.className = 'note-moments';
+  const moments = Array.isArray(siteData.moments) ? siteData.moments.filter(moment => moment && moment.text) : [];
+  if (moments.length) {
+    for (const moment of moments) {
+      const item = document.createElement('p');
+      item.className = 'note-moment';
+      if (moment.date) item.append(element('time', moment.date, 'note-moment-date'));
+      item.append(document.createTextNode(moment.text));
+      list.append(item);
+    }
+  } else {
+    list.append(element('p', '还没有碎碎念，去后台写一条吧。', 'note-moment is-empty'));
+  }
+  const signature = document.createElement('p');
+  signature.className = 'note-signature';
+  signature.replaceChildren(document.createTextNode(siteData.noteSignature || ''), element('span', `— ${siteData.name}`));
+  children.push(list, signature);
+  body.replaceChildren(...children);
+  list.scrollTop = list.scrollHeight;
+}
 function applySiteTexts(site) {
   // 全屏菜单
   const nav = document.querySelector('.side-menu nav');
@@ -130,19 +153,7 @@ function applySiteTexts(site) {
     if (site.deskResetLabel) deskReset.textContent = site.deskResetLabel;
     else deskReset.hidden = true;
   }
-  setText('#terminal-title', site.terminalTitle);
-  const welcome = $('.terminal-welcome');
-  if (welcome && site.terminalBrand) {
-    welcome.replaceChildren(
-      document.createTextNode(`${site.terminalBrand} `),
-      element('span', site.terminalVersion || ''),
-      document.createElement('br'),
-      document.createTextNode(site.terminalWelcome || ''),
-    );
-  }
-  setText('.terminal-output p', site.terminalHint);
   setText('#note-title', site.noteWindowTitle);
-  setText('#portrait-title', site.portraitWindowTitle);
   setText('.sticker-code', site.stickerCodeText);
   setText('.sticker-coffee small', site.stickerCoffeeText);
   if (site.deskDockLabels?.length) {
@@ -250,16 +261,43 @@ function applySiteTexts(site) {
   }
 }
 
+/* 博客页首屏大图预取（2026-12-15 用户要求）：跨域的博客页只能预取 HTML，
+   页面里由 CSS / JS 带出的首屏大图仍然点了才下载，慢网下要好几秒。用户在
+   「Blog 博客」导航或博客卡片上悬停、聚焦、按下时，按博客站域名预取这些图。
+   只取博客站内路径（以 / 开头），外链封面不处理；同一张图只取一次。 */
+const BLOG_HOST = 'notes.nixinhai.top';
+const blogAssetsWarmed = new Set();
+export function blogAssetPaths(heroImage, projects) {
+  const paths = [heroImage, ...(projects || []).map(project => project && project.image)];
+  return [...new Set(paths.filter(path => typeof path === 'string' && path.startsWith('/')))];
+}
+export function warmBlogAssets(pageUrl, siteData) {
+  let base;
+  try { base = new URL(pageUrl, location.href); } catch (error) { return; }
+  if (base.hostname !== BLOG_HOST) return;
+  for (const path of blogAssetPaths(siteData?.heroImage, siteData?.projects)) {
+    const href = new URL(path, base).href;
+    if (blogAssetsWarmed.has(href)) continue;
+    blogAssetsWarmed.add(href);
+    const link = document.createElement('link');
+    link.rel = 'prefetch';
+    link.as = 'image';
+    link.href = href;
+    document.head.append(link);
+  }
+}
+
 /* 跳转目标提前准备（2026-12-15，用户要求「所有跳转都预先加载，不是点了才加载」）。
    个人站显示完毕后扫描页面上全部链接（含后台数据渲染出的导航、平台卡、文章卡、程序坞），
    按三类处理：
    - 本站内的其他页面（隐私政策、文章页）：让浏览器在后台把整页预先渲染好，点击即显示；
    - 同属本站但域名不同的页面（博客 notes.nixinhai.top）：预先取回页面，点击时从缓存出现
      （跨域名的整页预渲染要求对方返回许可头，GitHub Pages 加不了，所以只做到预取）；
+     博客页首屏大图另在悬停 / 聚焦 / 按下时预取，见 warmBlogAssets；
    - 第三方网站：不处理（浏览器不允许，也不应替别人的网站预加载）。
    只对支持预加载规则的浏览器生效（Chrome、Edge），其余浏览器照常加载，不受影响。
    新标签打开的链接、本页内的锚点、当前页本身不列入。 */
-export function preloadLinks() {
+export function preloadLinks(siteData) {
   if (!HTMLScriptElement.supports?.('speculationrules')) return;
   const here = new URL(location.href);
   const root = host => host.split('.').slice(-2).join('.');
@@ -277,6 +315,13 @@ export function preloadLinks() {
       prerender.add(url.href);
     } else {
       prefetch.add(url.href);
+      if (url.hostname === BLOG_HOST && !link.dataset.blogAssets) {
+        link.dataset.blogAssets = '1';
+        const warm = () => warmBlogAssets(url.href, siteData);
+        link.addEventListener('pointerenter', warm, { once: true });
+        link.addEventListener('focus', warm, { once: true });
+        link.addEventListener('pointerdown', warm, { once: true });
+      }
     }
   });
   const rules = {};

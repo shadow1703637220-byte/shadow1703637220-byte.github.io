@@ -15,6 +15,8 @@
 /* 粒子首屏画布（hero-particles.js）：启用前隐藏；启用后盖住静态图与站名，
    滚动缩放/模糊轨道由 hero.js 写在这块画布上。 */
 .hero-particles { position: absolute; inset: 0; width: 100%; height: 100%; display: none; transform-origin: 50% 50%; }
+/* 首屏沙尘层（sand-trail.js）：指针滑动时扬起灰白粉末，盖在画面之上、导航之下 */
+.sand-trail { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
 .hero-fallback.particles-on .hero-particles { display: block; }
 .hero-fallback.particles-on .hero-portrait, .hero-fallback.particles-on .hero-static-name { visibility: hidden; }
 /* 粒子人像首屏（portrait.js）：人像铺满右侧并出血到底边，站名回到左侧当版面主体；

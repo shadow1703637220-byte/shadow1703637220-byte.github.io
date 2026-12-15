@@ -8,6 +8,7 @@ import { initCreativeDesktop } from './creative-desktop.js';
 import { initProjectCards } from './project-cards.js';
 import { initSound } from './sound.js';
 import { applyContent, preloadLinks } from './content.js';
+import { initSandTrail } from './sand-trail.js';
 import { initScrollScenes } from './scroll-scenes.js';
 import { initHeroParticles } from './hero-particles.js';
 import { initFlowingMenu } from './flowing-menu.js';
@@ -160,6 +161,7 @@ function runInit(name, init) {
   }
 }
 runInit('initHero', () => initHero());
+runInit('initSandTrail', () => initSandTrail());
 runInit('initPageTransitions', () => initPageTransitions(site, () => setMenu(false)));
 runInit('initEffects', () => initEffects(site));
 runInit('initFootprints', () => initFootprints(site.footprints));
@@ -179,4 +181,4 @@ runInit('initTileWall', () => initTileWall());
 runInit('initCircleReveal', () => initCircleReveal());
 runInit('initCookieConsent', () => initCookieConsent());
 /* 放在最后：等上面各模块把后台数据渲染进页面，再扫描全部链接做预加载 */
-runInit('preloadLinks', () => preloadLinks());
+runInit('preloadLinks', () => preloadLinks(site));

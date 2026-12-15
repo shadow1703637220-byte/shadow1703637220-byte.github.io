@@ -41,7 +41,7 @@ export function initCreativeDesktop(site) {
     window.inert = false;
     dock.querySelector(`[data-window="${window.id}"]`)?.setAttribute('aria-expanded', 'true'); // 便签/头像已无 dock 按钮（2026-11-06），找不到时跳过
     activate(window);
-    if (focus) window.querySelector(window.id === 'desk-terminal' ? 'input' : '.desk-handle').focus({ preventScroll: true });
+    if (focus) window.querySelector('.desk-handle')?.focus({ preventScroll: true });
     if (focus && !movable.matches) window.scrollIntoView({ behavior: 'instant', block: 'center' });
   }
   windows.forEach(window => {
@@ -66,7 +66,7 @@ export function initCreativeDesktop(site) {
       if (drag) {
         const position = positions.get(window);
         if (Math.hypot(position.x - drag.x, position.y - drag.y) > 3) {
-          playSound(window.id === 'desk-note' ? 'paper' : window.id === 'desk-portrait' ? 'wood' : 'drop', undefined, { variation: true });
+          playSound(window.id === 'desk-note' ? 'paper' : 'drop', undefined, { variation: true });
         }
       }
       drag = null; window.classList.remove('is-dragging');
@@ -90,7 +90,7 @@ export function initCreativeDesktop(site) {
     });
     layer = 4;
   }
-  desk.querySelector('.desk-reset').addEventListener('click', () => { windows.forEach(window => restore(window, false)); reset(); });
+  desk.querySelector('.desk-reset')?.addEventListener('click', () => { windows.forEach(window => restore(window, false)); reset(); });
   new ResizeObserver(reset).observe(workspace);
 
   const icons = [...dock.querySelectorAll('.dock-icon')];
@@ -107,32 +107,4 @@ export function initCreativeDesktop(site) {
   dock.addEventListener('pointerleave', resetDock);
   reduced.addEventListener('change', resetDock);
 
-  const output = desk.querySelector('.terminal-output');
-  const input = desk.querySelector('#desk-command');
-  const history = []; let historyIndex = 0;
-  function write(text) {
-    const line = document.createElement('p'); line.textContent = text; output.append(line);
-    while (output.childElementCount > 40) output.firstElementChild.remove();
-    output.scrollTop = output.scrollHeight;
-  }
-  desk.querySelector('.terminal-form').addEventListener('submit', event => {
-    event.preventDefault(); const command = input.value.trim().toLowerCase();
-    if (!command) return;
-    history.push(command); if (history.length > 40) history.shift(); historyIndex = history.length;
-    input.value = ''; write(`aven ~ % ${command}`);
-    const routes = { work: '#work', about: '#about', blog: '#blog', contact: '#contact', home: '#home' };
-    playSound(['clear', 'help', 'whoami', 'notes'].includes(command) || routes[command] ? 'enter' : 'error');
-    if (command === 'clear') output.replaceChildren();
-    else if (command === 'help') write(site.terminalHelp || 'whoami   认识 Aven\nwork     看看作品\nabout    关于我\nblog     读读文章\ncontact  联系我\nhome     回到星空\nnotes    打开便签\nclear    清空终端');
-    else if (command === 'whoami') write(`${site.name} / ${site.role}\n${site.heroDescription}`);
-    else if (command === 'notes') { restore(document.getElementById('desk-note')); write(site.terminalNotesOpened || '灵感便签已打开。'); }
-    else if (routes[command]) {
-      const link = document.createElement('a'); link.href = routes[command]; desk.append(link); link.click(); link.remove();
-    } else write((site.terminalUnknown || '还不认识「{cmd}」。输入 help 查看可用命令。').replace('{cmd}', command));
-  });
-  input.addEventListener('keydown', event => {
-    if (!['ArrowUp', 'ArrowDown'].includes(event.key) || !history.length) return;
-    event.preventDefault(); historyIndex = Math.max(0, Math.min(history.length, historyIndex + (event.key === 'ArrowUp' ? -1 : 1)));
-    input.value = history[historyIndex] || '';
-  });
 }

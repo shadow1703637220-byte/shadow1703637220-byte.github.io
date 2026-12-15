@@ -118,6 +118,14 @@
     document.body.classList.add('locked');
     document.body.classList.add('warp-active');
 
+    /* 与音效模块配合（2026-12-16）：任何一次真实按住 / 点击 / 按键门板都顺手
+       解锁音频上下文，免得进站后还要再点一下才有声音（Camino 等内核尤其明显）。
+       注意：这里只是借用进站那次真实手势，不是脚本伪造点击。 */
+    function unlockAudio() { if (window.__avenUnlockAudio) window.__avenUnlockAudio(); }
+    ['pointerdown', 'mousedown', 'touchstart', 'click', 'keydown'].forEach(function (type) {
+      layer.addEventListener(type, unlockAudio, { capture: true, passive: true });
+    });
+
     function showEscape() {
       escapeShown = true;
       if (escapeBtn) escapeBtn.hidden = false;

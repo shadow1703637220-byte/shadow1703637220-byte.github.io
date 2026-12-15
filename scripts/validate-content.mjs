@@ -5,6 +5,7 @@ const { projects } = await read('content/projects.json');
 const { footprints } = await read('content/footprints.json');
 const { posts } = await read('content/journal.json');
 const notes = await read('content/notes.json');
+const { moments } = await read('content/moments.json');
 const countries = new Set((await read('assets/world-countries.json')).features.map(feature => feature.properties.code));
 const assert = (condition, message) => { if (!condition) throw new Error(message); };
 function unique(items, key, label) {
@@ -71,6 +72,7 @@ for (const group of settings.fanGroups || []) for (const card of group.cards || 
 unique(settings.contactCards || [], 'key', '联系卡片标识');
 for (const item of settings.blogPlatformLinks || []) link(item.url, item.label);
 assert(settings.privacyBodyTop && settings.privacyBodyBottom, '请填写隐私页正文');
+for (const moment of moments) assert(moment && moment.text && moment.text.trim(), '碎碎念的内容不能为空');
 link(settings.telegramUrl, 'Telegram'); link(settings.blogUrl, '博客');
 for (const value of [settings.avatar, settings.heroImage, settings.shareImage, settings.telegramQr]) await media(value);
 console.log(`内容校验通过：${projects.length} 个作品，${posts.length} 篇文章推荐，${footprints.length} 处足迹。`);
