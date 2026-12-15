@@ -6,3 +6,6 @@ playwright-report/
 .dev.vars
 .env
 .env.*
+
+# 本地说明文件，不入库
+00-说明.txt
