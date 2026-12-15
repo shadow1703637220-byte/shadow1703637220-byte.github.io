@@ -14,7 +14,6 @@
   "viewProjectText": "View ↗",
   "heroImage": "/uploads/hero-starry-wide.webp",
   "shareImage": "",
-  "backToTopLabel": "Back to top ↑",
   "heroAboutLabel": "认识一下",
   "coffeeWechatLabel": "微信支付",
   "telegramQr": "/uploads/aven-telegram.svg",
@@ -147,12 +146,8 @@
   "noteTitle": "生活不止一个标签",
   "socials": [
     {
-      "label": "X / 综合号",
+      "label": "X",
       "url": "https://x.com/NIxinhai0"
-    },
-    {
-      "label": "X / 财经号",
-      "url": "https://x.com/NIxinhai6"
     },
     {
       "label": "GitHub",
@@ -163,7 +158,7 @@
       "url": "https://www.youtube.com/@NiXinhai"
     },
     {
-      "label": "Telegram",
+      "label": "商务 TG",
       "url": "https://t.me/seaOFheart"
     },
     {
@@ -371,6 +366,8 @@
   "telegramLabel": "Telegram · @seaOFheart ↗",
   "coffeeWechatQr": "/assets/pay/wechat-pay.svg",
   "footprintsPlaceholderOption": "在地球上选一处",
+  "footprintSearchPlaceholder": "搜索国家或地区",
+  "footprintNoMatch": "没有找到匹配的地区",
   "cookieTitle": "本网站使用 Cookie",
   "privacyBodyBottom": "更彻底的做法是在浏览器设置里清除本站（aven.nixinhai.top）的站点数据，Cookie 和本地存储会一并删掉，效果一样。\n\n## 联系\n\n对这份说明有疑问，或者想问自己的数据，写邮件到 [shadow1703637220@outlook.com](mailto:shadow1703637220@outlook.com) 就行。",
   "cookieBodyEnd": "。",
@@ -390,7 +387,7 @@
   "cookieAllLabel": "全部同意",
   "stickerCodeText": "< build / >",
   "coffeeAlipayQr": "/assets/pay/alipay-pay.svg",
-  "deskOsLabel": "✳ AVEN / OS",
+  "deskOsLabel": "",
   "formSubmitLabel": "用邮件发送 ↗",
   "blogEmptyText": "还没有文章，正在写第一篇。",
   "timeZone": "Asia/Shanghai",
@@ -446,7 +443,7 @@
   "terminalHelp": "whoami   认识 Aven\nwork     看看作品\nabout    关于我\nblog     读读文章\ncontact  联系我\nhome     回到星空\nnotes    打开便签\nclear    清空终端",
   "heroChineseName": "溺心海",
   "coffeeNote": "自愿打赏 · 无商品或服务交换 · 请勿备注个人信息",
-  "deskResetLabel": "整理桌面 ↺",
+  "deskResetLabel": "",
   "coffeeAlipayLabel": "支付宝",
   "footprintsTitleB": "慢慢留下足迹。",
   "cookiePolicyLabel": "《隐私政策》",

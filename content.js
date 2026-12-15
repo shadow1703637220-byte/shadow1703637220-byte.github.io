@@ -118,8 +118,18 @@ function applySiteTexts(site) {
     if (button) button.replaceChildren(document.createTextNode(`${site.aboutButtonLabel} `), element('span', '↗'));
   }
   // 桌面区
-  setText('.desk-menubar b', site.deskOsLabel);
-  setText('.desk-reset', site.deskResetLabel);
+  /* 桌面顶栏两处小字（2026-12-15 用户要求删）：后台字段留空 → 元素一起隐藏；
+     填回文字即恢复，沿用「文章区右上链接文字」的留空隐藏约定。 */
+  const deskOs = $('.desk-menubar b');
+  if (deskOs) {
+    if (site.deskOsLabel) deskOs.textContent = site.deskOsLabel;
+    else deskOs.hidden = true;
+  }
+  const deskReset = $('.desk-reset');
+  if (deskReset) {
+    if (site.deskResetLabel) deskReset.textContent = site.deskResetLabel;
+    else deskReset.hidden = true;
+  }
   setText('#terminal-title', site.terminalTitle);
   const welcome = $('.terminal-welcome');
   if (welcome && site.terminalBrand) {
@@ -156,9 +166,7 @@ function applySiteTexts(site) {
     const blue = element('span', '。', 'blue');
     fpTitle.replaceChildren(document.createTextNode(site.footprintsTitleA), blue, document.createElement('br'), document.createTextNode(site.footprintsTitleB || ''));
   }
-  setText('label[for="footprint-region"]', site.footprintsSelectLabel);
-  const fpOption = document.querySelector('#footprint-region option[value=""]');
-  if (fpOption && site.footprintsPlaceholderOption) fpOption.textContent = site.footprintsPlaceholderOption;
+  setText('#footprint-region-label', site.footprintsSelectLabel);
   // 页脚与联系区
   const contactH2 = $('.contact-heading h2');
   if (contactH2 && site.contactTitleLine1) {
@@ -169,7 +177,7 @@ function applySiteTexts(site) {
     const cta = $('#contact-button');
     if (cta) cta.replaceChildren(document.createTextNode(`${site.contactCtaLabel} `), element('span', '↗'));
   }
-  setText('.footer-bottom a[href="#home"]', site.backToTopLabel);
+
   setText('[data-cookie-settings]', site.cookieSettingsLabel);
   // 联系弹窗表单
   setText('.dialog-content > h2', site.dialogTitle);

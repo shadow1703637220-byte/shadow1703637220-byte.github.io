@@ -23,7 +23,13 @@ export function initFootprints(locations = []) {
   const canvas = document.querySelector('#footprint-globe');
   const stage = canvas.parentElement;
   const ctx = canvas.getContext('2d');
-  const select = document.querySelector('#footprint-region');
+  const picker = document.querySelector('#footprint-region');
+  const trigger = picker.querySelector('.region-trigger');
+  const valueEl = picker.querySelector('.region-value');
+  const panel = picker.querySelector('.region-panel');
+  const search = picker.querySelector('.region-search');
+  const list = picker.querySelector('.region-list');
+  const empty = picker.querySelector('.region-empty');
   const detail = document.querySelector('#footprint-detail');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const projection = geoOrthographic().clipAngle(90).precision(.7);
@@ -34,9 +40,73 @@ export function initFootprints(locations = []) {
   features.sort((a, b) => a.properties.name.localeCompare(b.properties.name, 'zh'));
   const byCode = new Map(features.map(feature => [feature.properties.code, feature]));
   const byLocation = new Map(locations.map(location => [location.country, location]));
-  for (const feature of features) {
-    const option = new Option(feature.properties.name, feature.properties.code);
-    select.add(option);
+  /* 可搜索的「选择地区」（2026-12-15 用户要求）：原生 select 换成
+     触发按钮＋搜索框＋列表；搜索同时匹配中文名、英文名与三字代码。 */
+  const placeholderOption = site.footprintsPlaceholderOption || '在地球上选一处';
+  const searchPlaceholder = site.footprintSearchPlaceholder || '搜索国家或地区';
+  valueEl.textContent = placeholderOption;
+  search.placeholder = searchPlaceholder;
+  search.setAttribute('aria-label', searchPlaceholder);
+  empty.textContent = site.footprintNoMatch || '没有找到匹配的地区';
+  const options = features.map((feature, index) => {
+    const item = document.createElement('li');
+    item.id = `region-option-${index}`;
+    item.setAttribute('role', 'option');
+    item.setAttribute('aria-selected', 'false');
+    item.dataset.code = feature.properties.code;
+    item.textContent = feature.properties.name;
+    return item;
+  });
+  list.append(...options);
+  let active = -1;
+  const shownOptions = () => options.filter(item => !item.hidden);
+  function setActive(index) {
+    const shown = shownOptions();
+    options.forEach(item => item.classList.remove('active'));
+    if (!shown.length) { active = -1; search.removeAttribute('aria-activedescendant'); return; }
+    active = Math.max(0, Math.min(index, shown.length - 1));
+    shown[active].classList.add('active');
+    search.setAttribute('aria-activedescendant', shown[active].id);
+    shown[active].scrollIntoView({ block: 'nearest' });
+  }
+  function filter() {
+    const query = search.value.trim().toLowerCase();
+    let count = 0;
+    for (const item of options) {
+      const feature = byCode.get(item.dataset.code);
+      const hit = !query || feature.properties.name.includes(query) ||
+        (feature.properties.english || '').toLowerCase().includes(query) ||
+        (feature.properties.code || '').toLowerCase().startsWith(query);
+      item.hidden = !hit;
+      if (hit) count++;
+    }
+    empty.hidden = count > 0;
+    setActive(-1);
+  }
+  function openPicker() {
+    picker.classList.add('open');
+    panel.hidden = false;
+    trigger.setAttribute('aria-expanded', 'true');
+    search.value = '';
+    filter();
+    const current = picker.dataset.code;
+    if (current) {
+      const index = shownOptions().findIndex(item => item.dataset.code === current);
+      if (index >= 0) setActive(index);
+    }
+    search.focus();
+  }
+  function closePicker(focusTrigger) {
+    picker.classList.remove('open');
+    panel.hidden = true;
+    trigger.setAttribute('aria-expanded', 'false');
+    if (focusTrigger) trigger.focus({ preventScroll: true });
+  }
+  function setRegionLabel(feature) {
+    valueEl.textContent = feature ? feature.properties.name : placeholderOption;
+    if (feature) picker.dataset.code = feature.properties.code;
+    else delete picker.dataset.code;
+    options.forEach(item => item.setAttribute('aria-selected', feature && item.dataset.code === feature.properties.code ? 'true' : 'false'));
   }
 
   let rotation = [-105, -25, 0];
@@ -103,7 +173,7 @@ export function initFootprints(locations = []) {
     heading.className = 'footprints-detail-heading';
     const title = document.createElement('h3'); title.textContent = feature.properties.name;
     const close = document.createElement('button'); close.type = 'button'; close.className = 'footprints-close'; close.title = '关闭地区卡片'; close.setAttribute('aria-label', '关闭地区卡片'); close.textContent = '×';
-    close.addEventListener('click', () => { clearSelection(); select.focus(); });
+    close.addEventListener('click', () => { clearSelection(); trigger.focus({ preventScroll: true }); });
     heading.append(title, close);
     detail.append(heading);
     entries.forEach((entry, index) => {
@@ -134,21 +204,60 @@ export function initFootprints(locations = []) {
   function choose(feature) {
     playSound('locate');
     selected = feature;
-    select.value = feature.properties.code;
+    setRegionLabel(feature);
     const coords = byLocation.get(feature.properties.code)?.coordinates || geoCentroid(feature);
     const target = [-coords[0], -Math.max(-75, Math.min(75, coords[1])), 0];
     target[0] = rotation[0] + wrap(target[0] - rotation[0]);
     if (motion.matches) { rotation = target; turn = null; draw(); }
     else { turn = { start: rotation.slice(), target, time: performance.now(), duration: 900 }; requestFrame(); }
     showCards(feature);
+    if (!panel.hidden) closePicker(true);
   }
   function clearSelection() {
-    selected = null; turn = null; select.value = ''; ++cardVersion;
+    selected = null; turn = null; setRegionLabel(null); ++cardVersion;
     detail.innerHTML = emptyMarkup; draw();
   }
-  select.addEventListener('change', () => {
-    if (select.value) choose(byCode.get(select.value));
-    else clearSelection();
+  function commitCode(code) {
+    const feature = byCode.get(code);
+    if (feature) choose(feature);
+  }
+  trigger.addEventListener('click', () => {
+    if (panel.hidden) openPicker();
+    else closePicker(true);
+  });
+  trigger.addEventListener('keydown', event => {
+    if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      if (panel.hidden) openPicker();
+    } else if (event.key === 'Escape' && !panel.hidden) {
+      event.preventDefault();
+      closePicker(true);
+    }
+  });
+  search.addEventListener('input', filter);
+  search.addEventListener('keydown', event => {
+    if (event.key === 'ArrowDown') { event.preventDefault(); setActive(active + 1); }
+    else if (event.key === 'ArrowUp') { event.preventDefault(); setActive(active <= 0 ? shownOptions().length - 1 : active - 1); }
+    else if (event.key === 'Enter') {
+      event.preventDefault();
+      const shown = shownOptions();
+      const target = active >= 0 ? shown[active] : shown[0];
+      if (target) commitCode(target.dataset.code);
+    } else if (event.key === 'Escape') { event.preventDefault(); closePicker(true); }
+    else if (event.key === 'Tab') closePicker(false);
+  });
+  list.addEventListener('click', event => {
+    const item = event.target.closest('li[role="option"]');
+    if (item) commitCode(item.dataset.code);
+  });
+  list.addEventListener('mousemove', event => {
+    const item = event.target.closest('li[role="option"]');
+    if (!item) return;
+    const index = shownOptions().indexOf(item);
+    if (index >= 0 && index !== active) setActive(index);
+  });
+  document.addEventListener('pointerdown', event => {
+    if (!panel.hidden && !picker.contains(event.target)) closePicker(false);
   });
   function hit(event) {
     const rect = canvas.getBoundingClientRect();
