@@ -156,30 +156,4 @@ export function initUIEnhancements() {
   toast.addEventListener('pointerenter', pause); toast.addEventListener('pointerleave', resume);
   toast.addEventListener('focusin', pause); toast.addEventListener('focusout', resume);
   toast.addEventListener('keydown', event => { if (event.key === 'Escape') { toastProgress?.cancel(); toast.classList.remove('visible'); } });
-
-  // A fan of local design prints opens into a keyboard-accessible image viewer.
-  const prints = [...document.querySelectorAll('.photo-print')];
-  const viewer = document.createElement('dialog'); viewer.className = 'photo-viewer';
-  viewer.setAttribute('aria-label', '名字设计稿预览');
-  viewer.innerHTML = '<button class="dialog-close" aria-label="关闭图片预览">×</button><figure><img alt="" /><figcaption aria-live="polite"></figcaption></figure><div class="photo-controls"><button type="button" data-step="-1" aria-label="上一张">←</button><button type="button" data-step="1" aria-label="下一张">→</button></div>';
-  document.body.append(viewer);
-  let index = 0, origin;
-  const display = next => {
-    index = (next + prints.length) % prints.length;
-    const image = prints[index].querySelector('img');
-    viewer.querySelector('figure img').src = image.src;
-    viewer.querySelector('figure img').alt = image.alt;
-    viewer.querySelector('figcaption').textContent = `${String(index + 1).padStart(2, '0')} / ${String(prints.length).padStart(2, '0')} — ${image.alt}`;
-    if (!reduced.matches) viewer.querySelector('figure').animate([{ opacity: .3, transform: 'translateY(12px) scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: 350, easing: ease });
-  };
-  prints.forEach((print, i) => print.addEventListener('click', () => {
-    origin = print; display(i); viewer.showModal(); document.body.classList.add('locked');
-  }));
-  viewer.querySelector('.dialog-close').addEventListener('click', () => viewer.close());
-  viewer.querySelectorAll('[data-step]').forEach(button => button.addEventListener('click', () => display(index + Number(button.dataset.step))));
-  viewer.addEventListener('keydown', event => {
-    if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') { event.preventDefault(); display(index + (event.key === 'ArrowRight' ? 1 : -1)); playSound('paper'); }
-  });
-  viewer.addEventListener('click', event => { if (event.target === viewer) { const r = viewer.getBoundingClientRect(); if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) viewer.close(); } });
-  viewer.addEventListener('close', () => { document.body.classList.remove('locked'); origin?.focus({ preventScroll: true }); });
 }

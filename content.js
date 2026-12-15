@@ -83,18 +83,6 @@ export function applyContent(site) {
   }
   renderJournal(site);
   applySiteTexts(site);
-  $('#archive-title').textContent = site.gallery.title;
-  $('.archive-copy > p').textContent = site.gallery.description;
-  $('.photo-box').replaceChildren(...site.gallery.photos.map((photo, index) => {
-    const button = document.createElement('button'); button.type = 'button'; button.className = 'photo-print';
-    button.setAttribute('aria-label', `放大${photo.title}`);
-    const image = document.createElement('img'); image.src = photo.image; image.alt = photo.title; image.loading = 'lazy';
-    button.append(image);
-    button.style.setProperty('--print-x', `${(index - (site.gallery.photos.length - 1) / 2) * 20}%`);
-    button.style.setProperty('--print-r', `${(index - (site.gallery.photos.length - 1) / 2) * 10 - 2}deg`);
-    return button;
-  }));
-  $('.photo-archive').hidden = !site.gallery.photos.length;
 }
 
 /* 全站文案数据化（2026-12-04）：导航、桌面区、足迹标题、页脚、联系

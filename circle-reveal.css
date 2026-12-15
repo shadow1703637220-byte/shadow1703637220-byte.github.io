@@ -3,4 +3,3 @@
    这里不再给页脚挂 will-change: clip-path —— 巨型常驻合成层是
    2026-12-04 页脚斜切碎片的成因之一，摘除后页脚按普通流绘制。 */
 footer#contact .footer-inner { transform-origin: 50% 50%; }
-.photo-archive { transform-origin: 50% 50%; }

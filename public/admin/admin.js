@@ -77,7 +77,6 @@ const collections = [{
         area('body', '正文（可选）', { widget: 'richtext', modes: ['rich_text', 'raw'], buttons: ['bold', 'code', 'link', 'heading-two', 'heading-three', 'quote', 'bulleted-list', 'numbered-list'], editor_components: ['code-block'], required: false, hint: '所见即所得编辑，点右上角「源码」可切回 Markdown。本站只显示二级/三级标题、**加粗**、`代码`、引用、列表和链接。' }),
       ], { summary: '{{fields.title}}' }),
     ]),
-    file('gallery', '灵感相册', [text('title', '相册标题'), area('description', '相册说明'), list('photos', '图片', [image('image', '图片'), text('title', '图片说明')], { max: 5, summary: '{{fields.title}}' })]),
   ],
 }];
 

@@ -2,7 +2,7 @@
 export function initScrollScenes() {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const native = typeof ViewTimeline === 'function' && CSS.supports('animation-range: cover 0px cover 160px');
-  const selector = '.intro-main, .intro-aside, .desk-window, .project-folder, .earth-stage, .footprints-detail, .journal-grid > a, .archive-copy, .photo-box';
+  const selector = '.intro-main, .intro-aside, .desk-window, .project-folder, .earth-stage, .footprints-detail, .journal-grid > a';
   const items = [...document.querySelectorAll(selector)].map(element => {
     element.classList.remove('reveal', 'effect-reveal');
     return {element, animation:null, last:-1};

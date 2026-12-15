@@ -8,7 +8,7 @@ import { defineConfig } from 'vite';
 const emitContentJson = {
   name: 'emit-content-json',
   generateBundle() {
-    for (const name of ['site', 'projects', 'journal', 'footprints', 'gallery', 'notes']) {
+    for (const name of ['site', 'projects', 'journal', 'footprints', 'notes']) {
       this.emitFile({
         type: 'asset',
         fileName: `content/${name}.json`,

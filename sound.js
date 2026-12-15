@@ -168,8 +168,8 @@ function profileFor(target) {
   if (target.matches('.menu-toggle')) return profile('wood-hover', target.getAttribute('aria-expanded') === 'true' ? 'menu-close' : 'menu-open');
   if (target.matches('[data-view]')) return profile('switch-hover', target.dataset.view === 'grid' ? 'switch-grid' : 'switch-list');
   if (target.matches('.book-item')) return profile('paper-hover', 'paper');
-  if (target.matches('.photo-print, [data-window="desk-portrait"]')) return profile('camera-hover', 'shutter');
-  if (target.matches('.photo-controls button, [data-window="desk-note"]') || target.closest('.journal')) return profile('paper-hover', 'paper');
+  if (target.matches('[data-window="desk-portrait"]')) return profile('camera-hover', 'shutter');
+  if (target.matches('[data-window="desk-note"]') || target.closest('.journal')) return profile('paper-hover', 'paper');
   if (target.matches('[data-window="desk-terminal"]')) return profile('terminal-hover', 'boot');
   if (target.matches('.desk-close')) return profile('wood-hover', target.closest('.desk-note') ? 'paper' : 'soft-close');
   if (target.matches('.desk-reset')) return profile('wood-hover', 'reset');
@@ -246,7 +246,7 @@ export function initSound() {
     if (profile.click) playSound(profile.click, event.clientX, { pitch: profile.pitch });
   }, { capture: true });
 
-  document.querySelectorAll('dialog').forEach(dialog => dialog.addEventListener('close', () => playSound(dialog.matches('.photo-viewer') ? 'paper' : 'soft-close')));
+  document.querySelectorAll('dialog').forEach(dialog => dialog.addEventListener('close', () => playSound('soft-close')));
   const deskCommand = document.querySelector('#desk-command');
   if (deskCommand) deskCommand.addEventListener('keydown', event => {
     if (!event.isTrusted || event.repeat || event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return;

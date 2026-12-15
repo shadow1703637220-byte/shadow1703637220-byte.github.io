@@ -47,7 +47,6 @@ const PT_BLUE = '#4D5BFF';
 /* accents 的键为「行-字序」，与定版 Demo 的对应关系一致 */
 const PT_TARGETS = [
   { sel: '.contact-heading h2', base: '#FFFFFF', gray: '#8E8A97', accents: { '1-8': 1 }, avatar: true },
-  { sel: '.photo-archive .archive-copy h2', base: '#14233F', gray: '#9A97A3', accents: {} },
   { sel: '.footprints-heading h2', base: '#14233F', gray: '#9A97A3', accents: { '0-4': 1 } },
   { sel: '#desk-title', base: '#14233F', gray: '#9A97A3', accents: {}, underline: { line: 0, from: 5, to: 9 } },
   { sel: '#about .intro-main h2', base: '#191920', gray: '#9A97A3', accents: {} },
