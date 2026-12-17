@@ -66,3 +66,46 @@
 @media(prefers-reduced-motion:reduce) {
   .dock-icon { transition: none; transform: none!important; }
 }
+
+/* ── 桌面物件堆（2026-12-17）：左侧空位，可拖可抛，窄屏不显示 ── */
+.desk-pile { position: absolute; left: 0; top: 0; width: 56%; height: 100%; z-index: 1; overflow: hidden; --pile-ink: #14233f; --pile-fill: #fff; --pile-photo: #eef3fa; }
+.desk-pile[hidden], .desk-pile.pile-off { display: none; }
+.pile-items, .pile-lens { position: absolute; inset: 0; }
+.pile-lens { pointer-events: none; }
+.pile-item { position: absolute; left: 0; top: 0; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; will-change: transform; }
+.pile-item svg { display: block; overflow: visible; }
+.pile-item.held { cursor: grabbing; z-index: 5; }
+.pile-item.mounted { cursor: pointer; z-index: 4; }
+/* 三脚架不挡别的物件，但画在它们上面：云台永远看得见、抓得到 */
+.pile-item[data-pile-item="tripod"] { z-index: 3; }
+.pile-item.snap { filter: drop-shadow(0 0 6px #829cbb); }
+.pile-item.poof { opacity: 0; transition: opacity .24s ease; }
+.pile-item.flash::after { content: ''; position: absolute; inset: -6px; border-radius: 8px; background: #fff; pointer-events: none; animation: pile-flash .28s ease-out forwards; }
+@keyframes pile-flash { from { opacity: .9; } to { opacity: 0; } }
+.pile-reel { transform-box: fill-box; transform-origin: center; }
+.pile-item.tape-on .pile-reel { animation: pile-spin 1.6s linear infinite; }
+@keyframes pile-spin { to { rotate: 360deg; } }
+.pile-item.lens-on { z-index: 6; cursor: zoom-out; }
+.pile-clone { pointer-events: none; }
+
+.pile-polaroid .pol-frame { display: grid; grid-template-rows: 66px 1fr; box-sizing: border-box; width: 100%; height: 100%; padding: 8px 8px 0; border: 1px solid #647b9a55; border-radius: 3px; background: #fff; box-shadow: 0 6px 14px #233a5926; }
+.pol-photo { display: block; width: 80px; height: 66px; object-fit: cover; background: #dfe7f3; transition: filter 1.6s ease; }
+.pile-polaroid.developing .pol-photo { filter: brightness(.25) saturate(.2) blur(1px); }
+.pol-cap { align-self: center; overflow: hidden; font: 11px/1.2 ui-monospace, monospace; color: #667995; text-align: center; white-space: nowrap; }
+
+.pol-view { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: #14233f99; backdrop-filter: blur(6px); }
+.pol-view-photo { max-width: min(520px, 86vw); max-height: 68vh; border: 10px solid #fff; border-bottom-width: 34px; border-radius: 3px; background: #fff; box-shadow: 0 30px 60px #0b152866; }
+.pol-view-bar { position: absolute; bottom: 8%; display: flex; gap: 12px; }
+.pol-view-bar button { padding: 8px 16px; border: 1px solid #fff; border-radius: 10px; background: #ffffffd9; color: #14233f; font-size: 13px; }
+
+@media(max-width:1000px) and (min-width:701px) {
+  .desk-pile { width: 52%; }
+}
+@media(max-width:700px) {
+  .desk-pile { display: none; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .pile-item.poof { transition: none; }
+  .pile-item.tape-on .pile-reel { animation: none; }
+  .pol-photo { transition: none; }
+}
