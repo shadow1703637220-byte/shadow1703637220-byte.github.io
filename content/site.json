@@ -173,7 +173,7 @@
     },
     {
       "label": "教程博客",
-      "url": "https://nixinhai.blogspot.com/"
+      "url": "https://notes.nixinhai.top/"
     }
   ],
   "wechat": "Aven112233",
@@ -194,14 +194,14 @@
         {
           "title": "Substack",
           "plat": "SUBSTACK",
-          "url": "https://substack.com/@fugitsuscipit286398",
+          "url": "https://notes.nixinhai.top/",
           "col": 2,
           "internal": false
         },
         {
           "title": "Medium",
           "plat": "MEDIUM",
-          "url": "https://medium.com/@shadow1703637220",
+          "url": "https://notes.nixinhai.top/",
           "col": 3,
           "internal": false
         }
@@ -221,7 +221,7 @@
         {
           "title": "Blogger",
           "plat": "BLOGGER",
-          "url": "https://nixinhai.blogspot.com/",
+          "url": "https://notes.nixinhai.top/",
           "col": 2,
           "internal": false
         },
@@ -319,7 +319,7 @@
   "cookieSettingsLabel": "Cookie 设置",
   "privacyResetLabel": "清除我的选择，重新选一次",
   "postBackLabel": "← 返回博客列表",
-  "blogUrl": "https://nixinhai.blogspot.com/",
+  "blogUrl": "https://notes.nixinhai.top/",
   "projectLinkDefault": "访问项目 ↗",
   "telegramUrl": "https://t.me/seaOFheart",
   "tileWallTitleZh": "作品展示",
@@ -339,7 +339,7 @@
     "githubUrl": "https://github.com/shadow1703637220-byte",
     "youtubeUrl": "http://www.youtube.com/@NiXinhai",
     "infoTip": "💬 联系方式",
-    "tutorialUrl": "https://aven.nixinhai.top/blog/post.html?slug=post-2",
+    "tutorialUrl": "https://notes.nixinhai.top/",
     "spotifyUri": "spotify:track:3gNdY7cdQckKDto9BP2dDW",
     "musicTip": "🎵 音乐：点击播放 / 暂停",
     "xUrl": "https://x.com/NIxinhai0",
