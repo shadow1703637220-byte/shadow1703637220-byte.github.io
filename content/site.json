@@ -224,13 +224,6 @@
           "url": "https://nixinhai.blogspot.com/",
           "col": 2,
           "internal": false
-        },
-        {
-          "title": "本站",
-          "plat": "MY BLOG",
-          "url": "https://notes.nixinhai.top/",
-          "col": 1,
-          "internal": true
         }
       ]
     }
