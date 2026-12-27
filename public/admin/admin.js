@@ -170,6 +170,10 @@ try {
             const gate = doc.getElementById('warpLoader');
             if (gate) gate.remove();
             doc.body.classList.remove('warp-active');
+            /* 真站进门前锁滚动（跃迁门/开场幕布），预览里解锁 */
+            doc.documentElement.style.overflow = 'auto';
+            doc.body.style.overflow = 'auto';
+            doc.body.style.height = 'auto';
             if (!win.__avenApplyContent) return;
             const data = this.props.entry.getIn(['data']);
             const plain = data && data.toJS ? data.toJS() : {};
@@ -199,7 +203,7 @@ try {
                 ref: (el) => { this.frame = el; },
                 src: '/?aven-preview=1',
                 title: '网站实时预览',
-                style: { width: '100%', height: 'calc(100vh - 8px)', border: '0', display: 'block', background: '#fff' },
+                style: { width: '100%', height: '100%', minHeight: 'calc(100vh - 8px)', border: '0', display: 'block', background: '#fff' },
               }),
             ]);
           },
