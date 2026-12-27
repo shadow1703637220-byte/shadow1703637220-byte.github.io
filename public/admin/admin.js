@@ -142,6 +142,69 @@ try {
           },
         });
         CMS.registerPreviewTemplate('journal', JournalPreview);
+        /* 首页与个人信息：右侧嵌真站（同源 iframe），左边改字实时覆写进真站对应位置。
+           真站 content.js 暴露 window.__avenApplyContent，草稿数据整包喂给它；
+           字段变化时滚到对应区块并描边高亮。预览里跳过跃迁门/开场。 */
+        const SECTION_OF = [
+          [/^(name|role|email|wechat|timeZone|avatar|hero|shareImage|loaderWords|navItems)/, '#home'],
+          [/^(about|bio|books|journey)/, '#about'],
+          [/^(desk|note|sticker)/, '#desk'],
+          [/^(tiles|tileWall)/, '#twWall'],
+          [/^(viewSwitch|project|caseBack|viewProject)/, '#work'],
+          [/^footprint/, '#footprints'],
+          [/^(blog|fanGroups|journal|readMore|post)/, '#blog'],
+          [/^(contact|coffee|dock|cookie|dialog|form|toast|socials|telegram)/, '#contact'],
+        ];
+        const SitePreview = createClass({
+          getInitialState: function () { return { ready: false }; },
+          componentDidMount: function () { this.timer = setInterval(() => this.sync(false), 400); },
+          componentDidUpdate: function () { this.sync(true); },
+          componentWillUnmount: function () { clearInterval(this.timer); },
+          sync: function (scroll) {
+            const frame = this.frame;
+            if (!frame || !frame.contentWindow) return;
+            const win = frame.contentWindow;
+            const doc = win.document;
+            if (!doc || !doc.body) return;
+            /* 预览跳过跃迁门与开场幕布 */
+            const gate = doc.getElementById('warpLoader');
+            if (gate) gate.remove();
+            doc.body.classList.remove('warp-active');
+            if (!win.__avenApplyContent) return;
+            const data = this.props.entry.getIn(['data']);
+            const plain = data && data.toJS ? data.toJS() : {};
+            const key = JSON.stringify(plain);
+            if (key === this.lastKey) { if (!this.state.ready) this.setState({ ready: true }); return; }
+            const prev = this.lastPlain || {};
+            this.lastKey = key; this.lastPlain = plain;
+            try { win.__avenApplyContent(plain); } catch (e) { console.warn('预览覆写失败', e); return; }
+            if (!this.state.ready) this.setState({ ready: true });
+            if (!scroll) return;
+            const changed = Object.keys(plain).find(k => JSON.stringify(plain[k]) !== JSON.stringify(prev[k]));
+            if (!changed) return;
+            const hit = SECTION_OF.find(([re]) => re.test(changed));
+            const target = hit && doc.querySelector(hit[1]);
+            if (target) {
+              target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              const old = target.style.outline;
+              target.style.outline = '3px solid #4D5BFF';
+              target.style.outlineOffset = '-3px';
+              setTimeout(() => { target.style.outline = old; }, 1600);
+            }
+          },
+          render: function () {
+            return h('div', { style: { position: 'relative', height: '100%' } }, [
+              this.state.ready ? null : h('p', { style: { padding: '16px', font: '14px system-ui', color: '#555' } }, '正在加载真站预览…改左边文字，右边对应位置实时变。'),
+              h('iframe', {
+                ref: (el) => { this.frame = el; },
+                src: '/?aven-preview=1',
+                title: '网站实时预览',
+                style: { width: '100%', height: 'calc(100vh - 8px)', border: '0', display: 'block', background: '#fff' },
+              }),
+            ]);
+          },
+        });
+        CMS.registerPreviewTemplate('site', SitePreview);
       }
     } catch (error) { console.warn('公众号风格预览未加载：', error); }
     window.CMS.init({ config: {

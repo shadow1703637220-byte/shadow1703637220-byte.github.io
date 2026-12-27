@@ -261,6 +261,10 @@ function applySiteTexts(site) {
   }
 }
 
+/* 后台实时预览（2026-12-27）：Decap 预览面板同源 iframe 嵌真站，
+   改字时直接调用本函数把草稿数据覆写进真站 DOM，所见即访客所见。 */
+if (typeof window !== 'undefined') window.__avenApplyContent = applyContent;
+
 /* 博客页首屏大图预取（2026-12-15 用户要求）：跨域的博客页只能预取 HTML，
    页面里由 CSS / JS 带出的首屏大图仍然点了才下载，慢网下要好几秒。用户在
    「Blog 博客」导航或博客卡片上悬停、聚焦、按下时，按博客站域名预取这些图。
