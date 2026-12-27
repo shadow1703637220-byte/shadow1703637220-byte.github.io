@@ -155,37 +155,123 @@ try {
           [/^(blog|fanGroups|journal|readMore|post)/, '#blog'],
           [/^(contact|coffee|dock|cookie|dialog|form|toast|socials|telegram)/, '#contact'],
         ];
+        /* 双击内联编辑（2026-12-27 用户要求）：右边真站文字双击原地改，
+           保存按钮用后台现有 GitHub 授权直接提交 content/site.json。
+           绑定表与真站 content.js 的覆写选择器一一对应。 */
+        const INLINE_FIELDS = [
+          ['heroHeading', '.hero-heading-line:first-child > span'],
+          ['heroIntro', '.hero-intro-line'],
+          ['heroDescription', '.hero-intro-line + .hero-intro-line'],
+          ['bio', '.intro-aside > p'],
+          ['bioNote', '.intro-aside > .muted'],
+          ['deskDescription', '.desk-heading > p:last-child'],
+          ['noteWindowTitle', '#note-title'],
+          ['stickerCodeText', '.sticker-code'],
+          ['stickerCoffeeText', '.sticker-coffee small'],
+          ['contactInvitation', '.contact-invitation'],
+          ['telegramLabel', '.direct-contact a'],
+          ['footprintsSelectLabel', '#footprint-region-label'],
+          ['dialogTitle', '.dialog-content > h2'],
+          ['coffeeTitle', '.coffee-head h3'],
+          ['coffeeText', '.coffee-head p'],
+          ['coffeeNote', '.coffee-note'],
+          ['viewSwitchListLabel', null], ['viewSwitchGridLabel', null],
+        ];
         const SitePreview = createClass({
-          getInitialState: function () { return { ready: false }; },
-          componentDidMount: function () { this.timer = setInterval(() => this.sync(false), 400); },
+          getInitialState: function () { return { ready: false, dirty: 0, saving: false, msg: '' }; },
+          componentDidMount: function () { this.edits = {}; this.timer = setInterval(() => this.sync(false), 400); },
           componentDidUpdate: function () { this.sync(true); },
           componentWillUnmount: function () { clearInterval(this.timer); },
+          bindInline: function (doc) {
+            if (doc.__avenInlineBound) return;
+            doc.__avenInlineBound = true;
+            const self = this;
+            const style = doc.createElement('style');
+            style.textContent = '[data-aven-field]{cursor:text} [data-aven-field]:hover{outline:1.5px dashed rgba(77,91,255,.65);outline-offset:3px} [data-aven-field][contenteditable="true"]{outline:2px solid #4D5BFF;outline-offset:3px;background:rgba(77,91,255,.06)}';
+            doc.head.append(style);
+            /* 预览里点链接不跳转，免得双击改字时飞走 */
+            doc.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('a'); if (a) e.preventDefault(); }, true);
+            INLINE_FIELDS.forEach(([field, sel]) => {
+              if (!sel) return;
+              const el = doc.querySelector(sel);
+              if (!el || el.dataset.avenField) return;
+              el.dataset.avenField = field;
+              el.title = '双击修改';
+              el.addEventListener('dblclick', (e) => {
+                e.preventDefault(); e.stopPropagation();
+                el.contentEditable = 'true'; el.focus();
+                const range = doc.createRange(); range.selectNodeContents(el);
+                const selObj = doc.defaultView.getSelection(); selObj.removeAllRanges(); selObj.addRange(range);
+              });
+              el.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); el.blur(); }
+                if (e.key === 'Escape') { el.blur(); }
+              });
+              el.addEventListener('blur', () => {
+                if (el.contentEditable !== 'true') return;
+                el.contentEditable = 'false';
+                const value = el.textContent.trim();
+                self.edits[field] = value;
+                self.setState({ dirty: Object.keys(self.edits).length, msg: '' });
+              });
+            });
+          },
+          save: async function () {
+            const fields = Object.keys(this.edits || {});
+            if (!fields.length || this.state.saving) return;
+            this.setState({ saving: true, msg: '保存中…' });
+            try {
+              let token = '';
+              for (const k of Object.keys(localStorage)) {
+                if (!/cms-user|netlify|decap/i.test(k)) continue;
+                try { const u = JSON.parse(localStorage.getItem(k)); token = u.token || (u.user && u.user.token) || token; } catch (e) {}
+              }
+              if (!token) throw new Error('没找到后台登录授权，请刷新后台重新登录后再保存');
+              const api = 'https://api.github.com/repos/shadow1703637220-byte/shadow1703637220-byte.github.io/contents/content/site.json';
+              const head = { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' };
+              const cur = await (await fetch(api, { headers: head })).json();
+              if (!cur.content) throw new Error('读取现行内容失败：' + (cur.message || '未知'));
+              const site = JSON.parse(decodeURIComponent(escape(atob(cur.content.replace(/\n/g, '')))));
+              fields.forEach(f => { site[f] = this.edits[f]; });
+              const body = {
+                message: 'content: 后台双击内联编辑（' + fields.join(', ') + '）',
+                content: btoa(unescape(encodeURIComponent(JSON.stringify(site, null, 2) + '\n'))),
+                sha: cur.sha, branch: 'main',
+              };
+              const res = await fetch(api, { method: 'PUT', headers: head, body: JSON.stringify(body) });
+              if (!res.ok) throw new Error('提交失败 ' + res.status + '：' + (await res.text()).slice(0, 160));
+              this.edits = {};
+              this.setState({ dirty: 0, saving: false, msg: '已发布，约一分钟后真站更新。左边表单是旧值，刷新后台再改。' });
+            } catch (e) {
+              this.setState({ saving: false, msg: String(e.message || e) });
+            }
+          },
           sync: function (scroll) {
             const frame = this.frame;
             if (!frame || !frame.contentWindow) return;
             const win = frame.contentWindow;
             const doc = win.document;
             if (!doc || !doc.body) return;
-            /* 预览跳过跃迁门与开场幕布 */
             const gate = doc.getElementById('warpLoader');
             if (gate) gate.remove();
             doc.body.classList.remove('warp-active');
-            /* 真站进门前锁滚动（跃迁门/开场幕布），预览里解锁 */
             doc.documentElement.style.overflow = 'auto';
             doc.body.style.overflow = 'auto';
             doc.body.style.height = 'auto';
             if (!win.__avenApplyContent) return;
+            this.bindInline(doc);
             const data = this.props.entry.getIn(['data']);
-            const plain = data && data.toJS ? data.toJS() : {};
+            const plain = { ...(data && data.toJS ? data.toJS() : {}), ...(this.edits || {}) };
             const key = JSON.stringify(plain);
             if (key === this.lastKey) { if (!this.state.ready) this.setState({ ready: true }); return; }
             const prev = this.lastPlain || {};
             this.lastKey = key; this.lastPlain = plain;
             try { win.__avenApplyContent(plain); } catch (e) { console.warn('预览覆写失败', e); return; }
+            this.bindInline(doc);
             if (!this.state.ready) this.setState({ ready: true });
             if (!scroll) return;
             const changed = Object.keys(plain).find(k => JSON.stringify(plain[k]) !== JSON.stringify(prev[k]));
-            if (!changed) return;
+            if (!changed || (this.edits && changed in this.edits)) return;
             const hit = SECTION_OF.find(([re]) => re.test(changed));
             const target = hit && doc.querySelector(hit[1]);
             if (target) {
@@ -197,13 +283,22 @@ try {
             }
           },
           render: function () {
+            const bar = h('div', { style: { display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 12px', font: '13px system-ui', background: '#14233f', color: '#fff', position: 'sticky', top: 0, zIndex: 5 } }, [
+              h('span', null, this.state.ready ? '双击右边文字直接改' : '正在加载真站预览…'),
+              this.state.dirty ? h('span', { style: { color: '#ffd166' } }, '已改 ' + this.state.dirty + ' 处未发布') : null,
+              h('button', {
+                onClick: () => this.save(), disabled: !this.state.dirty || this.state.saving,
+                style: { marginLeft: 'auto', padding: '5px 16px', border: 0, borderRadius: '6px', background: this.state.dirty ? '#4D5BFF' : '#3a4763', color: '#fff', cursor: this.state.dirty ? 'pointer' : 'default', font: '13px system-ui' },
+              }, this.state.saving ? '保存中…' : '保存发布'),
+              this.state.msg ? h('span', { style: { color: '#9fe8b1' } }, this.state.msg) : null,
+            ]);
             return h('div', { style: { position: 'relative', height: '100%' } }, [
-              this.state.ready ? null : h('p', { style: { padding: '16px', font: '14px system-ui', color: '#555' } }, '正在加载真站预览…改左边文字，右边对应位置实时变。'),
+              bar,
               h('iframe', {
                 ref: (el) => { this.frame = el; },
                 src: '/?aven-preview=1',
                 title: '网站实时预览',
-                style: { width: '100%', height: '100%', minHeight: 'calc(100vh - 8px)', border: '0', display: 'block', background: '#fff' },
+                style: { width: '100%', height: 'calc(100vh - 46px)', border: '0', display: 'block', background: '#fff' },
               }),
             ]);
           },
