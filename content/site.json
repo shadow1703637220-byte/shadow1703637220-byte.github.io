@@ -82,15 +82,15 @@
     },
     {
       "label": "Blogger 教程 ↗",
-      "url": "https://notes.nixinhai.top/"
+      "url": "https://nixinhai.blogspot.com/"
     },
     {
       "label": "Substack ↗",
-      "url": "https://notes.nixinhai.top/"
+      "url": "https://substack.com/@fugitsuscipit286398"
     },
     {
       "label": "Medium ↗",
-      "url": "https://notes.nixinhai.top/"
+      "url": "https://medium.com/@shadow1703637220"
     }
   ],
   "contactCtaLabel": "和我聊聊",
@@ -194,14 +194,14 @@
         {
           "title": "Substack",
           "plat": "SUBSTACK",
-          "url": "https://notes.nixinhai.top/",
+          "url": "https://substack.com/@fugitsuscipit286398",
           "col": 2,
           "internal": false
         },
         {
           "title": "Medium",
           "plat": "MEDIUM",
-          "url": "https://notes.nixinhai.top/",
+          "url": "https://medium.com/@shadow1703637220",
           "col": 3,
           "internal": false
         }
@@ -221,7 +221,7 @@
         {
           "title": "Blogger",
           "plat": "BLOGGER",
-          "url": "https://notes.nixinhai.top/",
+          "url": "https://nixinhai.blogspot.com/",
           "col": 2,
           "internal": false
         },
