@@ -65,6 +65,13 @@ for (const entry of notes.entries || []) {
   assert(!entry.kind || ['note', 'guide'].includes(entry.kind), `文章「${entry.title}」的类型只能是文章或教程`);
   link(entry.url, `文章「${entry.title}」的外部链接`);
   await media(entry.cover);
+  if (entry.bodyHtml !== undefined) {
+    assert(typeof entry.bodyHtml === 'string', `文章「${entry.title}」的富文本正文必须是字符串`);
+    assert(!/<script|javascript:|blob:|localhost|127\.0\.0\.1|data:(image|video|audio)\//i.test(entry.bodyHtml),
+      `文章「${entry.title}」的富文本正文含脚本、临时地址或内嵌媒体，不能发布`);
+    assert(!entry.formatVersion || entry.formatVersion === 2, `文章「${entry.title}」的正文格式版本未知`);
+  }
+  if (entry.slug) assert(/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(entry.slug), `文章「${entry.title}」的永久链接标识只能包含小写英文、数字和短横线`);
 }
 assert(Array.isArray(settings.tiles) && settings.tiles.length > 0, '请至少保留一张图块墙卡片');
 for (const tile of settings.tiles) assert(tile.name && tile.line && /^#/.test(tile.target || ''), '图块墙卡片需填写名称、副行与站内跳转目标');

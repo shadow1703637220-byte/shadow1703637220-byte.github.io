@@ -83,6 +83,7 @@
     <!-- 用普通脚本直接读 /content/*.json（与文章页同一模式）：给页面加模块脚本会翻转
          Vite 的样式分块顺序，弄坏首页其他版块（见交接包铁律第 5 条）。 -->
     <script src="/js/markdown.js"></script>
+    <script src="/js/dompurify.js"></script>
     <script>
       (async () => {
       const load = async name => { const response = await fetch(`/content/${name}.json`); return response.ok ? response.json() : {}; };
@@ -161,7 +162,7 @@
       /* 手记：按「系列」归组，组内保持后台的拖动顺序，章节号按组内顺序编号 */
       const entries = notes.entries || [];
       const series = [...new Set(entries.map(entry => entry.series || ''))];
-      const readable = entry => !entry.url && !!entry.body;
+      const readable = entry => !entry.url && !!(entry.body || entry.bodyHtml);
       $('#seriesList').innerHTML = series.map((name, groupIndex) => {
         const items = entries.filter(entry => (entry.series || '') === name);
         const books = items.map((entry, index) => {
@@ -201,6 +202,12 @@
 
       /* 阅读层：有正文的手记在页面内原地展开；地址带 #read/<序号>，可分享、可后退 */
       const render = source => window.AvenMarkdown ? window.AvenMarkdown.render(source) : esc(source);
+      /* 富文本正文（formatVersion 2）：白名单清洗后渲染，与编辑器同一套规则 */
+      const renderRich = html => window.DOMPurify ? window.DOMPurify.sanitize(html, {
+        ALLOWED_TAGS: 'p br div span strong b em i u del strike s sub sup code pre h1 h2 h3 h4 h5 h6 ul ol li a blockquote hr img audio video source figure figcaption table col colgroup caption thead tbody tfoot tr th td small mark kbd section details summary'.split(' '),
+        ALLOWED_ATTR: 'href target src title alt style width height controls preload type start colspan rowspan scope dir lang open loading'.split(' '),
+        ALLOW_DATA_ATTR: false,
+      }) : esc(html);
       let opener = null;
       function openReader(index, trigger) {
         const entry = entries[index]; if (!entry || !readable(entry)) return;
@@ -210,7 +217,7 @@
           <h1 id="readerTitle">${esc(entry.title)}</h1>
           <div class="meta"><img src="${esc(site.avatar)}" alt="" /><span>${esc(site.name)}</span>${entry.date ? `<span>·</span><span>${esc(entry.date)}</span>` : ''}</div>
           ${entry.cover ? `<img src="${esc(image(entry.cover))}" alt="" />` : ''}
-          <div class="art">${render(entry.body)}</div>
+          <div class="art">${entry.bodyHtml ? renderRich(entry.bodyHtml) : render(entry.body)}</div>
           <p class="end">· · ·</p>`;
         document.body.classList.add('reading'); $('#reader').scrollTop = 0;
         if (location.hash !== `#read/${index}`) history.pushState(null, '', `#read/${index}`);

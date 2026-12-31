@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>图文编辑 · Aven</title><meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="avatar.svg"><link rel="stylesheet" href="style.css">
+<script defer src="vendor/icons.js"></script><script defer src="vendor/clean.js"></script>
+<script defer src="vendor/markdown.js"></script><script defer src="vendor/tinymce/tinymce.min.js"></script>
+<script defer src="app.js"></script><script defer src="publish.js"></script>
+</head>
+<body>
+<header>
+ <div class="brand"><a href="/admin/" title="返回内容后台" style="color:inherit;text-decoration:none">← 后台</a> <span class="logo"><i data-lucide="feather"></i></span>Aven <b>图文编辑</b></div>
+ <nav id="media"></nav>
+ <div class="user"><button id="help" title="使用说明"><i data-lucide="circle-help"></i></button><span></span><img src="avatar.svg" alt="">溺心海</div>
+</header>
+<main>
+ <aside id="files">
+  <div class="side-title">我的文章<button id="findDoc" title="搜索文章"><i data-lucide="search"></i></button></div>
+  <div class="filebody">
+   <input id="query" type="search" placeholder="搜索标题或正文" hidden>
+   <div id="docs"></div>
+   <button id="add"><i data-lucide="plus"></i>新建图文</button>
+   <div class="fileactions"><button id="import"><i data-lucide="file-up"></i>导入文章</button><button id="trash" title="回收站"><i data-lucide="trash-2"></i></button></div>
+  </div>
+ </aside>
+ <section id="paper">
+  <div id="tools"></div>
+  <div id="page">
+   <div class="heading"><textarea id="title" rows="1" placeholder="请在这里输入标题" aria-label="文章标题"></textarea>
+   <div class="by"><input id="author" placeholder="请输入作者" aria-label="作者"><span id="dateText"></span><small id="titleLength"></small></div></div>
+   <article id="editor" class="prose"></article>
+   <div id="rawBar" hidden><span>HTML 源码</span><button id="fold">展开媒体数据</button></div><textarea id="source" hidden aria-label="HTML 源码" spellcheck="false"></textarea>
+  </div>
+ </section>
+ <aside id="settings">
+  <div class="tabs"><button class="on" id="options">文章设置</button><button id="toc">大纲</button><button id="collapse" aria-label="收起设置"><i data-lucide="x"></i></button></div>
+  <div id="outline" hidden></div>
+  <div id="fields">
+   <details open><summary><i data-lucide="panels-top-left"></i>封面与摘要</summary>
+    <div><button id="pickCover"><i data-lucide="image-plus"></i><span>添加封面</span></button>
+     <div id="coverActions" hidden><button id="changeCover">更换</button><button id="removeCover">移除</button></div>
+     <label class="abstract"><textarea id="summary" rows="4" placeholder="选填，留空时提取正文开头"></textarea><small id="abstractCount"></small></label>
+     <button id="extract">提取摘要</button>
+    </div>
+   </details>
+   <details><summary><i data-lucide="tags"></i>分类与标签</summary><div>
+    <label>系列<input id="series" list="families" placeholder="输入或选择系列"></label><datalist id="families"></datalist>
+    <label>文章类型<select id="kind"><option value="note">文章</option><option value="guide">教程</option></select></label>
+    <label>标签<input id="tags" placeholder="多个标签用逗号分隔"></label>
+    <label>封面书名<input id="coverTitle" placeholder="默认取自标题"></label>
+   </div></details>
+   <details><summary><i data-lucide="calendar-days"></i>发布日期</summary><div><input id="date" type="date" aria-label="发布日期"><small>仅设置文章显示日期，预览版不会定时发布。</small></div></details>
+   <details><summary><i data-lucide="link-2"></i>永久链接</summary><div><label>notes.nixinhai.top/read/<input id="slug" placeholder="my-first-post" pattern="[a-z0-9]+(-[a-z0-9]+)*"></label>
+   <small>使用小写字母、数字与连字符。修改只影响本地副本。</small></div></details>
+   <details><summary><i data-lucide="text-search"></i>搜索描述</summary><div><textarea id="description" rows="4" placeholder="留空时沿用摘要"></textarea></div></details>
+   <details><summary><i data-lucide="map-pin"></i>位置与署名</summary><div><label>地点<input id="location" placeholder="选填"></label><label>原文链接<input type="url" id="original" placeholder="https://"></label><label class="check"><input id="originality" type="checkbox">标注原创</label></div></details>
+  </div>
+ </aside>
+ <button id="veil" aria-label="关闭侧栏" hidden></button>
+</main>
+<footer>
+ <button id="menu" title="文章列表"><i data-lucide="panel-left"></i></button>
+ <span id="sync" role="status"></span><span id="stats"></span>
+ <div id="controls">
+ <button id="settingsBtn" title="文章设置"><i data-lucide="settings-2"></i></button>
+ <button id="focus" title="专注写作"><i data-lucide="maximize"></i></button>
+ <button id="past" title="历史版本"><i data-lucide="history"></i><span>历史</span></button>
+ <button id="html" title="切换 HTML 源码"><i data-lucide="code-xml"></i><span>HTML</span></button>
+ <button id="preview" class="solid">预览</button>
+ <button id="save" class="solid">保存草稿</button><button id="publish" class="solid primary">发布文章</button>
+ <button id="export" class="solid">导出<i data-lucide="chevron-down"></i></button>
+ </div>
+</footer>
+<dialog id="popup"><div class="dialogTop"><strong id="caption"></strong><button id="exit" aria-label="关闭"><i data-lucide="x"></i></button></div><div id="content"></div></dialog>
+<div id="toast" hidden role="status"></div>
+<input type="file" id="file" hidden>
+</body></html>

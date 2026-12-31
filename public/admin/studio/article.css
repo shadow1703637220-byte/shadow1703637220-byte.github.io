@@ -1,0 +1,12 @@
+.art{margin:32px 0;font:400 var(--size,18px)/2.02 var(--serif);letter-spacing:.015em;overflow-wrap:anywhere}
+.art h2,.art h3{font-size:1.38em;margin:1.8em 0 .7em;font-weight:650;line-height:1.55}
+.art h3{font-size:1.16em}
+.art p,.art ul,.art ol,.art blockquote,.art pre{margin:.95em 0}
+.art ul,.art ol{padding-left:1.4em}
+.art li::marker,.art a{color:var(--link)}
+.art a{text-underline-offset:4px;text-decoration:underline}
+.art li{margin:.4em 0}
+.art blockquote{margin-inline:0;border-left:2px solid var(--link);padding:.55em 1.15em;color:var(--muted)}
+.art code{font: .85em/1.7 ui-monospace,monospace;background:#94857520;border-radius:4px;padding:.15em .3em}
+.art pre{background:#92857214;border:1px solid var(--line);border-radius:7px;padding:16px;overflow:auto}
+.art pre code{padding:0;background:none}
